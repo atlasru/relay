@@ -1,0 +1,66 @@
+/* The blue blob / paired white eyes adapt the DeskMate 3.1.1 classic pet.
+   DeskMate contributors, MIT; see DeskMate-LICENSE.txt. */
+:root {
+  color-scheme:dark;
+  --paper:#181818;--panel:#242424;--hover:#2e2e2e;--edge:#373737;
+  --ink:#f2f2f2;--muted:#aaa;--blue:#69aeff;--solid:#096ee5;--tint:#202f42;
+  --red:#f4a19d;--focus:#6bb3ff;
+  font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --paper:#fff;--panel:#f6f6f6;--hover:#ececec;--edge:#dcdcdc;
+  --ink:#202020;--muted:#646464;--blue:#075fce;--solid:#0869df;--tint:#eaf3ff;--red:#a52a20;--focus:#096cce;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink)}
+[hidden]{display:none!important}
+.desk{min-height:100dvh;display:flex;flex-direction:column;gap:15px;padding:17px 19px 12px}
+header,.identity,.modes,.actions,footer{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:10px}
+.identity{gap:10px}
+h1{font-size:16px;font-weight:650;margin:0;line-height:1.2;letter-spacing:-.024em}
+header p,.hint,footer p{font-size:12px;color:var(--muted);margin:2px 0 0}
+.pet{position:relative;display:block;width:32px;height:32px;border-radius:52% 50% 46% 46%;
+  background:radial-gradient(ellipse at 28% 21%,#a9dbff,#3f9af2 46%,#1362ca 86%);
+  box-shadow:inset 0 1px 1px #a3d7ff80;transform:rotate(-6deg)}
+.pet i{position:absolute;top:11px;left:8px;width:5px;height:8px;border-radius:50%;background:#fff}
+.pet i+i{left:19px}
+.pet[data-busy="true"] i{animation:blink 2.65s ease-in-out infinite}
+@keyframes blink{0%,86%,100%{transform:scaleY(1)}90%{transform:scaleY(.22)}}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;
+  border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;
+  padding:6px 9px;transition:background-color 150ms, color 150ms, border-color 150ms}
+button:hover{background:var(--hover)}
+button:disabled{color:var(--muted);opacity:.6;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.icon{width:30px;height:30px;padding:0;border-radius:50%}
+button svg{display:block;width:15px;height:15px}
+.modes{gap:3px;align-self:flex-start;border:1px solid var(--edge);border-radius:11px;padding:3px}
+.modes button{font-size:13px;padding:5px 9px}
+.modes [aria-pressed="true"]{background:var(--tint);color:var(--blue);font-weight:600}
+form{margin:0;display:grid;gap:6px}
+.input-shell{border:1px solid var(--edge);border-radius:16px;padding:9px 9px 8px;background:var(--panel);transition:border-color 150ms}
+.input-shell:focus-within{border-color:var(--muted)}
+textarea{display:block;outline:none!important;resize:none;width:100%;min-height:42px;
+  max-height:94px;field-sizing:content;background:none;border:0;color:var(--ink);font:inherit;padding:3px 5px 2px;overflow:auto}
+textarea::placeholder{color:var(--muted)}
+.actions{justify-content:flex-end;min-height:31px;gap:5px}
+.model{color:var(--muted);font-size:12px;margin-right:auto;min-width:0;max-width:calc(100% - 48px)}
+.model span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.model svg,.modes svg{width:14px;height:14px}
+.primary{background:var(--solid);color:white;min-width:31px;min-height:31px;padding:5px 8px;border-radius:100px;font-weight:600}
+.primary:not(:disabled):hover{background:color-mix(in srgb,var(--solid) 80%,#1a68b4)}
+.primary:disabled{background:var(--hover);color:var(--muted)}
+.hint{margin-left:4px}
+.result{border-left:2px solid var(--blue);padding:1px 0 1px 13px;min-width:0;animation:entrance 180ms ease-out}
+.result strong{color:var(--blue);font-size:12px;font-weight:600}
+#desk-response{margin-top:4px;max-height:28vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{margin-top:auto;min-height:28px}
+footer p{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+footer p[data-error="true"]{color:var(--red)}
+#desk-full{font-size:12px;color:var(--blue);white-space:nowrap;margin-left:auto}
+#desk-full svg{width:12px;height:12px}
+@keyframes entrance{from{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+

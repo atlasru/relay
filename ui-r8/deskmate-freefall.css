@@ -1,0 +1,14 @@
+/* Freefall is the screen-help flow opened by DeskMate or the main rail. */
+.ff-review{display:grid;gap:12px;border:1px solid var(--edge);border-radius:16px;padding:15px;background:var(--field)}
+.ff-review-head{display:grid;gap:4px;min-width:0}
+.ff-review-head :is(h2,p,strong){margin:0;overflow-wrap:anywhere}
+.ff-review-head h2{font-size:17px;letter-spacing:-.015em}
+.ff-review-head p{color:var(--muted);font-size:13px}
+.ff-review-head strong{font-size:13px;font-weight:560;color:var(--text)}
+.ff-review .ff-frame img{max-height:min(44vh,430px);object-fit:contain}
+.ff-progress{font-size:13px;color:var(--muted);margin:9px 0 0}
+.ff-progress:empty,#desk-shortcut-status:empty{display:none}
+#desk-handoff-text{max-height:170px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#desk-shortcut-status,#desk-handoff-status{color:var(--bad);font-size:13px;margin:4px 0}
+#desk-handoff-status:empty{display:none}
+

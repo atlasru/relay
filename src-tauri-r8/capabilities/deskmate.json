@@ -1,0 +1,6 @@
+{
+  "identifier":"deskmate",
+  "description":"Only local DeskMate state delivery; no engine or file permissions",
+  "windows":["deskmate"],
+  "permissions":["core:event:allow-listen","core:event:allow-unlisten"]
+}

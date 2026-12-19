@@ -8,9 +8,9 @@ Use a new, short, non-synchronized directory for the build. Run all PowerShell f
 
 ```text
 RelayStage/
-  client/                         # Git checkout and built Relay-R7.exe
-    bridge-r7.mjs
-    modules-r7/                   # includes helpers built from source below
+  client/                         # Git checkout and built Relay-R8.exe
+    bridge-r8.mjs
+    modules-r8/                   # includes helpers built from source below
     runtime/opencode/opencode.exe
   source/                         # pinned, patched DeepSeek Harness checkout
     apps/desktop/.desktop-build/
@@ -94,24 +94,24 @@ The helper generates the workspace-linked Host project from already built artifa
 
 ```powershell
 Set-Location -LiteralPath $client
-$revision = 'r7'
+$revision = 'r8'
 .\scripts\Build-RelayHelpers.ps1 -Revision $revision
 $env:CARGO_TARGET_DIR = Join-Path $client 'relay-build'
 cargo build --locked --release --manifest-path "src-tauri-$revision\Cargo.toml"
 if ($LASTEXITCODE) { throw 'Relay build failed.' }
 Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\relay-native.exe') -Destination "Relay-$($revision.ToUpperInvariant()).exe"
-.\Verify-R7.ps1
+.\Verify-R8.ps1
 ```
 
 The helper builder runs the checked-in C# and C++ build scripts and pins the hashes of the locally built results. Different toolchains/build paths can produce different binaries; a hash in the source is a consistency pin, not a publisher signature. The scripts default to the MSVC/SDK paths used for the reference build; pass `-Msvc`, `-SdkRoot` or `-SdkVersion` to `Build-RelayHelpers.ps1` when needed. After Rust dependencies are cached, you can add `--offline` to the Cargo build.
 
-`Verify-R7.ps1` launches the native WebView and DSH with a disposable hidden profile. It does not open a sign-in page or query a provider. Launch the EXE from this folder after closing another Relay instance; do not uninstall your older version merely to test. On a clean build, Node + app can still host a local GGUF model even when upstream provider logins have not been configured. GGUF requires a trusted external `llama-server.exe` and model file; neither is included.
+`Verify-R8.ps1` launches the native WebView and DSH with a disposable hidden profile. It does not open a sign-in page or query a provider. Launch the EXE from this folder after closing another Relay instance; do not uninstall your older version merely to test. On a clean build, Node + app can still host a local GGUF model even when upstream provider logins have not been configured. GGUF requires a trusted external `llama-server.exe` and model file; neither is included.
 
 Source-only/loopback tests after building helpers:
 
 ```powershell
-& $node --test tests-r7/dsh-weather.test.mjs tests-r7/freefall-vision.test.mjs tests-r7/local-engine.test.mjs
-cargo metadata --locked --offline --no-deps --manifest-path src-tauri-r7/Cargo.toml
+& $node --test tests-r8/dsh-weather.test.mjs tests-r8/freefall-vision.test.mjs tests-r8/local-engine.test.mjs
+cargo metadata --locked --offline --no-deps --manifest-path src-tauri-r8/Cargo.toml
 python scripts/audit-release.py
 ```
 
