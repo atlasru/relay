@@ -13,5 +13,6 @@ local test outputs are deliberately not in Git.
 | `snapshot/r3` | Single-window Electron refinement and guarded Windows packaging | `860f22934414ae90b0493d6ba8500b6540f4da6418235dc69f9c34bbaf46c302` |
 | `snapshot/r4` | Switch from Electron to native Rust/Tauri and WebView2 | `6569444aaa1cb16a885700112228c0b1f2e247e5ee66baeb1b974f453c13cc08` |
 | `snapshot/r5` | Native terminal-inspired workspace, providers and usage | `80dfdea73a2c663418a0f5e04ddfcfaffb5357930615dc0f97b246bdb41a4cf7` |
+| `snapshot/r6` | Scoped DSH project tools, Markdown and Freefall screenshot vision | `b5f0c6215e5cbbdfe9862b9a1927e1bab928a4190fcfec70ad866983db4f7476` |
 
 Git omits compiled helper executables and machine-local diagnostic outputs. Third-party license texts are retained even where a later archive omitted a duplicate.

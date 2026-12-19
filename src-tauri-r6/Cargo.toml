@@ -1,0 +1,26 @@
+[package]
+name = "relay-native"
+version = "0.2.2"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = "=2.7.6"
+
+[dependencies]
+tauri = { version = "=2.12.7", features = [] }
+tauri-plugin-dialog = "=2.8.4"
+tauri-plugin-opener = "=2.7.3"
+tauri-plugin-single-instance = "=2.5.5"
+serde_json = "=1.0.154"
+serde = { version = "1", features = ["derive"] }
+url = "=2.5.9"
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+[profile.release]
+opt-level = 2
+lto = false
+codegen-units = 8
+strip = true
+
+
+

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+  <title>Relay Desktop</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#composer">к полю ввода</a>
+  <div id="shell" class="shell">
+    <aside id="rail" class="rail" aria-label="Навигация">
+      <div class="rail-head">
+        <button id="rail-close" class="icon rail-close" type="button" aria-label="Скрыть навигацию">×</button>
+        <nav class="engines" aria-label="Разделы">
+          <button class="navrow" type="button" data-route="chat" aria-current="page"><span class="navmark" aria-hidden="true">›</span>Чат</button>
+          <button class="navrow" type="button" data-route="freefall"><span class="navmark" aria-hidden="true">›</span>Freefall</button>
+          <button class="navrow" type="button" data-route="local"><span class="navmark" aria-hidden="true">›</span>Локальные модели</button>
+        </nav>
+      </div>
+      <div id="session-section" class="session-section">
+        <div class="section-label"><span>папки</span></div>
+        <button id="workspace" class="navrow workspace" type="button" title="Выбрать рабочую папку"><span class="dim" aria-hidden="true">↳</span><span id="workspace-text">открыть папку</span></button>
+        <div class="section-label session-label"><span>сессии</span><button id="new-session" class="icon" type="button" aria-label="Новая сессия" title="Новая сессия (Ctrl+N)">+</button></div>
+        <div id="session-list" class="sessions"></div>
+      </div>
+      <div class="rail-bottom">
+        <button id="accounts" class="navrow" type="button"><span class="navmark" aria-hidden="true">~</span>Аккаунты</button>
+        <div class="usage-line" id="usage-line" hidden></div>
+        <button id="settings" class="navrow" type="button"><span class="navmark" aria-hidden="true">:</span>Настройки</button>
+      </div>
+    </aside>
+    <main id="main" class="main" data-screen="home">
+      <header class="topbar">
+        <button id="rail-toggle" class="icon rail-toggle" type="button" aria-label="Показать навигацию" aria-controls="rail" aria-expanded="false">≡</button>
+        <div class="crumb"><span id="trail-title">Новая сессия</span><span id="trail-engine" class="crumb-detail"></span></div>
+        <button id="open-palette" class="top-button" type="button"><span class="palette-word">Команды</span><kbd>Ctrl P</kbd></button>
+      </header>
+      <section id="chat" class="chat" aria-label="Сессия">
+        <div id="log" class="scroll" tabindex="0" role="region" aria-label="Переписка">
+          <div class="lane">
+            <section id="welcome" class="welcome" aria-label="Новая сессия">
+              <div id="relay-mark" class="mark-wrap"><svg class="relay-mark" viewBox="0 0 39 10" role="img" aria-labelledby="relay-mark-label"><title id="relay-mark-label">Relay</title><g class="logo-scan" shape-rendering="crispEdges"><path class="logo-dark logo-glyph g0" d="M0 2h2v1h-2zM3 2h2v1h-2zM0 3h6v1h-6zM0 4h2v1h-2zM0 5h2v1h-2zM0 6h2v1h-2zM0 7h2v1h-2z"/><path class="logo-dark logo-glyph g1" d="M8 2h5v1h-5zM7 3h2v1h-2zM12 3h2v1h-2zM7 4h7v1h-7zM7 5h2v1h-2zM7 6h2v1h-2zM12 6h2v1h-2zM8 7h5v1h-5z"/><path class="logo-light logo-glyph g2" d="M15 0h4v1h-4zM17 1h2v1h-2zM17 2h2v1h-2zM17 3h2v1h-2zM17 4h2v1h-2zM17 5h2v1h-2zM17 6h2v1h-2zM18 7h2v1h-2z"/><path class="logo-light logo-glyph g3" d="M22 2h5v1h-5zM21 3h1v1h-1zM26 3h2v1h-2zM22 4h6v1h-6zM21 5h2v1h-2zM26 5h2v1h-2zM21 6h2v1h-2zM26 6h2v1h-2zM22 7h6v1h-6z"/><path class="logo-light logo-glyph g4" d="M29 2h2v1h-2zM34 2h2v1h-2zM29 3h2v1h-2zM34 3h2v1h-2zM29 4h2v1h-2zM34 4h2v1h-2zM30 5h2v1h-2zM33 5h3v1h-3zM31 6h5v1h-5zM34 7h2v1h-2zM29 8h1v1h-1zM34 8h2v1h-2zM30 9h5v1h-5z"/><path class="logo-dim logo-glyph g5" d="M37 6h2v1h-2zM37 7h2v1h-2z"/></g></svg></div>
+              <div id="local-welcome" class="local-welcome" hidden>
+                <h1>llama.cpp <span class="dim">/</span> GGUF</h1>
+                <p id="welcome-text">Локальный запуск без доступа к сети.</p>
+              </div>
+            </section>
+            <div id="messages" class="messages"></div>
+          </div>
+        </div>
+        <div class="chat-input">
+          <button id="jump-latest" type="button" class="jump-latest" aria-label="К последнему сообщению" title="К последнему сообщению" hidden><span aria-hidden="true">↓</span></button>
+          <div id="notice" class="notice" role="status" hidden></div>
+          <div id="tool-state" class="tool-state" hidden></div>
+          <div id="permissions" class="permissions" aria-label="Подтверждения действий"></div>
+          <form id="composer" class="composer">
+            <label class="sr" for="prompt">Сообщение</label>
+            <div class="input-line">
+              <span class="prompt-mark" aria-hidden="true">❯</span>
+              <textarea id="prompt" rows="1" placeholder="Напиши задачу…" spellcheck="false"></textarea>
+            </div>
+            <div class="composer-tools">
+              <div class="composer-left">
+                <button id="engine-select" type="button" class="engine-select" aria-label="Выбрать движок">OpenCode</button>
+                <span class="separator" aria-hidden="true">·</span>
+                <button id="model" type="button" class="link-button" aria-haspopup="dialog"><span id="model-text">выбрать модель</span></button>
+                <span id="mode-divider" class="separator" aria-hidden="true" hidden>·</span>
+                <button id="mode-select" type="button" class="mode-select" aria-haspopup="dialog" title="Режим работы" hidden>Чат</button>
+                <span id="running" class="running" hidden><span class="busy-symbol" aria-hidden="true"><span>⠋<br>⠙<br>⠹<br>⠸<br>⠼<br>⠴<br>⠦<br>⠧</span></span><span id="running-text">в работе</span></span>
+              </div>
+              <div class="send-line"><button id="send" class="send" type="submit" disabled aria-label="Отправить">↵</button><button id="abort" class="send abort" type="button" hidden>esc <span>стоп</span></button></div>
+            </div>
+          </form>
+          <div class="keyline">
+            <span id="compose-hint" class="compose-hint"><kbd>enter</kbd> отправить</span>
+            <button id="commands-inline" type="button"><kbd>ctrl+p</kbd> команды</button>
+          </div>
+        </div>
+      </section>
+      <section id="freefall" class="freefall" aria-labelledby="freefall-title" hidden>
+        <div class="freefall-lane">
+          <div class="ff-heading">
+            <h1 id="freefall-title">Freefall</h1>
+            <p class="ff-intro">Разбирает выбранное окно или снимок. Сам не кликает и не печатает.</p>
+          </div>
+          <div id="ff-runtime" class="ff-runtime" hidden></div>
+          <form id="ff-form" class="ff-form">
+            <div class="ff-source">
+              <div id="ff-window-field" class="ff-field">
+                <label for="ff-target">Окно приложения</label>
+                <div class="ff-inline"><select id="ff-target" required><option value="">Выбрать окно</option></select><button id="ff-refresh" class="inline-button" type="button">Обновить</button></div>
+              </div>
+              <div id="ff-image-field" class="ff-field" hidden>
+                <span id="ff-file-label">Снимок экрана</span>
+                <div id="ff-file-name" class="ff-filename" aria-labelledby="ff-file-label"></div>
+              </div>
+              <div class="ff-source-actions">
+                <button id="ff-pick-image" class="inline-button" type="button" title="PNG или JPEG до 5 МиБ">Выбрать снимок вместо окна</button>
+                <button id="ff-use-window" class="inline-button" type="button" hidden>Использовать окно</button>
+              </div>
+            </div>
+            <fieldset class="ff-provider">
+              <legend>Модель с поддержкой изображений</legend>
+              <div class="ff-field"><label for="ff-endpoint">Адрес API</label><input id="ff-endpoint" type="url" autocomplete="off" spellcheck="false" placeholder="https://provider.example/v1" aria-describedby="ff-destination" required></div>
+              <p id="ff-destination" class="ff-destination">Локальный сервер или OpenAI-совместимый API по HTTPS.</p>
+              <div class="ff-provider-grid">
+                <div class="ff-field"><label for="ff-model">ID модели</label><div class="ff-inline ff-model-line"><input id="ff-model" type="text" autocomplete="off" spellcheck="false" list="ff-models" required><button id="ff-check" class="inline-button" type="button" title="Запросить список у указанного API. Ключ отправится в API, снимок не отправляется.">Проверить модели</button></div><datalist id="ff-models"></datalist></div>
+                <div class="ff-field"><label for="ff-key">API-ключ <span class="dim">(если нужен)</span></label><input id="ff-key" type="password" autocomplete="off" spellcheck="false"></div>
+              </div>
+            </fieldset>
+            <div class="ff-field"><label for="ff-prompt">Что нужно сделать</label><textarea id="ff-prompt" maxlength="2000" rows="2" placeholder="Например: помоги найти настройки шрифта" required></textarea></div>
+            <div class="ff-actions"><button id="ff-run" class="primary-button" type="submit" disabled>Разобрать окно</button><button id="ff-stop" class="inline-button" type="button" hidden>Остановить</button><span id="ff-progress" role="status"></span></div>
+            <p class="ff-privacy">Проверка моделей отправляет ключ указанному API, но не делает снимок. Перед отправкой Relay покажет выбранное окно или файл и получателя. Ключ очищается при выходе из Freefall.</p>
+          </form>
+          <section id="ff-result" class="ff-result" aria-live="polite" hidden>
+            <h2 id="ff-result-title">Результат</h2>
+            <p id="ff-result-detail" hidden></p>
+            <div id="ff-result-grid" class="ff-result-grid">
+              <figure id="ff-preview" class="ff-preview" hidden>
+                <div class="ff-frame"><img id="ff-preview-image" alt="Подтверждённый снимок" draggable="false"><span id="ff-marker" class="ff-marker" aria-hidden="true" hidden></span></div>
+                <figcaption>Снимок, по которому модель дала подсказки</figcaption>
+              </figure>
+              <div><ol id="ff-result-steps" class="ff-steps" hidden></ol><div id="ff-result-output" class="ff-output" hidden></div></div>
+            </div>
+            <button id="ff-next" class="inline-button" type="button" hidden>Разобрать новый снимок</button>
+          </section>
+        </div>
+      </section>
+      <footer class="statusline" aria-label="Состояние Relay">
+        <div class="status-meta"><span id="signal" class="signal" aria-hidden="true"></span><span id="engine-status" role="status">Проверка движка…</span><span id="engine-version" class="version"></span></div>
+        <span id="status-end" class="status-end" aria-label="Версия Relay 0.2.2">0.2.2</span>
+      </footer>
+    </main>
+  </div>
+  <dialog id="palette" class="overlay" aria-labelledby="palette-title">
+    <div class="dialog-head"><h2 id="palette-title">Команды</h2><button class="icon" type="button" data-dismiss="palette" aria-label="Закрыть команды">×</button></div>
+    <label class="sr" for="palette-search">Поиск команд</label>
+    <input id="palette-search" class="dialog-search" placeholder="найти команду…" autocomplete="off">
+    <div id="palette-list" class="palette-list"></div>
+    <p class="dial-foot"><kbd>↑ ↓</kbd> выбрать <kbd>Enter</kbd> открыть <kbd>Esc</kbd> закрыть</p>
+  </dialog>
+  <dialog id="catalog" class="overlay catalog" aria-labelledby="catalog-title">
+    <div class="dialog-head"><h2 id="catalog-title">Модели и аккаунты</h2><button class="icon" type="button" data-dismiss="catalog" aria-label="Закрыть">×</button></div>
+    <div id="catalog-tabs" class="catalog-tabs" aria-label="Что показать"><button id="models-tab" type="button" aria-pressed="true">модели</button><button id="providers-tab" type="button" aria-pressed="false">аккаунты</button></div>
+    <div id="catalog-body" class="catalog-body"></div>
+    <div id="catalog-status" class="dial-foot" role="status">Esc закрыть</div>
+  </dialog>
+  <dialog id="engine-picker" class="overlay" aria-labelledby="engine-picker-title">
+    <div class="dialog-head"><h2 id="engine-picker-title">движок чата</h2><button class="icon" type="button" data-dismiss="engine-picker" aria-label="Закрыть список движков">×</button></div>
+    <div class="catalog-body" id="engine-options"></div>
+    <p class="dial-foot"><kbd>↑ ↓</kbd> выбрать <kbd>enter</kbd> открыть <kbd>esc</kbd> закрыть</p>
+  </dialog>
+  <dialog id="mode-picker" class="overlay mode-picker" aria-labelledby="mode-title">
+    <div class="dialog-head"><h2 id="mode-title">Режим работы</h2><button class="icon" type="button" data-dismiss="mode-picker" aria-label="Закрыть выбор режима">×</button></div>
+    <div class="catalog-body" id="mode-options"></div>
+  </dialog>
+  <dialog id="settings-box" class="overlay" aria-labelledby="settings-title">
+    <div class="dialog-head"><h2 id="settings-title">настройки</h2><button class="icon" type="button" data-dismiss="settings-box" aria-label="Закрыть настройки">×</button></div>
+    <div class="catalog-body">
+      <button id="theme" class="pick-row" type="button"><span>тема</span><small id="theme-text">светлая тема</small></button>
+      <div class="setting-row"><span>анимации</span><small id="motion-text"></small></div>
+      <button id="state-engine" class="pick-row" type="button"><span>движок</span><small id="state-engine-text">остановлен</small></button>
+    </div>
+    <p class="dial-foot"><kbd>esc</kbd> закрыть</p>
+  </dialog>
+  <dialog id="local-config" class="overlay catalog" aria-labelledby="local-title">
+    <div class="dialog-head"><h2 id="local-title">Локальная модель</h2><button class="icon" type="button" data-dismiss="local-config" aria-label="Закрыть">×</button></div>
+    <div class="catalog-body local-body">
+      <p>Relay запустит выбранный llama-server на этом компьютере. Модель и запросы останутся здесь.</p>
+      <button id="local-exe" class="file-row" type="button"><strong>llama-server</strong><span id="local-exe-name">выбрать .exe</span></button>
+      <button id="local-gguf" class="file-row" type="button"><strong>Модель GGUF</strong><span id="local-gguf-name">выбрать файл</span></button>
+      <button id="local-start" class="send" type="button" disabled>Запустить ↵</button>
+    </div>
+    <div id="local-status" class="dial-foot" role="status">требуются сервер и файл модели</div>
+  </dialog>
+</body>
+</html>
+
