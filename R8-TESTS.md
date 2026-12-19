@@ -24,3 +24,15 @@ models, not user chats, keys or paid provider requests.
   not revalidated against the user's desktop. Guidance is not mouse control.
 - Real provider OAuth and paid inference were not exercised with user accounts.
 - DeskMate: 6/6 controller tests and 4 browser groups passed, including cancellation, stale context, handoff and inert rendered replies.
+
+## Windows x64 executable smoke
+
+`Verify-R8.ps1` passed on a fresh hidden profile with the actual WebView2
+renderer and pinned DeepSeek Harness. From launch, the native renderer/bridge
+reported ready at 2.403 s, the DeskMate renderer completed same-process IPC at
+3.685 s, and asynchronous DSH startup completed at 23.995 s. These are results
+from that smoke run, not startup guarantees for other PCs. This did not use a
+live account, run inference, or capture a real window.
+
+The tested `Relay-R8.exe` SHA-256 was
+`587BE5045866B30581A0AEB79F4C77735D3544B88AD3DA68B4811015D30C61B7`.
