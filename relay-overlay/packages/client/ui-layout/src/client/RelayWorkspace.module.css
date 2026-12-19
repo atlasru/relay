@@ -1,0 +1,125 @@
+.header {
+  position: absolute;
+  z-index: 10;
+  inset: var(--relay-native-top) 0 auto;
+  box-sizing: border-box;
+  height: var(--relay-header-height);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(12px, 2.1vw, 34px);
+  padding: 0 16px;
+  border-block-end: 1px solid var(--relay-line);
+  color: var(--relay-text);
+  background: var(--relay-sidebar);
+  -webkit-app-region: no-drag;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  font: 650 19px/1 var(--dsw-font-family);
+  letter-spacing: -.045em;
+  user-select: none;
+}
+
+.mark {
+  width: 25px;
+  height: 19px;
+  color: var(--relay-accent);
+}
+
+.nav, .manage {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.manage {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  gap: 8px;
+}
+
+.route, .models, .settings {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--relay-muted);
+  font: 500 12px/1 var(--ds-font-family-code);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
+}
+
+.route:is(:hover,:focus-visible), .settings:is(:hover,:focus-visible) {
+  color: var(--relay-text);
+  background: var(--relay-field);
+}
+
+.route[aria-current='page'] {
+  color: var(--relay-accent);
+  background: var(--relay-selected);
+  border-color: color-mix(in srgb, var(--relay-accent) 21%, transparent);
+  box-shadow: inset 0 1px 0 var(--relay-highlight);
+}
+
+.route[aria-disabled='true'] {
+  cursor: wait;
+}
+
+/* A lightly beveled glass control, rather than blur on the entire window. */
+.models {
+  border-color: var(--relay-line);
+  color: var(--relay-text);
+  background: linear-gradient(160deg, var(--relay-highlight), transparent 70%), var(--relay-field);
+  box-shadow: inset 0 1px 0 var(--relay-highlight);
+}
+
+.models:is(:hover,:focus-visible) {
+  border-color: var(--relay-line-strong);
+  background-color: var(--relay-raised);
+}
+
+.settings {
+  width: 34px;
+  padding: 0;
+}
+
+.localDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6ba885;
+}
+
+.error {
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+}
+
+@media (max-width: 650px) {
+  .header { padding-inline: 9px; gap: 9px; }
+  .wordmark span { display: none; }
+  .route, .models { padding-inline: 8px; gap: 5px; }
+  .error { display: none; }
+}
+
+@media (max-width: 470px) {
+  .route span, .models span { display: none; }
+  .route, .models, .settings { min-width: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route, .models, .settings { transition: none; }
+}

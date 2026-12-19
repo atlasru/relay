@@ -1,0 +1,4 @@
+# Preserve audited archives' source bytes, including line endings.
+* -text
+*.png binary
+*.ico binary

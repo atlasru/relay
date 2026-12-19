@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>Relay · Freefall</title><link rel="stylesheet" href="./panel.css"><script type="module" src="./panel.mjs"></script>
+</head><body>
+<header class="panel-head">
+  <div><span class="head-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M10 20h4m-2-3v3m-4-9h8m-4-3v6"/></svg></span><h1>Freefall</h1><span class="pill pill-active">Preview only</span></div>
+  <div class="head-actions"><span id="runStatus" class="pill" role="status"><span class="status-dot"></span><span id="runStatusText">Idle</span></span></div>
+</header>
+<main class="shell">
+  <section class="run-pane" aria-label="Freefall run">
+    <div class="section-head"><h2>Action preview</h2><span class="pill">No actions executed</span></div>
+    <div id="runSurface" tabindex="0" aria-label="Action preview and log">
+      <section id="empty" class="empty">
+        <div class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="m9 10 2 2 4-4m-3 9v3m-2 0h4"/></svg></div>
+        <h2>Preview a task</h2>
+        <p class="sub">See what Freefall would do before anything happens. Try the sample screen, or use one Windows app with a local vision model.</p>
+        <button id="emptyPick" class="primary" type="button">Choose runtime</button>
+      </section>
+      <ol id="timeline" aria-label="Run status" aria-live="polite" hidden></ol>
+      <details id="runOutput" hidden><summary>Freefall output</summary><pre id="result" tabindex="0"></pre></details>
+    </div>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+    <form id="taskForm">
+      <div class="composer">
+        <textarea id="task" aria-label="Task to preview" rows="3" maxlength="2000" placeholder="What should Freefall plan?" required></textarea>
+        <div class="actions row"><span id="targetLabel" class="summary">Sample screen · no capture</span><div class="row"><button id="stop" type="button" hidden disabled>Stop</button><button id="run" class="primary" type="submit" disabled>Run preview</button></div></div>
+      </div>
+    </form>
+  </section>
+  <aside class="setup" aria-label="Freefall settings">
+    <div class="section-head"><h2>Run setup</h2></div>
+    <div class="setup-body">
+      <section class="setup-section">
+        <p class="eyebrow">Runtime</p>
+        <div class="runtime-row"><span id="runtime" class="sub" role="status">Not selected</span><button id="pick" type="button">Choose</button></div>
+        <p class="sub">Use an installed Freefall 0.3.0 runtime.</p>
+        <p id="setupError" role="status"></p>
+      </section>
+      <section class="setup-section">
+        <p class="eyebrow">Screen source</p>
+        <div class="mode-switch" role="group" aria-label="Screen source">
+          <button id="fixture" class="ghost" type="button" aria-pressed="true">Sample screen</button>
+          <button id="real" class="ghost" type="button" aria-pressed="false">One app</button>
+        </div>
+        <p id="sourceSummary" class="sub">Offline demonstration. Your screen is not read.</p>
+        <div class="sourceDetails"><button id="configure" type="button" aria-haspopup="dialog" hidden>App &amp; local model</button></div>
+      </section>
+      <section class="setup-section external-info">
+        <p class="eyebrow">Privacy</p>
+        <p class="sub">No microphone, clicks, typing, or cloud capture. Relay asks before every run.</p>
+      </section>
+    </div>
+  </aside>
+</main>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="dialog-head"><h2 id="settingsTitle">App and local model</h2><button id="closeSettings" type="button" class="icon ghost" aria-label="Close run setup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <form id="modelForm" class="dialog-content stack">
+    <p class="sub">Choose an executable already running on Windows. Freefall reads only that app and uses the local vision endpoint below.</p>
+    <label>App executable<input id="app" placeholder="notepad.exe" maxlength="128" autocomplete="off" spellcheck="false" required></label>
+    <label>Local vision endpoint<input id="endpoint" type="url" value="http://127.0.0.1:8080/v1" maxlength="256" autocomplete="off" spellcheck="false" required></label>
+    <label>Vision model ID<input id="model" maxlength="128" autocomplete="off" spellcheck="false" required></label>
+    <label>Local API key <small>Optional, cleared after one run</small><input id="apiKey" type="password" maxlength="4096" autocomplete="off"></label>
+    <div class="dialog-footer"><button class="primary" type="submit">Apply</button></div>
+  </form>
+</dialog>
+</body></html>

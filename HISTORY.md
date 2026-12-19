@@ -1,0 +1,13 @@
+# Relay Desktop release snapshots
+
+These commits were imported from seven saved release source archives. Commit dates
+are the import dates, not claimed original development dates; unrecorded edit-level
+history is not reconstructed. The tags preserve the order of the source snapshots.
+The same release can have a separately staged Windows build; runtime binaries and
+local test outputs are deliberately not in Git.
+
+| Snapshot | What changed | Original source archive SHA-256 |
+| --- | --- | --- |
+| `snapshot/unified` | Unified desktop shell with DSH chat, OpenCode and Freefall | `66dbc28fef78887172ee33e6b8eb7af184046f76039bb8235302faf99dfc1362` |
+
+Git omits compiled helper executables and machine-local diagnostic outputs. Third-party license texts are retained even where a later archive omitted a duplicate.

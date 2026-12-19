@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>Relay · OpenCode</title><link rel="stylesheet" href="./panel.css"><script type="module" src="./panel.mjs"></script>
+</head><body>
+<header class="panel-head">
+  <div><span class="head-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 7 5 5-5 5m8 0h6"/></svg></span><h1>OpenCode</h1>
+    <span id="connection" class="pill" role="status"><span class="status-dot"></span><span id="connectionText">Disconnected</span></span>
+  </div>
+  <div class="head-actions"><button id="server" type="button" aria-haspopup="dialog" aria-label="OpenCode server settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 17h14M9 5v4m6 6v4"/></svg><span class="label">Server</span>
+  </button></div>
+</header>
+<main class="shell">
+  <aside class="sessions-bar" aria-label="OpenCode sessions">
+    <div class="section-head"><h2>Sessions</h2><button id="create" class="ghost icon" type="button" aria-label="New session" title="New session" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <p id="sessionsCaption" class="sessions-caption">Connect a server to load sessions.</p>
+    <div id="sessions" aria-label="Sessions"></div>
+    <div class="sessions-foot"><button id="refresh" class="ghost icon" type="button" aria-label="Refresh sessions" title="Refresh sessions" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7v5h-5M5 17v-5h5m-4-2a6.5 6.5 0 0 1 11-3l2 5m-14 0 2 5a6.5 6.5 0 0 0 11-3"/></svg></button><span id="sessionCount" class="pill" hidden></span></div>
+  </aside>
+  <section class="conversation" aria-label="OpenCode conversation">
+    <div class="section-head"><div class="session-title"><h2 id="sessionTitle">Session</h2><span id="access" class="pill" hidden></span></div><span id="runBadge" class="pill pill-active" hidden>Running</span></div>
+    <div id="history" tabindex="0" aria-label="Messages">
+      <section id="empty" class="empty">
+        <div class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="m7 9 3 3-3 3m6 0h4"/></svg></div>
+        <h2 id="emptyTitle">Connect to OpenCode</h2>
+        <p id="emptyText" class="sub">Use an OpenCode server you control. The connection stays in this window, and your sessions appear here.</p>
+        <button id="emptyAction" class="primary" type="button" aria-haspopup="dialog">Connect server</button>
+      </section>
+    </div>
+    <div id="permissions" aria-label="Permission requests"></div>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+    <p id="readOnly" class="sub" hidden>This server session is read-only here. Create a session to send a message.</p>
+    <form id="compose" hidden>
+      <div class="composer">
+        <textarea id="prompt" aria-label="Message OpenCode" placeholder="Message OpenCode" rows="3" maxlength="50000" required></textarea>
+        <div class="composer-controls">
+          <button id="model" class="ghost" type="button" aria-haspopup="dialog"><span id="modelLabel" class="mono">Server default</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+          <div class="row"><small id="shortcut" class="mono">Ctrl+Enter</small><button id="stop" type="button" hidden disabled>Stop</button><button id="send" class="primary" type="submit">Send</button></div>
+        </div>
+      </div>
+    </form>
+  </section>
+</main>
+<dialog id="serverDialog" aria-labelledby="serverTitle">
+  <div class="dialog-head"><h2 id="serverTitle">OpenCode server</h2><button id="closeServer" class="icon ghost" type="button" aria-label="Close server settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <div class="dialog-content stack">
+    <div id="connections" class="stack" hidden><p id="liveEndpoint" class="mono"></p><p class="sub">Existing sessions on this server are read-only in Relay. New sessions ask before tool actions.</p><div class="dialog-footer"><button id="disconnect" type="button">Disconnect</button></div></div>
+    <form id="connect" class="stack">
+      <p class="sub">Prompts are sent to this server and its configured model. Sign in to providers through OpenCode.</p>
+      <label>Server URL<input id="endpoint" type="url" required maxlength="2048" value="http://127.0.0.1:4096" autocomplete="off" spellcheck="false"></label>
+      <label>Project directory <small>Optional path on the server</small><input id="directory" maxlength="4096" autocomplete="off" spellcheck="false"></label>
+      <div class="row"><label>Username<input id="username" value="opencode" maxlength="200" autocomplete="off"></label><label>Server password<input type="password" id="password" maxlength="4096" autocomplete="off"></label></div>
+      <label id="trustRow" class="check" hidden><input type="checkbox" id="trustRemote">I trust this remote HTTPS server.</label>
+      <p class="sub">Passwords stay in memory for this connection.</p>
+      <div class="dialog-footer"><button class="primary" id="connectButton" type="submit">Connect</button></div>
+    </form>
+    <p id="serverNotice" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
+<dialog id="modelDialog" aria-labelledby="modelTitle">
+  <div class="dialog-head"><h2 id="modelTitle">Model override</h2><button id="closeModel" type="button" class="icon ghost" aria-label="Close model settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <form id="modelForm" class="dialog-content stack">
+    <p class="sub">Use model IDs configured on the OpenCode server. Leave both empty to use its default.</p>
+    <label>Provider ID<input id="providerID" maxlength="200" autocomplete="off"></label>
+    <label>Model ID<input id="modelID" maxlength="200" autocomplete="off"></label>
+    <div class="dialog-footer"><button id="clearModel" type="button">Use server default</button><button class="primary" type="submit">Apply</button></div>
+  </form>
+</dialog>
+</body></html>
