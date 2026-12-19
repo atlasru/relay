@@ -31,6 +31,7 @@ verified source and test coverage. R11 continues normal development.
 | --- | --- | --- |
 | 0.2.6 | Compact DeskMate mascot overlay and contextual controls | `59414fc4619f88f3dc37e46fed04f306644283eddbf3deef8ffaab032fbb3fdc` |
 | 0.2.7 | Translucent desktop and DeskMate surfaces with locally bundled typography | `ddc7842795b5ada51324c706129c1ce5d77680c7a8ce595cbcfa62c7350b38db` |
+| 0.2.8 | Matte workspace, focused glass, and persistent scoped projects | `747efd57c0f01103d226f23588ef0a535891eaab7b5fcdef01790a264a2bee95` |
 
 The independently checked local package `Relay-R10.exe` (11,011,072 bytes)
 had SHA-256 `3A6C5F609D769BA311AC52BC6DB4AAD568E95C8909E6595FF211BB6F2FC03F31`.
@@ -38,3 +39,6 @@ The executable is not tracked in this repository.
 
 Local `Relay-R11.exe` (11,703,808 bytes) had SHA-256
 `39D171A42AD09C708B8652E76489DF5FC7232854AF8CB91A75D338178F2B4C09`. The executable is not tracked.
+
+Local `Relay-R12.exe` (11,756,544 bytes) had SHA-256
+`CBE99BB5D5F196CB8E605F48B89BC77ECD2783C4D6EE046F2899790A4E6983E4`. The executable is not tracked.

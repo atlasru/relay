@@ -1,0 +1,29 @@
+.project-heading{display:flex;align-items:center;justify-content:space-between}
+.project-heading .project-add{margin-right:0;width:28px;height:28px;display:grid;place-items:center}
+.project-heading .project-add svg,.project-crumb .icon svg{width:15px;height:15px}
+.project-list{min-height:0;max-height:min(28vh,240px);overflow:auto;display:flex;flex-direction:column;gap:2px}
+.project-list .navrow{width:100%;text-align:left;min-height:34px}
+.project-row>span:not(.project-count){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.project-count{margin-inline-start:auto;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.project-crumb{display:flex;align-items:center;min-width:0;gap:7px;color:var(--muted);font-size:13px;border-inline-start:1px solid var(--edge);padding-inline-start:11px}
+.project-crumb>svg{width:16px;height:16px;flex:none;color:var(--accent)}
+#project-label{min-width:0;max-width:min(23vw,255px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.project-crumb .icon{min-width:30px}
+.workspace-label{margin-top:9px}
+.project-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 36px);overflow:auto}
+.project-form{display:grid;gap:9px;padding:4px 20px 20px;font-size:14px}
+.project-form>label,.project-folder-label{color:var(--text);font-weight:550}
+.project-form input,.project-form textarea{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--subtle);border-radius:8px;padding:9px 10px}
+.project-form textarea{resize:vertical;min-height:65px;max-height:200px}
+.project-form :is(input,textarea):focus{outline:2px solid var(--accent);outline-offset:1px}
+.project-form :is(input,textarea)::placeholder{color:var(--dim)}
+.project-note,.project-folder-path,.project-status{margin:0;line-height:1.45;color:var(--muted);font-size:13px}
+.project-folder-label{margin-top:6px}
+.project-folder-label span{font-size:12px;color:var(--muted);font-weight:450;margin-inline-start:6px}
+.project-folder-path{overflow-wrap:anywhere}
+.project-folder-actions,.project-dialog-actions{display:flex;gap:7px;flex-wrap:wrap}
+.project-dialog-actions{justify-content:flex-end;margin-top:8px}
+.project-status{color:var(--bad);white-space:pre-wrap;overflow-wrap:anywhere}
+.project-dialog-actions .primary-button{background:var(--accent-fill);color:var(--accent-ink);padding:8px 14px;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.project-dialog-actions .primary-button:disabled{opacity:.55;cursor:wait}
+@media (max-width:570px){.project-crumb{padding-inline-start:5px;gap:4px}.project-crumb>svg{display:none}.project-form{padding:4px 14px 14px}}

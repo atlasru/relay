@@ -1,6 +1,6 @@
 # Build Relay Desktop on Windows x64
 
-This is source, not a standalone installer. The native shell is Rust/Tauri and uses WebView2. It does not launch Electron. The DeepSeek Host, Node executable, and OpenCode have to be prepared separately. Never put an existing Relay profile, a model, or credentials into this checkout.
+This is source, not a standalone installer. The native shell is Rust/Tauri and uses WebView2. It does not launch Electron. The DeepSeek Host, Node executable, and OpenCode have to be prepared separately. Never put an existing Relay profile, project registry, a model, or credentials into this checkout.
 
 ## Layout
 
@@ -8,9 +8,9 @@ Use a new, short, non-synchronized directory for the build. Run all PowerShell f
 
 ```text
 RelayStage/
-  client/                         # Git checkout and built Relay-R11.exe
-    bridge-r11.mjs
-    modules-r11/                   # includes helpers built from source below
+  client/                         # Git checkout and built Relay-R12.exe
+    bridge-r12.mjs
+    modules-r12/                   # includes helpers built from source below
     runtime/opencode/opencode.exe
   source/                         # pinned, patched DeepSeek Harness checkout
     apps/desktop/.desktop-build/
@@ -94,24 +94,24 @@ The helper generates the workspace-linked Host project from already built artifa
 
 ```powershell
 Set-Location -LiteralPath $client
-$revision = 'r11'
+$revision = 'r12'
 .\scripts\Build-RelayHelpers.ps1 -Revision $revision
 $env:CARGO_TARGET_DIR = Join-Path $client 'relay-build'
 cargo build --locked --release --manifest-path "src-tauri-$revision\Cargo.toml"
 if ($LASTEXITCODE) { throw 'Relay build failed.' }
 Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\relay-native.exe') -Destination "Relay-$($revision.ToUpperInvariant()).exe"
-.\Verify-R11.ps1
+.\Verify-R12.ps1
 ```
 
 The helper builder runs the checked-in C# and C++ build scripts and pins the hashes of the locally built results. Different toolchains/build paths can produce different binaries; a hash in the source is a consistency pin, not a publisher signature. The scripts default to the MSVC/SDK paths used for the reference build; pass `-Msvc`, `-SdkRoot` or `-SdkVersion` to `Build-RelayHelpers.ps1` when needed. After Rust dependencies are cached, you can add `--offline` to the Cargo build.
 
-`Verify-R11.ps1` launches the native WebView and DSH with a disposable hidden profile. It does not open a sign-in page or query a provider. Launch the EXE from this folder after closing another Relay instance; do not uninstall your older version merely to test. On a clean build, Node + app can still host a local GGUF model even when upstream provider logins have not been configured. GGUF requires a trusted external `llama-server.exe` and model file; neither is included.
+`Verify-R12.ps1` launches the native WebView and DSH with a disposable hidden profile. It does not open a sign-in page or query a provider. Launch the EXE from this folder after closing another Relay instance; do not uninstall your older version merely to test. On a clean build, Node + app can still host a local GGUF model even when upstream provider logins have not been configured. GGUF requires a trusted external `llama-server.exe` and model file; neither is included.
 
 Source-only/loopback tests after building helpers:
 
 ```powershell
-& $node --test tests-r11/dsh-weather.test.mjs tests-r11/freefall-vision.test.mjs tests-r11/local-engine.test.mjs
-cargo metadata --locked --offline --no-deps --manifest-path src-tauri-r11/Cargo.toml
+& $node --test tests-r12/dsh-weather.test.mjs tests-r12/freefall-vision.test.mjs tests-r12/local-engine.test.mjs
+cargo metadata --locked --offline --no-deps --manifest-path src-tauri-r12/Cargo.toml
 python scripts/audit-release.py
 ```
 
@@ -119,4 +119,4 @@ History through R9 includes imported release snapshots with honest import dates.
 
 The app embeds its licensed typeface from this checkout; the Windows build does not require a font download.
 
-Local dictation is optional and not part of the required dependencies above. R11 reuses the verified R9 speech runtime at `runtime/speech-r9`; do not rename it. See [R11-OPTIONAL.md](R11-OPTIONAL.md).
+Local dictation is optional and not part of the required dependencies above. R12 reuses the verified R9 speech runtime at `runtime/speech-r9`; do not rename it. See [R12-OPTIONAL.md](R12-OPTIONAL.md).
