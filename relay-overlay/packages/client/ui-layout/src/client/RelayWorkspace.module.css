@@ -53,7 +53,7 @@
   gap: 8px;
   padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   color: var(--relay-muted);
   font: 500 12px/1 var(--ds-font-family-code);
@@ -62,7 +62,7 @@
   transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
 }
 
-.route:is(:hover,:focus-visible), .settings:is(:hover,:focus-visible) {
+.route:focus-visible, .settings:focus-visible {
   color: var(--relay-text);
   background: var(--relay-field);
 }
@@ -86,7 +86,7 @@
   box-shadow: inset 0 1px 0 var(--relay-highlight);
 }
 
-.models:is(:hover,:focus-visible) {
+.models:focus-visible {
   border-color: var(--relay-line-strong);
   background-color: var(--relay-raised);
 }
@@ -100,12 +100,29 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #6ba885;
+  background: var(--relay-success);
 }
 
 .error {
   color: var(--dsw-alias-state-error-primary);
   font-size: 12px;
+}
+
+@media (hover: hover) {
+  .route:hover, .settings:hover {
+    color: var(--relay-text);
+    background: var(--relay-field);
+  }
+
+  .models:hover {
+    border-color: var(--relay-line-strong);
+    background-color: var(--relay-raised);
+  }
+
+  .route[aria-current='page']:hover {
+    color: var(--relay-accent);
+    background: var(--relay-selected);
+  }
 }
 
 @media (max-width: 650px) {

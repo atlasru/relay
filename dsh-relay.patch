@@ -37,6 +37,28 @@ index ee631a78..2a2e27ae 100644
    }
    const root = join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app', 'Contents')
    return { executable: join(root, 'MacOS', 'DeepSeek Harness'), resources: join(root, 'Resources') }
+diff --git a/apps/desktop/scripts/desktop-package-environment.mjs b/apps/desktop/scripts/desktop-package-environment.mjs
+index 48a66b45..7bc921ad 100644
+--- a/apps/desktop/scripts/desktop-package-environment.mjs
++++ b/apps/desktop/scripts/desktop-package-environment.mjs
+@@ -29,7 +29,7 @@ const AMBIENT_RELEASE_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|MANDA
+ export function localUnsignedPackageEnvironment(environment = process.env) {
+   return {
+     ...Object.fromEntries(Object.entries(environment).filter(([name]) => !AMBIENT_RELEASE_SETTING.test(name))),
+-    DSH_DESKTOP_APP_ID: 'com.deepseek.harness',
++    DSH_DESKTOP_APP_ID: 'dev.relay.desktop',
+     DSH_DESKTOP_UNSIGNED: '1',
+   }
+ }
+@@ -133,7 +133,7 @@ export function validateDesktopPackageEnvironment(environment, target, options =
+     }
+     return
+   }
+-  if (target.platform !== 'darwin' || !options.unsigned) resolveDesktopPolicyEnvironment(environment)
++  if (!options.unsigned) resolveDesktopPolicyEnvironment(environment)
+   if (target.platform === 'darwin') resolveMacOSPackageSettings(environment)
+   else resolveWindowsPackageSettings(environment)
+   if (options.unsigned) return
 diff --git a/apps/desktop/scripts/dev.ts b/apps/desktop/scripts/dev.ts
 index 8d51830d..afdf82fd 100644
 --- a/apps/desktop/scripts/dev.ts
@@ -221,6 +243,19 @@ index 321fae7e..0f8fbc6b 100644
        executableArgs: [],
        icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
        category: 'Development',
+diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
+index 0142f9d7..20928b5d 100644
+--- a/apps/desktop/scripts/package-target.ts
++++ b/apps/desktop/scripts/package-target.ts
+@@ -350,7 +350,7 @@ async function main(): Promise<void> {
+   if (invocation.skipNotarization) {
+     process.stdout.write('desktop package: skipping notarization and stapling; internal debugging only, not qualified for distribution or update publishing\n')
+   }
+-  const environment = (target.platform !== 'win32' && invocation.unsigned)
++  const environment = invocation.unsigned
+     ? localUnsignedPackageEnvironment()
+     : loadDesktopPackageEnvironment(target.platform, process.env, APP_ROOT, {
+       unsigned: invocation.unsigned, prepareOnly: invocation.prepareOnly,
 diff --git a/apps/desktop/src/ipc.ts b/apps/desktop/src/ipc.ts
 index f3d23d63..888a5cda 100644
 --- a/apps/desktop/src/ipc.ts
@@ -1247,7 +1282,7 @@ index 62b42fa8..9efc5382 100644
          {rendered}
          {interrupted && (groupPart === undefined || groupPart === 'response'
 diff --git a/packages/client/ui-chat/src/client/chat/MessageItem.module.css b/packages/client/ui-chat/src/client/chat/MessageItem.module.css
-index 8e749b46..bfe4273d 100644
+index 8e749b46..f4b5efc8 100644
 --- a/packages/client/ui-chat/src/client/chat/MessageItem.module.css
 +++ b/packages/client/ui-chat/src/client/chat/MessageItem.module.css
 @@ -348,3 +348,40 @@
@@ -1262,7 +1297,7 @@ index 8e749b46..bfe4273d 100644
 +:global(html[data-relay-desktop]) .userRow {
 +  padding: 12px 15px;
 +  border-inline-start: 2px solid var(--relay-line-strong);
-+  border-radius: 0 7px 7px 0;
++  border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
 +  background: var(--relay-field);
 +}
 +
@@ -1497,7 +1532,7 @@ index 98147369..f8835054 100644
 +  .orcaArt { display: none; }
 +}
 diff --git a/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css b/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
-index fc64245a..42938c89 100644
+index fc64245a..dc31f259 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
 +++ b/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
 @@ -461,3 +461,27 @@
@@ -1508,7 +1543,7 @@ index fc64245a..42938c89 100644
 +:global(html[data-relay-desktop]) .card {
 +  --dsw-elevation-stroke-color: var(--relay-line);
 +  border: 1px solid var(--relay-line);
-+  border-radius: 14px;
++  border-radius: var(--dsw-radius-xl);
 +  box-shadow: inset 0 1px 0 var(--relay-highlight), 0 13px 36px rgb(0 0 0 / .07);
 +}
 +
@@ -1724,10 +1759,10 @@ index 7b7aa42e..dbebec0c 100644
        {savedIdentity === undefined
          ? null
 diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.module.css b/packages/client/ui-sidebar/src/client/SidebarRoot.module.css
-index 77c69c5c..3d2af265 100644
+index 77c69c5c..a762f0bd 100644
 --- a/packages/client/ui-sidebar/src/client/SidebarRoot.module.css
 +++ b/packages/client/ui-sidebar/src/client/SidebarRoot.module.css
-@@ -916,3 +916,40 @@
+@@ -916,3 +916,42 @@
      transition-duration: 0s;
    }
  }
@@ -1764,9 +1799,11 @@ index 77c69c5c..3d2af265 100644
 +  background: linear-gradient(160deg, var(--relay-highlight), transparent 70%), var(--relay-field);
 +}
 +
-+:global(html[data-relay-desktop]) .root:not(.collapsed) .newSession:hover {
-+  border-color: var(--relay-line-strong);
-+  background-color: var(--relay-raised);
++@media (hover: hover) {
++  :global(html[data-relay-desktop]) .root:not(.collapsed) .newSession:hover {
++    border-color: var(--relay-line-strong);
++    background-color: var(--relay-raised);
++  }
 +}
 diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
 index 9d1e1436..d30960b4 100644

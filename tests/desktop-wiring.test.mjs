@@ -12,7 +12,7 @@ const { relayDesktopState } = await import('../relay-overlay/apps/desktop/src/re
 const { RelayPanels, serveRelayPanel, relayWorkspaceBounds } = await import('../relay-overlay/apps/desktop/src/relay-panels.ts')
 const { RelayLocalRuntime } = await import('../relay-overlay/apps/desktop/src/relay-local-runtime.ts')
 
-const bounds = { x: 0, y: 80, width: 900, height: 640 }
+const bounds = { x: 0, y: 88, width: 900, height: 632 }
 
 const scope = async (fn) => {
   const dir = await realpath(await mkdtemp(join(tmpdir(), 'relay-wiring-test-')))
@@ -127,8 +127,8 @@ test('untrusted geometry never covers chrome or extends beyond the owner', async
   const owner = new BrowserWindow()
   const panes = new RelayPanels()
   panes.bind(owner)
-  await panes.show(owner, 'opencode', relayWorkspaceBounds({ x: 10, y: 80, width: 1600, height: 1200 }))
-  assert.deepEqual(opened.at(-1).bounds, { x: 10, y: 80, width: 890, height: 640 })
+  await panes.show(owner, 'opencode', relayWorkspaceBounds({ x: 10, y: 88, width: 1600, height: 1200 }))
+  assert.deepEqual(opened.at(-1).bounds, { x: 10, y: 88, width: 890, height: 632 })
   await panes.dispose()
 })
 test('keyboard and current theme bridge work from the tool without extra authority', async () => {

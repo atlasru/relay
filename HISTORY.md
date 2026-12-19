@@ -9,5 +9,6 @@ local test outputs are deliberately not in Git.
 | Snapshot | What changed | Original source archive SHA-256 |
 | --- | --- | --- |
 | `snapshot/unified` | Unified desktop shell with DSH chat, OpenCode and Freefall | `66dbc28fef78887172ee33e6b8eb7af184046f76039bb8235302faf99dfc1362` |
+| `snapshot/r2` | Windows packaging and desktop verification | `6c50926ec6d20c50761f68670c25ac2b3ce1af4f926532bcdc4fbd510682f88b` |
 
 Git omits compiled helper executables and machine-local diagnostic outputs. Third-party license texts are retained even where a later archive omitted a duplicate.

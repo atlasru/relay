@@ -64,6 +64,14 @@ async function main() {
     run('pnpm', ['--filter', '@deepseek-ai/dsh-desktop', 'exec', 'install-electron'], checkout)
     return
   }
+  if (verb === 'package-windows') {
+    requireSource()
+    if (!win || process.arch !== 'x64') throw new Error('The Win x64 portable build needs Windows x64 and its native toolchain.')
+    if (!existsSync(join(checkout, 'node_modules'))) throw new Error('Run node bootstrap.mjs install first.')
+    // Explicit, local, unsigned portable directory; no updater feed or remote publishing credentials.
+    run('pnpm', ['--filter', '@deepseek-ai/dsh-desktop', 'run', 'package:win:x64:unsigned', '--dir'], checkout)
+    return
+  }
   if (verb === 'build' || verb === 'run') {
     requireSource()
     if (!existsSync(join(checkout, 'node_modules'))) throw new Error('Run node bootstrap.mjs install first.')
@@ -74,6 +82,6 @@ async function main() {
     return
   }
   if (verb !== 'help') throw new Error('Unknown command.')
-  console.log('Relay Desktop source preview\n  node bootstrap.mjs prepare\n  node bootstrap.mjs install\n  node bootstrap.mjs build\n  node bootstrap.mjs run\nSee README.md for requirements and installed sidecars.')
+  console.log('Relay Desktop source preview\n  node bootstrap.mjs prepare\n  node bootstrap.mjs install\n  node bootstrap.mjs build\n  node bootstrap.mjs run\n  node bootstrap.mjs package-windows\nSee README.md for requirements and installed sidecars.')
 }
 await main().catch(error => { console.error(error.message); process.exitCode = 1 })

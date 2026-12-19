@@ -120,6 +120,6 @@ html[data-relay-desktop] body[data-ds-dark-theme] {
 }
 
 html[data-relay-desktop] :is(button, [role='button']):focus-visible {
-  outline: 2px solid var(--relay-accent);
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }

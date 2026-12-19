@@ -4,7 +4,7 @@ Native Desktop shell and workspace are based on the MIT-licensed DeepSeek Harnes
 
 ## Windows (x64)
 
-Extract into a short, fresh path, e.g. `C:\src\Relay`. Install Git, Node.js 24.22.3+ in the 24.x line (or 26.13.1+), and pnpm 11.28.5. Git and pnpm must be on PATH. The upstream Desktop build can require Visual Studio C++ Build Tools, Python and a recent .NET SDK for optional native helpers. The first dependency/build pass needs network access and several GB. No model or sidecar is included or installed automatically.
+Extract into a short, fresh path, e.g. `C:\src\Relay`. Install Git, Node.js 24.22.3+ in the 24.x line (or 26.13.1+), and pnpm 11.28.5. Git and pnpm must be on PATH. The upstream Desktop build can require Visual Studio C++ Build Tools, Python and a recent .NET SDK for optional native helpers. The first dependency/build pass needs network access and several GB. No model or sidecar is included or installed automatically. `node bootstrap.mjs package-windows` prepares a local **unsigned portable directory** with the Windows x64 native toolchain. This opt-in build does not use DeepSeek's release configuration, updater, or signing keys.
 
 ```powershell
 node bootstrap.mjs prepare

@@ -56,6 +56,7 @@ export class BrowserWindow extends EventEmitter {
   isDestroyed() { return this.closed }
   isVisible() { return this.shown }
   isMinimized() { return this.minimized }
+  isFullScreen() { return false }
   getContentBounds() { return this.size }
   minimize() { this.minimized = true; this.emit('minimize') }
   restore() { this.minimized = false; this.emit('restore') }

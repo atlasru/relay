@@ -4,6 +4,7 @@ import { app, dialog, ipcMain, nativeTheme, session, WebContentsView,
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
 import { DESKTOP_IPC, type RelayWorkspaceBounds, type RelayWorkspaceEvent, type RelayWorkspaceRoute } from './ipc.ts'
 import { createController } from './relay-opencode/controller.mjs'
 import { runFreefall, type FreefallInput } from './relay-freefall/freefall.mjs'
@@ -15,6 +16,7 @@ const files = {
 type Tool = Exclude<RelayWorkspaceRoute, 'workspace'>
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 const page = (tool: Tool): string => `dsh-app://relay-${tool}/index.html`
+const navigationHeight = 48
 const theme = (): 'dark' | 'light' => nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
 
 export async function serveRelayPanel(request: Request): Promise<Response | undefined> {
@@ -40,7 +42,7 @@ export function relayWorkspaceBounds(value: unknown): RelayWorkspaceBounds | nul
     bounds[key] = n
   }
   if (bounds.width === 0 || bounds.height === 0) return null
-  if (bounds.y < 40) throw new Error('Relay panes do not cover the main navigation.')
+  if (bounds.y < navigationHeight) throw new Error('Relay panes do not cover the main navigation.')
   return bounds
 }
 
@@ -97,6 +99,8 @@ export class RelayPanels {
     owner.on('resize', onVisibility)
     owner.on('minimize', onVisibility)
     owner.on('restore', onVisibility)
+    owner.on('enter-full-screen', onVisibility)
+    owner.on('leave-full-screen', onVisibility)
     owner.on('closed', onClosed)
     owner.webContents.on('did-start-navigation', onNavigation)
     owner.webContents.on('render-process-gone', onRendererGone)
@@ -108,6 +112,8 @@ export class RelayPanels {
       owner.removeListener('resize', onVisibility)
       owner.removeListener('minimize', onVisibility)
       owner.removeListener('restore', onVisibility)
+      owner.removeListener('enter-full-screen', onVisibility)
+      owner.removeListener('leave-full-screen', onVisibility)
       owner.removeListener('closed', onClosed)
       owner.webContents.removeListener('did-start-navigation', onNavigation)
       owner.webContents.removeListener('render-process-gone', onRendererGone)
@@ -185,9 +191,10 @@ export class RelayPanels {
     const { width, height } = owner.getContentBounds()
     const zoom = owner.webContents.getZoomFactor()
     const x = Math.ceil(this.bounds.x * zoom)
-    const y = Math.ceil(Math.max(40, this.bounds.y) * zoom)
-    const w = Math.min(width - x, Math.floor(this.bounds.width * zoom))
-    const h = Math.min(height - y, Math.floor(this.bounds.height * zoom))
+    const nativeTop = process.platform === 'darwin' && owner.isFullScreen() ? 0 : WINDOWS_TITLEBAR_HEIGHT
+    const y = Math.ceil(Math.max(nativeTop + navigationHeight, this.bounds.y) * zoom)
+    const w = Math.min(width, Math.floor((this.bounds.x + this.bounds.width) * zoom)) - x
+    const h = Math.min(height, Math.floor((this.bounds.y + this.bounds.height) * zoom)) - y
     return w > 0 && h > 0 ? { x, y, width: w, height: h } : null
   }
 
