@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { RelayHeader, useRelayWorkspace } from '../src/client/RelayWorkspace.tsx'
+import { RelayManagement, RelayNavigation, useRelayWorkspace } from '../src/client/RelayWorkspace.tsx'
 
 function Surface() {
   const state = useRelayWorkspace()
   return <>
-    {state.enabled && <RelayHeader state={state} />}
+    {state.enabled && <aside><RelayNavigation state={state} /><RelayManagement state={state} /></aside>}
     <div ref={state.mount} data-testid="tool-seat" />
     <output data-testid="active">{state.route}</output>
   </>
 }
 
-const rect = { x: 0, y: 48, width: 1280, height: 672 }
+const rect = { x: 236, y: 40, width: 1044, height: 680 }
 
 function mockDesktop() {
   const routeListeners = new Set<(event: object) => void>()
@@ -32,7 +32,7 @@ function mockDesktop() {
     disconnect() {}
   })
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
-    ...rect, top: 48, right: 1280, bottom: 720, left: 0, toJSON: () => ({}),
+    ...rect, top: 40, right: 1280, bottom: 720, left: 236, toJSON: () => ({}),
   })
   return fake
 }
@@ -51,7 +51,7 @@ describe('Relay Desktop shell', () => {
     expect(document.documentElement.hasAttribute('data-relay-desktop')).toBe(false)
   })
 
-  it('opens tools below the navigation and opens Models through shared settings', async () => {
+  it('opens tools beside the navigation and opens Models through shared settings', async () => {
     const bridge = mockDesktop()
     const root = document.createElement('div')
     root.id = 'root'

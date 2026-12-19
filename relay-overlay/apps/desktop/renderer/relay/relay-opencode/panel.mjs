@@ -42,6 +42,7 @@ function buttons() {
   for (const id of ["create", "refresh", "disconnect"]) el(id).disabled = !connected || running || busy;
   for (const button of el("sessions").querySelectorAll("button")) button.disabled = running || busy;
   el("server").disabled = !wired || busy;
+  el("sessionPicker").disabled = !wired || running || busy;
   el("connectButton").disabled = !wired || busy;
   emptyAction.disabled = !wired || busy || running;
   el("connections").hidden = !connected;
@@ -64,35 +65,53 @@ function list() {
     button.onclick = () => { void select(row); };
     return button;
   }));
-  el("sessionCount").hidden = connection === null;
-  el("sessionCount").textContent = String(sessions.length);
-  el("sessionsCaption").textContent = connection ? (sessions.length ? (current ? "Sessions on this server" : "Select a session.") : "No sessions yet.") : "Connect a server to load sessions.";
+  el("sessionsCaption").hidden = sessions.length > 0;
+  el("sessionsCaption").textContent = connection ? "No sessions yet." : "Connect a server to load sessions.";
   buttons();
 }
 function prepareEmpty() {
   const connected = connection !== null;
   const selected = current !== null;
-  emptyTitle.textContent = !connected ? "Connect to OpenCode" : selected ? "No messages yet" : "Choose a session";
-  emptyText.textContent = !connected ? "Use a server you control. Once connected, its sessions appear here."
-    : selected ? (managed ? "Send a message below. Relay asks before tool actions." : "This OpenCode session has no messages.")
-      : "Pick a session on the left or start a new one.";
+  emptyTitle.textContent = !connected ? "Connect to OpenCode" : selected ? (managed ? "What should we work on?" : "No messages yet") : "Start a conversation";
+  emptyText.textContent = !connected ? "Choose an OpenCode server you control."
+    : selected ? (managed ? "" : "This session is read-only in Relay.")
+      : "Start a new session, or open one from the OpenCode menu.";
   emptyAction.hidden = selected;
   emptyAction.setAttribute("aria-haspopup", !connected ? "dialog" : "false");
   emptyAction.disabled = !wired || busy || running;
   emptyAction.textContent = connected ? "New session" : "Connect server";
+  emptyText.hidden = !emptyText.textContent;
 }
 function transcript(forceBottom = false) {
   const pane = el("history"), oldTop = pane.scrollTop;
+  pane.parentElement.dataset.composeIdle = String(managed && current !== null && !entries.length);
   const follow = forceBottom || pane.scrollHeight - oldTop - pane.clientHeight < 60;
   draftNode = null;
   if (!entries.length) { prepareEmpty(); pane.replaceChildren(empty); }
   else pane.replaceChildren(...entries.map(entry => {
     const article = make("article", undefined, "message");
     article.dataset.role = entry.role === "user" ? "user" : "assistant";
-    article.append(make("p", entry.role === "user" ? "you" : "assistant", "author"), make("pre", entry.text));
+    article.append(make("p", entry.role === "user" ? "You" : "Assistant", "author"));
+    if (entry.role === "user") article.append(make("p", entry.text, "message-copy"));
+    else appendAnswer(article, entry.text);
     return article;
   }));
   pane.scrollTop = follow ? pane.scrollHeight : oldTop;
+}
+// Render fenced blocks as literal text. No Markdown HTML, links, or insertAdjacentHTML.
+function appendAnswer(article, text) {
+  const fence = /^```[^\n]*\n([\s\S]*?)^```[ \t]*(?:\n|$)/gm;
+  let cursor = 0;
+  for (const match of text.matchAll(fence)) {
+    const prose = text.slice(cursor, match.index).trim();
+    if (prose) article.append(make("p", prose, "message-copy"));
+    const pre = make("pre", undefined, "code-block");
+    pre.append(make("code", match[1].trimEnd()));
+    article.append(pre);
+    cursor = match.index + match[0].length;
+  }
+  const prose = text.slice(cursor).trim();
+  if (prose) article.append(make("p", prose, "message-copy"));
 }
 function appendDelta(text) {
   if (typeof text !== "string") return;
@@ -101,10 +120,10 @@ function appendDelta(text) {
   if (!draftNode) {
     const article = make("article", undefined, "message");
     article.dataset.role = "assistant";
-    const pre = make("pre");
+    const pre = make("p", undefined, "message-copy");
     draftNode = document.createTextNode("");
     pre.append(draftNode);
-    article.append(make("p", "assistant", "author"), pre);
+    article.append(make("p", "Assistant", "author"), pre);
     empty.remove();
     pane.append(article);
   }
@@ -136,7 +155,7 @@ function permissions() {
   }));
 }
 function sessionTitle(title) {
-  el("sessionTitle").textContent = title || "Session";
+  el("sessionTitle").textContent = title || "";
   el("access").hidden = current === null;
   el("access").textContent = managed ? "Ask before tools" : "Read-only";
 }
@@ -151,6 +170,7 @@ async function select(row) {
     sessionTitle(row.title);
     pending.clear();
     permissions(); transcript(true); list();
+    if (el("sessionDialog").open) el("sessionDialog").close();
   } finally { busy = false; buttons(); }
 }
 function openServer() {
@@ -160,6 +180,11 @@ function openServer() {
   if (!connection) el("endpoint").focus();
 }
 el("server").onclick = openServer;
+el("sessionPicker").onclick = () => {
+  if (!connection) openServer();
+  else if (!el("sessionDialog").open) el("sessionDialog").showModal();
+};
+el("closeSessions").onclick = () => el("sessionDialog").close();
 el("closeServer").onclick = () => el("serverDialog").close();
 el("serverDialog").addEventListener("close", () => { el("password").value = ""; });
 emptyAction.onclick = () => { if (connection) void create(); else openServer(); };
@@ -188,7 +213,7 @@ el("connect").addEventListener("submit", async event => {
     el("liveEndpoint").textContent = `${connection.endpoint} · ${connection.version}`;
     el("serverDialog").close();
     list(); transcript(true);
-  } finally { busy = false; buttons(); if (connection) el("create").focus(); }
+  } finally { busy = false; buttons(); if (connection) el("sessionPicker").focus(); }
 });
 el("disconnect").onclick = async () => {
   if (busy || running || !connection) return;

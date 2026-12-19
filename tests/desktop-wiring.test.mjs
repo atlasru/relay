@@ -12,7 +12,7 @@ const { relayDesktopState } = await import('../relay-overlay/apps/desktop/src/re
 const { RelayPanels, serveRelayPanel, relayWorkspaceBounds } = await import('../relay-overlay/apps/desktop/src/relay-panels.ts')
 const { RelayLocalRuntime } = await import('../relay-overlay/apps/desktop/src/relay-local-runtime.ts')
 
-const bounds = { x: 0, y: 88, width: 900, height: 632 }
+const bounds = { x: 244, y: 40, width: 656, height: 680 }
 
 const scope = async (fn) => {
   const dir = await realpath(await mkdtemp(join(tmpdir(), 'relay-wiring-test-')))
@@ -25,6 +25,9 @@ test('creates only owned paths; refuses an alias to another profile', () => scop
   await writeFile(join(upstream, 'sentinel'), 'unchanged')
   const state = relayDesktopState(dir)
   assert.deepEqual(state, { home: join(dir, 'Relay Desktop', 'harness'), agents: join(dir, 'Relay Desktop', 'agents'), userData: join(dir, 'Relay Desktop', 'browser') })
+  const separate = join(dir, 'isolated')
+  assert.deepEqual(relayDesktopState(dir, separate), { home: join(separate, 'harness'), agents: join(separate, 'agents'), userData: join(separate, 'browser') })
+  assert.throws(() => relayDesktopState(dir, 'relative-path-do-not-create'), /absolute path/)
   const alias = join(dir, 'alias')
   await symlink(upstream, alias, process.platform === 'win32' ? 'junction' : 'dir')
   assert.throws(() => relayDesktopState(dir, alias), /symbolic link/)
@@ -119,7 +122,8 @@ test('same window navigation keeps OpenCode alive and rejects hidden invocations
   assert.equal(freefall.webContents.isDestroyed(), true)
 })
 test('untrusted geometry never covers chrome or extends beyond the owner', async () => {
-  assert.throws(() => relayWorkspaceBounds({ ...bounds, y: 0 }), /do not cover/)
+  assert.throws(() => relayWorkspaceBounds({ ...bounds, x: 0 }), /do not cover/)
+  if (process.platform !== 'darwin') assert.throws(() => relayWorkspaceBounds({ ...bounds, y: 0 }), /do not cover/)
   for (const n of [-1, Number.NaN, Number.POSITIVE_INFINITY, 3e8, '80']) {
     assert.throws(() => relayWorkspaceBounds({ ...bounds, x: n }), /Invalid Relay/)
   }
@@ -127,8 +131,18 @@ test('untrusted geometry never covers chrome or extends beyond the owner', async
   const owner = new BrowserWindow()
   const panes = new RelayPanels()
   panes.bind(owner)
-  await panes.show(owner, 'opencode', relayWorkspaceBounds({ x: 10, y: 88, width: 1600, height: 1200 }))
-  assert.deepEqual(opened.at(-1).bounds, { x: 10, y: 88, width: 890, height: 632 })
+  await panes.show(owner, 'opencode', relayWorkspaceBounds({ x: 244, y: 40, width: 1600, height: 1200 }))
+  const view = opened.at(-1)
+  assert.deepEqual(view.bounds, { x: 244, y: 40, width: 656, height: 680 })
+  panes.setBounds(owner, relayWorkspaceBounds({ x: 56, y: 40, width: 844, height: 680 }))
+  assert.deepEqual(view.bounds, { x: 56, y: 40, width: 844, height: 680 })
+  assert.deepEqual(owner.contentView.children, [view])
+  // A privileged trusted renderer still cannot put the child over the collapsed rail.
+  panes.setBounds(owner, { x: 0, y: 0, width: 900, height: 720 })
+  assert.deepEqual(view.bounds, { x: 56, y: 40, width: 844, height: 680 })
+  owner.size = { ...owner.size, width: 650 }
+  owner.emit('resize')
+  assert.deepEqual(view.bounds, { x: 56, y: 40, width: 594, height: 680 })
   await panes.dispose()
 })
 test('keyboard and current theme bridge work from the tool without extra authority', async () => {

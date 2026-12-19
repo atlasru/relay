@@ -2,23 +2,26 @@
    conversations retain their own theme. User-selected light / dark / system
    still flows through the DSH presenter and native Electron. */
 html[data-relay-desktop] body {
-  --relay-base: #f5f1e9;
-  --relay-sidebar: #ede7dc;
-  --relay-field: #fcf9f3;
-  --relay-raised: #fffdf8;
-  --relay-line: #d8cec0;
-  --relay-line-strong: #bcae9d;
-  --relay-text: #29231e;
-  --relay-muted: #5e5349;
-  --relay-faint: #74675a;
-  --relay-accent: #855323;
-  --relay-selected: #eadbc6;
-  --relay-accent-ink: #fff8ef;
-  --relay-highlight: rgb(255 255 255 / .55);
-  --relay-body-hover: rgb(79 48 23 / .065);
-  --relay-art: #715c46;
-  --relay-success: #35704c;
-  --relay-body-face: 'Segoe UI Variable', 'Segoe UI', system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --relay-base: #f8f7f3;
+  --relay-sidebar: #f0efe9;
+  --relay-field: #fffefa;
+  --relay-raised: #fffefa;
+  --relay-line: #e0ddd6;
+  --relay-line-strong: #b2aaa0;
+  --relay-text: #292724;
+  --relay-muted: #625e56;
+  --relay-faint: #6b645b;
+  --relay-accent: #a54d36;
+  --relay-selected: #e6e3dc;
+  --relay-accent-ink: #fffaf7;
+  --relay-highlight: rgb(255 255 255 / .5);
+  --relay-body-hover: rgb(42 35 27 / .065);
+  --relay-hover-strong: #dfdbd2;
+  --relay-composer-radius: 28px;
+  --relay-message-radius: 20px;
+  --relay-success: #426f50;
+  --relay-navigation-size: 15px;
+  --relay-body-face: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --relay-mono-face: 'Cascadia Mono', Consolas, 'SF Mono', 'Liberation Mono', ui-monospace, monospace;
   --dsw-font-family: var(--dsh-font-family-text, var(--relay-body-face)), var(--relay-body-face);
   --ds-font-family-code: var(--dsh-font-family-code, var(--relay-mono-face)), var(--relay-mono-face);
@@ -86,7 +89,6 @@ html[data-relay-desktop] body {
   --dsw-alias-markdown-code-block-banner: var(--relay-sidebar);
   --dsw-alias-turn-trigger-bg: var(--relay-field);
   --dsw-alias-turn-trigger-bg-hover: var(--relay-raised);
-  --dsw-specific-menu: var(--relay-raised);
   --dsw-specific-selector: var(--relay-field);
   --dsw-specific-input-major: var(--relay-field);
   --dsw-specific-bubble: var(--relay-sidebar);
@@ -101,22 +103,22 @@ html[data-relay-desktop] body {
 }
 
 html[data-relay-desktop] body[data-ds-dark-theme] {
-  --relay-base: #11100f;
-  --relay-sidebar: #161412;
-  --relay-field: #1b1916;
-  --relay-raised: #201d19;
-  --relay-line: #37322a;
-  --relay-line-strong: #4d4437;
-  --relay-text: #f1ece4;
-  --relay-muted: #b7ada0;
-  --relay-faint: #958b7e;
-  --relay-accent: #e2af72;
-  --relay-selected: #32271c;
-  --relay-accent-ink: #24170d;
-  --relay-highlight: rgb(255 241 223 / .07);
-  --relay-body-hover: rgb(244 217 181 / .075);
-  --relay-art: #c0a080;
-  --relay-success: #83b99b;
+  --relay-base: #191919;
+  --relay-sidebar: #1f1f1f;
+  --relay-field: #303030;
+  --relay-raised: #303030;
+  --relay-line: #373737;
+  --relay-line-strong: #575550;
+  --relay-text: #f1efea;
+  --relay-muted: #b6b2aa;
+  --relay-faint: #a5a199;
+  --relay-accent: #d97757;
+  --relay-selected: #303030;
+  --relay-accent-ink: #201714;
+  --relay-highlight: rgb(255 255 255 / .035);
+  --relay-body-hover: rgb(255 255 255 / .075);
+  --relay-hover-strong: #3b3b3b;
+  --relay-success: #91be9f;
 }
 
 html[data-relay-desktop] :is(button, [role='button']):focus-visible {

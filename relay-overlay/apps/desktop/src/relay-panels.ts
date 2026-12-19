@@ -16,7 +16,7 @@ const files = {
 type Tool = Exclude<RelayWorkspaceRoute, 'workspace'>
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 const page = (tool: Tool): string => `dsh-app://relay-${tool}/index.html`
-const navigationHeight = 48
+const minimumSidebarWidth = 56
 const theme = (): 'dark' | 'light' => nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
 
 export async function serveRelayPanel(request: Request): Promise<Response | undefined> {
@@ -42,7 +42,9 @@ export function relayWorkspaceBounds(value: unknown): RelayWorkspaceBounds | nul
     bounds[key] = n
   }
   if (bounds.width === 0 || bounds.height === 0) return null
-  if (bounds.y < navigationHeight) throw new Error('Relay panes do not cover the main navigation.')
+  if (bounds.x < minimumSidebarWidth || (process.platform !== 'darwin' && bounds.y < WINDOWS_TITLEBAR_HEIGHT)) {
+    throw new Error('Relay panes do not cover the persistent sidebar or native caption.')
+  }
   return bounds
 }
 
@@ -190,9 +192,11 @@ export class RelayPanels {
     if (this.bounds === null || !owner.isVisible() || owner.isMinimized()) return null
     const { width, height } = owner.getContentBounds()
     const zoom = owner.webContents.getZoomFactor()
-    const x = Math.ceil(this.bounds.x * zoom)
+    // The first-party layout provides the expanded width. Keep a second native
+    // floor for the collapsed rail so no renderer-drawn pane crosses it.
+    const x = Math.ceil(Math.max(minimumSidebarWidth, this.bounds.x) * zoom)
     const nativeTop = process.platform === 'darwin' && owner.isFullScreen() ? 0 : WINDOWS_TITLEBAR_HEIGHT
-    const y = Math.ceil(Math.max(nativeTop + navigationHeight, this.bounds.y) * zoom)
+    const y = Math.ceil(Math.max(nativeTop, this.bounds.y) * zoom)
     const w = Math.min(width, Math.floor((this.bounds.x + this.bounds.width) * zoom)) - x
     const h = Math.min(height, Math.floor((this.bounds.y + this.bounds.height) * zoom)) - y
     return w > 0 && h > 0 ? { x, y, width: w, height: h } : null

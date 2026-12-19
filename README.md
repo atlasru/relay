@@ -1,4 +1,4 @@
-# Relay Desktop / one-window build
+# Relay Desktop R3
 
 Native Desktop shell and workspace are based on the MIT-licensed DeepSeek Harness, pinned to `9e7a0955611d0ce6ad198b8b750cbb90ee1d120b` (`0.3.0-rc.4`). Relay is an independent fork, not a DeepSeek, OpenAI, OpenCode or Freefall product. This package is source and a bootstrap, not a signed Windows installer.
 
@@ -17,7 +17,7 @@ node bootstrap.mjs run
 
 ## Tools
 
-Relay uses one desktop window: Workspace, OpenCode, and Freefall share persistent navigation, appearance, and Settings. Tool content remains in private local renderers, not separate windows. Choose **Models** for local GGUF or custom API providers. Ctrl+1 / Ctrl+2 / Ctrl+3 select the views (Command on macOS). For the OpenCode connection use the **Server** control inside its view.
+Relay uses one desktop window: Chats, OpenCode, and Freefall share a persistent, collapsible left sidebar, appearance, and Settings. The active model selector sits in the chat composer. Tool content remains in private local renderers, not separate windows. Choose **Models** for local GGUF or custom API providers. Ctrl+1 / Ctrl+2 / Ctrl+3 select Chats, OpenCode, and Freefall (Command on macOS). For the OpenCode connection use the **Server** control inside its view.
 
 - **Start local GGUF**: select a trusted `llama-server.exe` from an official llama.cpp distribution and a `.gguf` file. Relay opens an authenticated loopback endpoint and adds it to the DSH model selector on a controlled Host refresh. Existing DSH tasks must be idle. Stop it from Models or quit Relay. Only the current process uses the runtime. Models must support the requested chat format and capabilities; transport working does not mean a 1B model reliably understands tools. Do not select a 1B model for agent work without validating it first.
 - **OpenCode**: connect explicitly to a running OpenCode server using its loopback URL and credentials when enabled. Sessions already on the server are read-only in this pane; create a Relay-managed session to send prompts. Review permission prompts. Switching views keeps the OpenCode connection and selected session until you disconnect, reload the workspace, or quit Relay. Stop a running request before quitting or disconnecting if needed: losing the connection does not stop an external server or a request it already accepted. No Android OpenCode data or profile is imported automatically.
@@ -25,4 +25,4 @@ Relay uses one desktop window: Workspace, OpenCode, and Freefall share persisten
 
 ## Reproducibility and attribution
 
-Read `LICENSE.DeepSeek-Harness`, `THIRD_PARTY_NOTICES.DeepSeek-Harness.md` and the upstream repository license and notices. Freefall is a separate MIT runtime by its upstream authors; its license is preserved with the adapter material. Relay dispatches to OpenCode via its documented server API. Download the optional runtimes only from their upstream signed/checksummed sources. The source archive excludes caches, credentials, binaries and user profiles. See VERIFICATION.md for coverage and remaining limits.
+Read `LICENSE.DeepSeek-Harness`, `THIRD_PARTY_NOTICES.DeepSeek-Harness.md` and the upstream repository license and notices. Freefall is a separate MIT runtime by its upstream authors; its license is preserved with the adapter material. Relay dispatches to OpenCode via its documented server API. Download the optional runtimes only from their upstream signed/checksummed sources. The source archive excludes caches, credentials, binaries and user profiles. See VERIFICATION.md for coverage and remaining limits. For a disposable Windows packaged run, set `RELAY_DESKTOP_STATE_DIR` to an absolute, new folder before launch (for example a unique folder under `$env:TEMP`); this mode avoids native protocol registration. An unset override keeps settings in Relay Desktop’s normal application-data folder.

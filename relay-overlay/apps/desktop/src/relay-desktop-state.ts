@@ -1,17 +1,20 @@
 /** Relay owns data directories independent of upstream Desktop and CLI. */
 import { lstatSync, mkdirSync, realpathSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 
 /**
  * Prepare the independent profile before Electron acquires its instance lock.
  * @param appData - OS application data directory.
- * @param testRoot - Explicit isolated root for local source testing only.
+ * @param profileRoot - Optional explicit absolute root for portable or test runs.
  * @returns Resolved data directories, each a real child of Relay's root.
  */
-export function relayDesktopState(appData: string, testRoot?: string): {
+export function relayDesktopState(appData: string, profileRoot?: string): {
   home: string; agents: string; userData: string
 } {
-  const root = resolve(testRoot ?? join(appData, 'Relay Desktop'))
+  if (profileRoot !== undefined && !isAbsolute(profileRoot)) {
+    throw new Error('RELAY_DESKTOP_STATE_DIR must be an absolute path.')
+  }
+  const root = resolve(profileRoot ?? join(appData, 'Relay Desktop'))
   mkdirSync(root, { recursive: true, mode: 0o700 })
   const canonical = realpathSync(root)
   if (lstatSync(root).isSymbolicLink()) throw new Error('Relay Desktop data directory cannot be a symbolic link.')

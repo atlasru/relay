@@ -840,10 +840,10 @@ index db280ba3..88e6ac18 100644
    updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
    installAndRestart: 'Instalar e reiniciar',
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 67f94871..ed222353 100644
+index 67f94871..d37ea6d5 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
-@@ -74,6 +74,17 @@ import { DesktopQuitConfirmation } from './quit-confirmation.ts'
+@@ -74,6 +74,18 @@ import { DesktopQuitConfirmation } from './quit-confirmation.ts'
  import { hasLinuxTrayHost, hasLinuxTrayItem } from './linux-tray.ts'
  import { DesktopTray } from './tray.ts'
  import { DesktopBackgroundNotice } from './background-notice.ts'
@@ -853,7 +853,8 @@ index 67f94871..ed222353 100644
 +
 +app.setName('Relay Desktop')
 +if (process.platform === 'win32') app.setAppUserModelId('dev.relay.desktop')
-+const relayState = relayDesktopState(app.getPath('appData'), app.isPackaged ? undefined : process.env.RELAY_DESKTOP_STATE_DIR)
++const explicitRelayProfile = process.env.RELAY_DESKTOP_STATE_DIR
++const relayState = relayDesktopState(app.getPath('appData'), explicitRelayProfile)
 +app.setPath('userData', relayState.userData)
 +process.env.DSH_HOME = relayState.home
 +process.env.DSH_AGENTS_HOME = relayState.agents
@@ -861,7 +862,7 @@ index 67f94871..ed222353 100644
  
  let appImageWork = Promise.resolve()
  let canMoveImage = (): boolean => true
-@@ -283,6 +294,8 @@ function platformLoginUrl(authorizeUrl: string): string {
+@@ -283,6 +295,8 @@ function platformLoginUrl(authorizeUrl: string): string {
  
  function createWindow(preload: string, show = false, primary = false): BrowserWindow {
    const window = new BrowserWindow({
@@ -870,7 +871,7 @@ index 67f94871..ed222353 100644
      width: 1280,
      height: 820,
      minWidth: 520,
-@@ -319,6 +332,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+@@ -319,6 +333,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
        devTools: true,
      },
    })
@@ -878,7 +879,7 @@ index 67f94871..ed222353 100644
    window.webContents.setWindowOpenHandler(({ url }) => {
      if (['http:', 'https:'].includes(new URL(url).protocol)) void shell.openExternal(url)
      return { action: 'deny' }
-@@ -490,6 +504,14 @@ async function main(): Promise<void> {
+@@ -490,6 +505,14 @@ async function main(): Promise<void> {
    const currentMainWindow = (): BrowserWindow | undefined => mainWindow
    const ordinaryDialogs = new Set<AbortController>()
    const currentDialogWindow = (): BrowserWindow | undefined => welcomeWindow ?? mainWindow
@@ -893,7 +894,7 @@ index 67f94871..ed222353 100644
    const updateOverlays = new DesktopUpdateOverlays()
    const updateDialog = new DesktopUpdateDialog(fileURLToPath(new URL('./preload-update-dialog.cjs', import.meta.url)), () => locale, updateOverlays)
    const isMandatory = (): boolean => mandatoryPolicy?.state.blocking === true
-@@ -499,6 +521,7 @@ async function main(): Promise<void> {
+@@ -499,6 +522,7 @@ async function main(): Promise<void> {
      ordinaryDialogs.add(controller)
      try {
        if (parent === undefined) return { response: options.cancelId ?? 0, checkboxChecked: false }
@@ -901,7 +902,7 @@ index 67f94871..ed222353 100644
        return await updateDialog.show(parent, { ...options, signal: controller.signal })
      }
      finally { ordinaryDialogs.delete(controller) }
-@@ -506,8 +529,8 @@ async function main(): Promise<void> {
+@@ -506,8 +530,8 @@ async function main(): Promise<void> {
    // Copy comes from the same locale as the update prompts so the dialog
    // chrome and its content never mix languages.
    const showAbout = async (): Promise<void> => {
@@ -912,7 +913,7 @@ index 67f94871..ed222353 100644
        buttons: [locale.messages.updateAcknowledge], cancelId: 0 })
    }
    const commandManager = new DesktopCommandManager({
-@@ -575,7 +598,8 @@ async function main(): Promise<void> {
+@@ -575,7 +599,8 @@ async function main(): Promise<void> {
    const backend = new DesktopBackendController((onFailure) => {
      const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject, {
        inspectPort: developmentHostInspectPort(development),
@@ -922,7 +923,7 @@ index 67f94871..ed222353 100644
        primaryRuntime,
        packageManager: resources,
        frameReceiverPath: resources.frameReceiverPath,
-@@ -753,6 +777,19 @@ async function main(): Promise<void> {
+@@ -753,6 +778,19 @@ async function main(): Promise<void> {
      return startup
    }
  
@@ -942,7 +943,7 @@ index 67f94871..ed222353 100644
    const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
    const defaultChannel = typeof manifest === 'object' && manifest !== null
      && 'dshDesktopUpdateChannel' in manifest && manifest.dshDesktopUpdateChannel === 'develop' ? 'develop' : 'stable'
-@@ -828,7 +865,7 @@ async function main(): Promise<void> {
+@@ -828,7 +866,7 @@ async function main(): Promise<void> {
        }
        return true
      },
@@ -951,7 +952,7 @@ index 67f94871..ed222353 100644
      (success, reason) => { void track('desktop_upgrade_download_result', { is_success: success, ...reason === undefined ? {} : { error_reason: reason } }) },
      updateChannel,
      undefined,
-@@ -867,7 +904,7 @@ async function main(): Promise<void> {
+@@ -867,7 +905,7 @@ async function main(): Promise<void> {
      window.once('closed', () => { resolve() })
    })
  
@@ -960,7 +961,7 @@ index 67f94871..ed222353 100644
      const url = new URL(request.url)
      // Shell-owned documents live in the application bundle and never pass through the Host.
      if (url.hostname === 'shell') return serveWebDocument(request, join(app.getAppPath(),
-@@ -936,6 +973,36 @@ async function main(): Promise<void> {
+@@ -936,6 +974,36 @@ async function main(): Promise<void> {
        || !event.senderFrame.url.startsWith('dsh-app://app/')) throw new Error('Rejected Platform command')
      return owner
    }
@@ -997,7 +998,7 @@ index 67f94871..ed222353 100644
    installFileActions(assertMainApplication, () => hostUrl)
    ipcMain.on(PLATFORM_IPC.bootstrap, (event) => {
      try { event.returnValue = platformView.bootstrap(event) }
-@@ -944,6 +1011,7 @@ async function main(): Promise<void> {
+@@ -944,6 +1012,7 @@ async function main(): Promise<void> {
    ipcMain.handle(PLATFORM_IPC.open, (event, page: unknown, bounds: unknown) => {
      const owner = assertMainApplication(event)
      if (page !== 'usage' && page !== 'top-up') throw new Error('Invalid Platform page')
@@ -1005,7 +1006,7 @@ index 67f94871..ed222353 100644
      return platformView.open(owner, page, platformBounds(bounds))
    })
    ipcMain.handle(PLATFORM_IPC.bounds, (event, bounds: unknown) => {
-@@ -1264,7 +1332,6 @@ async function main(): Promise<void> {
+@@ -1264,7 +1333,6 @@ async function main(): Promise<void> {
  
    const automaticCheck = (): void => {
      if (!quitting) void mandatoryPolicy?.check('foreground-or-resume').catch((error: unknown) => { console.error(error) })
@@ -1013,7 +1014,7 @@ index 67f94871..ed222353 100644
    }
    powerMonitor.on('resume', automaticCheck)
    app.on('will-quit', () => {
-@@ -1276,7 +1343,7 @@ async function main(): Promise<void> {
+@@ -1276,7 +1344,7 @@ async function main(): Promise<void> {
    const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
      : join(process.resourcesPath, 'icon.png')
    app.setAboutPanelOptions({
@@ -1022,7 +1023,7 @@ index 67f94871..ed222353 100644
      applicationVersion: app.getVersion(),
      // The release has no separate build number; omit Electron's bundle version.
      version: '',
-@@ -1336,10 +1403,16 @@ async function main(): Promise<void> {
+@@ -1336,10 +1404,16 @@ async function main(): Promise<void> {
      shortcuts.settingsMenuItem(currentDesktopLocale().messages.settingsMenu,
        enteredWorkspace && !isMandatory(), () => { focusPrimaryWindow() }),
      { type: 'separator' },
@@ -1043,7 +1044,52 @@ index 67f94871..ed222353 100644
      { type: 'separator' },
      ...development ? [
        { label: currentDesktopLocale().messages.reloadPageMenu, role: 'reload' as const },
-@@ -1522,6 +1595,7 @@ async function main(): Promise<void> {
+@@ -1411,7 +1485,8 @@ async function main(): Promise<void> {
+       assertDesktopSender(event, ['app'])
+       if (mainWindow === undefined || event.sender !== mainWindow.webContents
+         || event.senderFrame !== mainWindow.webContents.mainFrame) throw new Error('desktop menu: rejected sender')
+-      if ((name !== 'application' && name !== 'edit' && !(name === 'terminal' && process.platform === 'linux'))
++      if ((name !== 'application' && name !== 'edit' && name !== 'caption'
++        && !((name === 'terminal' || name === 'caption-terminal') && process.platform === 'linux'))
+         || typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)
+         || x < 0 || y < 0 || x > 100_000 || y > 100_000) throw new Error('desktop menu: invalid popup request')
+       const window = mainWindow
+@@ -1424,16 +1499,13 @@ async function main(): Promise<void> {
+         },
+       })
+       const { messages } = currentDesktopLocale()
+-      let items: MenuItemConstructorOptions[]
+-      if (name === 'application') items = applicationItems()
+-      else if (name === 'terminal') {
++      const terminalItems: MenuItemConstructorOptions[] = [
+         // Synthetic editing keys can send control characters to the foreground process.
+-        items = [
+-          { role: 'copy', label: messages.copy },
+-          { role: 'paste', label: messages.paste },
+-          { label: messages.selectAll, click: () => { window.webContents.send(DESKTOP_IPC.terminalSelectAll) } },
+-        ]
+-      } else items = [
++        { role: 'copy', label: messages.copy },
++        { role: 'paste', label: messages.paste },
++        { label: messages.selectAll, click: () => { window.webContents.send(DESKTOP_IPC.terminalSelectAll) } },
++      ]
++      const editItems: MenuItemConstructorOptions[] = [
+         editItem(messages.undo, 'Z', ['control'], 'Ctrl+Z'),
+         editItem(messages.redo, 'Y', ['control'], 'Ctrl+Y'),
+         { type: 'separator' },
+@@ -1446,6 +1518,11 @@ async function main(): Promise<void> {
+         { type: 'separator' },
+         editItem(messages.selectAll, 'A', ['control'], 'Ctrl+A'),
+       ]
++      const items = name === 'application' ? applicationItems() : name === 'terminal' ? terminalItems : name === 'edit' ? editItems
++        : [
++            { label: messages.application, submenu: applicationItems() },
++            { label: messages.edit, submenu: name === 'caption-terminal' ? terminalItems : editItems },
++          ]
+       const zoom = mainWindow.webContents.getZoomFactor()
+       return new Promise<void>((resolve) => {
+         Menu.buildFromTemplate(items).popup({ window, x: Math.round(x * zoom), y: Math.round(y * zoom), callback: resolve })
+@@ -1522,6 +1599,7 @@ async function main(): Promise<void> {
    const createMainWindow = (): BrowserWindow => {
      const window = createWindow(appPreload, false, true)
      mainWindow = window
@@ -1051,7 +1097,7 @@ index 67f94871..ed222353 100644
      browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name))
      shortcuts.attach(window)
      window.on('focus', automaticCheck)
-@@ -1675,7 +1749,8 @@ async function main(): Promise<void> {
+@@ -1675,7 +1753,8 @@ async function main(): Promise<void> {
      writeDesktopLocaleCache(app.getPath('userData'), locale.id)
      windowsLanguage = locale.id
      refreshApplicationMenu()
@@ -1061,16 +1107,28 @@ index 67f94871..ed222353 100644
        // A later login must retain its own activation policy instead of replaying startup focus.
        raiseAfterUpdate = false
        await showWelcome()
-@@ -1690,7 +1765,7 @@ async function main(): Promise<void> {
+@@ -1683,14 +1762,18 @@ async function main(): Promise<void> {
+       await enterWorkspace()
+     }
+   }
+-  if (process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE) {
++  // The explicitly separate profile option is for portable and QA runs; do
++  // not change native protocol/launcher registration on their host computer.
++  if (explicitRelayProfile === undefined && process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE) {
+     appImageWork = appImageWork.then(async () => {
+       if (process.env.APPIMAGE) await installLinuxAppImageEntry(appImageDataHome(), process.env.APPIMAGE, process.resourcesPath)
+     }).catch((error: unknown) => {
        console.warn('Could not register the Linux AppImage desktop entry. Check desktop-file-utils (update-desktop-database) and XDG data directory permissions.', error)
      })
      await appImageWork
 -  } else if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('dsh')
-+  } else if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('relay-desktop')
++  } else if (explicitRelayProfile === undefined && (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1')) {
++    app.setAsDefaultProtocolClient('relay-desktop')
++  }
  
    focusPrimaryWindow = (secondLaunch = false) => {
      if (quitting) return
-@@ -1721,7 +1796,7 @@ async function main(): Promise<void> {
+@@ -1721,7 +1804,7 @@ async function main(): Promise<void> {
  
    app.on('open-url', (event, url) => {
      event.preventDefault()
@@ -1079,7 +1137,7 @@ index 67f94871..ed222353 100644
    })
  
    app.on('activate', (_event, hasVisibleWindows) => {
-@@ -1751,6 +1826,8 @@ async function main(): Promise<void> {
+@@ -1751,6 +1834,8 @@ async function main(): Promise<void> {
        }),
        platformView.dispose(),
        disposeFileDrag(),
@@ -1088,7 +1146,7 @@ index 67f94871..ed222353 100644
      ].map(cleanup => cleanup.catch((error: unknown) => { console.error(error) })))
        .then(() => { app.quit() })
    }
-@@ -1781,10 +1858,8 @@ async function main(): Promise<void> {
+@@ -1781,10 +1866,8 @@ async function main(): Promise<void> {
  
    mainWindow = createMainWindow()
    if (typeof manifest !== 'object' || manifest === null) throw new Error('desktop policy: invalid application manifest')
@@ -1133,6 +1191,112 @@ index 35415601..75ed719f 100644
      fileActions: {
        save: request => ipcRenderer.invoke(DESKTOP_IPC.fileSave, request) as Promise<FileSaveResult>,
        readClipboardImage: url => ipcRenderer.invoke(DESKTOP_IPC.clipboardImageRead, url) as
+diff --git a/apps/desktop/src/preload-menu.ts b/apps/desktop/src/preload-menu.ts
+index 9a087529..d46fcf5c 100644
+--- a/apps/desktop/src/preload-menu.ts
++++ b/apps/desktop/src/preload-menu.ts
+@@ -13,21 +13,18 @@ export function installCaptionMenu(): { update(): void; dispose(): void } {
+   const shadow = host.attachShadow({ mode: 'open' })
+   const style = document.createElement('style')
+   style.textContent = `
+-    :host { position: fixed; top: 0; left: var(--dsh-windows-menu-start, 48px); z-index: 1100;
++    :host { position: fixed; top: 0; right: 148px; z-index: 1100;
+       height: var(--dsh-windows-titlebar-height); display: flex; align-items: center;
+       font-family: var(--dsw-font-family); -webkit-app-region: no-drag; }
+     :host-context(html[data-fullscreen]) { display: none; }
+-    [role=menubar] { display: flex; gap: 2px; }
+-    button { height: 28px; padding: 0 10px; border: 0; border-radius: 6px;
++    button { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 7px;
+       background: transparent; color: var(--dsw-alias-label-secondary);
+-      font: inherit; font-size: 14px; cursor: default; }
++      font: 600 18px/1 system-ui; cursor: default; }
+     button:hover, button[aria-expanded=true] { background: var(--dsw-alias-interactive-bg-hover);
+       color: var(--dsw-alias-label-primary); }
+     button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+     :host-context(html[data-input-modality='pointer']) button:focus-visible { outline-color: transparent; }
+   `
+-  const bar = document.createElement('div')
+-  bar.setAttribute('role', 'menubar')
+   let restoreEditor = (): void => {}
+   const rememberEditor = (event: FocusEvent): void => {
+     const target = event.composedPath()[0]
+@@ -54,43 +51,28 @@ export function installCaptionMenu(): { update(): void; dispose(): void } {
+   const focusedTerminal = () => document.activeElement?.closest('[data-terminal-input]')
+   const selectAll = (): void => { focusedTerminal()?.dispatchEvent(new Event('dsh-terminal-select-all')) }
+   if (process.platform === 'linux') ipcRenderer.on(DESKTOP_IPC.terminalSelectAll, selectAll)
+-  const createButton = (name: 'application' | 'edit', index: 0 | 1): HTMLButtonElement => {
+-    const button = document.createElement('button')
+-    button.type = 'button'
+-    button.setAttribute('role', 'menuitem')
+-    button.setAttribute('aria-haspopup', 'menu')
+-    button.setAttribute('aria-expanded', 'false')
+-    button.tabIndex = index === 0 ? 0 : -1
+-    button.addEventListener('pointerdown', (event) => { event.preventDefault() })
+-    button.addEventListener('mousedown', (event) => { event.preventDefault() })
+-    const open = async (): Promise<void> => {
+-      if (button.getAttribute('aria-expanded') === 'true') return
+-      const rect = button.getBoundingClientRect()
+-      button.setAttribute('aria-expanded', 'true')
+-      if (document.activeElement === host) restoreEditor()
+-      const popup = name === 'edit' && process.platform === 'linux' && focusedTerminal() ? 'terminal' : name
+-      try { await ipcRenderer.invoke(DESKTOP_IPC.windowsMenu, popup, rect.left, rect.bottom) }
+-      catch (error) { console.error('Desktop caption menu failed', error) }
+-      finally { button.setAttribute('aria-expanded', 'false') }
+-    }
+-    button.addEventListener('click', () => { void open() })
+-    button.addEventListener('keydown', (event) => {
+-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+-        event.preventDefault()
+-        const next = buttons[index === 0 ? 1 : 0]
+-        button.tabIndex = -1
+-        next.tabIndex = 0
+-        next.focus()
+-      } else if (event.key === 'ArrowDown') {
+-        event.preventDefault()
+-        void open()
+-      }
+-    })
+-    bar.append(button)
+-    return button
++  const button = document.createElement('button')
++  button.type = 'button'
++  button.textContent = '⋯'
++  button.setAttribute('aria-haspopup', 'menu')
++  button.setAttribute('aria-expanded', 'false')
++  button.addEventListener('pointerdown', (event) => { event.preventDefault() })
++  button.addEventListener('mousedown', (event) => { event.preventDefault() })
++  const open = async (): Promise<void> => {
++    if (button.getAttribute('aria-expanded') === 'true') return
++    const rect = button.getBoundingClientRect()
++    button.setAttribute('aria-expanded', 'true')
++    if (document.activeElement === host) restoreEditor()
++    const popup = process.platform === 'linux' && focusedTerminal() ? 'caption-terminal' : 'caption'
++    try { await ipcRenderer.invoke(DESKTOP_IPC.windowsMenu, popup, rect.left, rect.bottom) }
++    catch (error) { console.error('Desktop caption menu failed', error) }
++    finally { button.setAttribute('aria-expanded', 'false') }
+   }
+-  const buttons = [createButton('application', 0), createButton('edit', 1)] as const
+-  shadow.append(style, bar)
++  button.addEventListener('click', () => { void open() })
++  button.addEventListener('keydown', (event) => {
++    if (event.key === 'ArrowDown') { event.preventDefault(); void open() }
++  })
++  shadow.append(style, button)
+   const mount = (): void => {
+     // AppFrame owns this seat; boot readiness alone precedes the rendered application.
+     if (document.querySelector('[data-shell-overlay]') === null) return
+@@ -102,9 +84,8 @@ export function installCaptionMenu(): { update(): void; dispose(): void } {
+   mount()
+   const update = (): void => {
+     const { messages } = resolveDesktopLocale(document.documentElement.lang)
+-    bar.setAttribute('aria-label', messages.menuBar)
+-    buttons[0].textContent = messages.application
+-    buttons[1].textContent = messages.edit
++    button.setAttribute('aria-label', messages.menuBar)
++    button.title = messages.menuBar
+   }
+   update()
+   return {
 diff --git a/apps/desktop/tsdown.config.ts b/apps/desktop/tsdown.config.ts
 index ddf9c2d6..65ab5d8c 100644
 --- a/apps/desktop/tsdown.config.ts
@@ -1241,367 +1405,582 @@ index bd4ba119..c55571b9 100644
          for (const entry of entries) console.log(`${entry.label}: ${entry.url}`)
        }
        const entry = entries.find(entry => entry.open)
-diff --git a/packages/client/ui-chat/src/client/chat/AssistantMarkdown.module.css b/packages/client/ui-chat/src/client/chat/AssistantMarkdown.module.css
-index 284b26e2..180ccec2 100644
---- a/packages/client/ui-chat/src/client/chat/AssistantMarkdown.module.css
-+++ b/packages/client/ui-chat/src/client/chat/AssistantMarkdown.module.css
-@@ -79,3 +79,21 @@
-   /* Optical align with the 28px action hit targets. */
-   margin-left: -6px;
- }
-+
-+.relaySpeaker {
-+  display: inline-flex;
-+  align-items: center;
-+  gap: 8px;
-+  margin: 4px 0 10px;
-+  color: var(--relay-muted);
-+  font: 500 11px/1.3 var(--ds-font-family-code);
-+  letter-spacing: .065em;
-+  text-transform: uppercase;
-+}
-+
-+.relaySpeaker::before {
-+  width: 3px;
-+  height: 9px;
-+  background: var(--relay-accent);
-+  content: '';
-+}
-diff --git a/packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx b/packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx
-index 62b42fa8..9efc5382 100644
---- a/packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx
-+++ b/packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx
-@@ -148,6 +148,9 @@ export const AssistantMarkdown = memo(function AssistantMarkdown({
-   }
-   return (
-     <div className={css.root} data-streaming={streaming || undefined}>
-+      {groupPart !== 'reasoning' && document.documentElement.hasAttribute('data-relay-desktop')
-+        && (interrupted || blocks.some(block => block.kind !== 'reasoning' && block.kind !== 'tool-call'))
-+        && <span className={css.relaySpeaker}>{document.documentElement.lang.startsWith('ru') ? 'Ассистент' : 'Assistant'}</span>}
-       <div className={css.body}>
-         {rendered}
-         {interrupted && (groupPart === undefined || groupPart === 'response'
 diff --git a/packages/client/ui-chat/src/client/chat/MessageItem.module.css b/packages/client/ui-chat/src/client/chat/MessageItem.module.css
-index 8e749b46..f4b5efc8 100644
+index 8e749b46..3124d80c 100644
 --- a/packages/client/ui-chat/src/client/chat/MessageItem.module.css
 +++ b/packages/client/ui-chat/src/client/chat/MessageItem.module.css
-@@ -348,3 +348,40 @@
+@@ -348,3 +348,11 @@
    font-size: 12px;
    line-height: 15px;
  }
 +
-+:global(html[data-relay-desktop]) :is(.userRow, .userStack) {
-+  align-items: flex-start;
-+}
-+
-+:global(html[data-relay-desktop]) .userRow {
-+  padding: 12px 15px;
-+  border-inline-start: 2px solid var(--relay-line-strong);
-+  border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
-+  background: var(--relay-field);
-+}
-+
-+:global(html[data-relay-desktop]) .userStack {
-+  max-width: 100%;
-+}
 +
 +:global(html[data-relay-desktop]) .userStack [data-message-bubble] {
-+  padding: 0;
-+  background: none;
++  padding: 11px 17px;
++  border-radius: var(--relay-message-radius);
++  background: var(--relay-field);
++  color: var(--relay-text);
++}
+diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx b/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+index 82e0a215..5eafee56 100644
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+@@ -25,6 +25,8 @@ export function ConversationContent(props: ConversationContentProps) {
+     useWorkspaces, useInput, useComposerBlock, useWorkspaceMark, renderSlot, renderSlotChain,
+     moveDraft, t, useFactorySlot,
+   } = props
++  const relay = props.variant !== 'embedded' && (window as unknown as { dshDesktop?: { relayWorkspace?: unknown } }).dshDesktop?.relayWorkspace !== undefined
++  const russian = document.documentElement.lang.startsWith('ru')
+   const session = useSession(snapshot => snapshot)
+   const Views = useFactorySlot('views', ConversationSessionView)
+   const WidthControls = useFactorySlot('widthControls', NoConversationWidthControls)
+@@ -189,15 +191,17 @@ export function ConversationContent(props: ConversationContentProps) {
+         // block keeps the model seat live because choosing a model is how the
+         // user clears it.
+         ? { blocked: composerBlock, placeholder: composerBlock.reason }
+-        : hero ? { placeholder: t('placeholder.hero') } : {}),
++        : relay ? { placeholder: hero ? (russian ? 'Спросите Relay' : 'Ask Relay') : (russian ? 'Сообщение' : 'Send a message') }
++          : hero ? { placeholder: t('placeholder.hero') } : {}),
+   })
+ 
+   const composerBar = (
+     <div className={clsx(css.composerStack, hero && css.composerHero)}>
+       {hero && <HeroShell t={t} renderSlot={renderSlot} headline={props.headline} standalone={props.variant !== 'embedded'} />}
+-      {hero && heroWorkspaceRow}
++      {hero && !relay && heroWorkspaceRow}
+       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
+       {inputBar}
++      {hero && relay && heroWorkspaceRow}
+     </div>
+   )
+ 
+diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
+index 59b93acc..55dd4860 100644
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
+@@ -791,3 +791,41 @@
+ .embeddedBody[data-content-phase='settling'] :where(:scope, *) .composerSeat {
+   visibility: hidden;
+ }
++
++:global(html[data-relay-desktop]) .body:not(.embeddedBody) {
++  --dsh-composer-side-clearance: 24px;
++  --dsh-composer-card-max-width: min(920px, calc(var(--dsh-chat-content-width) + 60px));
 +}
 +
-+.relaySpeaker {
-+  display: inline-flex;
-+  align-items: center;
-+  gap: 8px;
-+  color: var(--relay-muted);
-+  font: 500 11px/1.3 var(--ds-font-family-code);
-+  letter-spacing: .065em;
-+  text-transform: uppercase;
++:global(html[data-relay-desktop]) .root[data-phase='hero'] .body:not(.embeddedBody) {
++  --dsh-composer-card-max-width: 800px;
 +}
 +
-+.relaySpeaker::before {
-+  width: 3px;
-+  height: 9px;
-+  background: var(--relay-accent);
-+  content: '';
++:global(html[data-relay-desktop]) .root[data-phase='hero'] .composerHero {
++  gap: 20px;
++  /* Place the greeting visibly above the center of the chat canvas. */
++  padding-bottom: clamp(58px, 13.5vh, 146px);
 +}
-diff --git a/packages/client/ui-chat/src/client/chat/MessageItem.tsx b/packages/client/ui-chat/src/client/chat/MessageItem.tsx
-index 9508d98e..d6d44059 100644
---- a/packages/client/ui-chat/src/client/chat/MessageItem.tsx
-+++ b/packages/client/ui-chat/src/client/chat/MessageItem.tsx
-@@ -253,6 +253,8 @@ function UserStyleBubble({
-       data-submission-echo={echo || undefined}
-       data-chat-steering-batch={batchStart ? 'start' : undefined}
-     >
-+      {node.kind === 'user' && !pending && document.documentElement.hasAttribute('data-relay-desktop')
-+        && <span className={css.relaySpeaker}>{document.documentElement.lang.startsWith('ru') ? 'Пользователь' : 'User'}</span>}
-       {renderSlotChain('conversation.chat.user.before', { source: node.data.source, kind: node.kind }, { fallback: null })}
-       {renderFactorySlot('conversation.chat.user.content', {
-         content: prepared,
++
++:global(html[data-relay-desktop]) .root[data-phase='hero'] .heroWorkspaceRow {
++  justify-content: center;
++  gap: 12px;
++  margin: -10px 0 0;
++  opacity: .82;
++}
++
++:global(html[data-relay-desktop]) .root[data-phase='hero'] .heroOptions {
++  margin-inline-start: 0;
++}
++
++:global(html[data-relay-desktop]) .root[data-phase='active'] .header {
++  border-color: var(--relay-line);
++}
++
++:global(html[data-relay-desktop]) .root[data-phase='active'] .composerSeat {
++  padding-block-end: 15px;
++}
++
++@media (max-width: 980px) {
++  :global(html[data-relay-desktop]) .body:not(.embeddedBody) { --dsh-composer-side-clearance: 14px; }
++}
+diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx b/packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx
+index d2941356..0616ff73 100644
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx
+@@ -2,7 +2,7 @@
+ 
+ import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from 'react'
+ import clsx from 'clsx'
+-import { Button, IconEllipsisOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import { Button, IconCheckOutlineRegular, IconEllipsisOutlineRegular, IconPanelLeftOutlineRegular, Menu, MenuItemButton, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+ import type {
+@@ -22,10 +22,14 @@ export type ConversationSessionHeaderProps = ConversationSessionHeaderSlotProps
+ type ViewsMoreMenuProps =
+   Omit<ConversationViewActionsOwnerProps, 'onDismiss'>
+   & Pick<ConversationSessionHeaderSlotProps, 'renderSlot'>
+-  & { readonly label: string; readonly current: boolean }
++  & { readonly label: string; readonly current: boolean
++    readonly desktop?: boolean
++    readonly hasEntryActions?: boolean
++    readonly chat?: ConversationViewActionsOwnerProps['entries'][number] | undefined
++  }
+ 
+ /** The View tab row's More launcher; its menu rows come from `conversation.session.header.views.actions`. */
+-function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, renderSlot }: ViewsMoreMenuProps) {
++function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, renderSlot, desktop, hasEntryActions = true, chat }: ViewsMoreMenuProps) {
+   const [open, setOpen] = useState(false)
+   const onDismiss = useCallback((): void => { setOpen(false) }, [])
+   const toggleMenu = useCallback((): void => { setOpen(value => !value) }, [])
+@@ -35,11 +39,19 @@ function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, render
+         <Tooltip label={label} portal>
+           <Button size="sm" className={clsx(css.viewsMore, current && css.viewsMoreActive)} aria-label={label} aria-haspopup="menu" aria-expanded={open}
+             onClick={toggleMenu}>
+-            <IconEllipsisOutlineRegular size={13} />
++            {desktop ? <IconPanelLeftOutlineRegular size={16} /> : <IconEllipsisOutlineRegular size={13} />}
+           </Button>
+         </Tooltip>
+       )}>
+-      {renderSlot('conversation.session.header.views.actions', { entries, onOpen, onPinnedChange, onDismiss })}
++      {chat && <MenuItemButton current={chat.active === true} onSelect={() => { onDismiss(); onOpen(chat.id) }}>
++        {chat.label}{chat.active && <IconCheckOutlineRegular size={14} aria-hidden="true" />}
++      </MenuItemButton>}
++      {hasEntryActions
++        ? renderSlot('conversation.session.header.views.actions', { entries, onOpen, onPinnedChange, onDismiss })
++        : entries.map(view => <MenuItemButton key={view.id} current={view.active === true}
++          onSelect={() => { onDismiss(); onOpen(view.id) }}>
++          {view.label}{view.active && <IconCheckOutlineRegular size={14} aria-hidden="true" />}
++        </MenuItemButton>)}
+     </Menu>
+   )
+ }
+@@ -118,7 +130,9 @@ export function ConversationSessionHeader({
+   const ancestry = useSessions(s => deriveAncestry(s, sessionId), equalBreadcrumbs)
+   const unpinned = useEntryPins(ids => ids)
+   const hasEntryActions = useEntryActions(registered => registered)
+-  const showTabs = !hideChrome && tabs.length > 1
++  const desktop = (window as unknown as { dshDesktop?: { relayWorkspace?: unknown } }).dshDesktop?.relayWorkspace !== undefined
++  const showViewPicker = desktop && !hideChrome && tabs.length > 1
++  const showTabs = !desktop && !hideChrome && tabs.length > 1
+   const tabRow = useRef<HTMLDivElement>(null)
+   // Until the first delivery every preferred View stays outside, which is already final when they fit.
+   // A narrow row may show them for one frame before the delivery folds the rest into More.
+@@ -216,6 +230,17 @@ export function ConversationSessionHeader({
+               </div>
+             </div>
+             <div className={css.headerUtilities}>
++              {showViewPicker && (
++                <ViewsMoreMenu label={t('session.moreViews')} current={active?.id !== FIXED_VIEW_ID}
++                  desktop hasEntryActions={hasEntryActions}
++                  chat={tabs.filter(tab => tab.id === FIXED_VIEW_ID).map(tab => ({
++                    id: tab.id, label: tab.label, pinned: true, active: tab.id === active?.id,
++                  }))[0]}
++                  entries={tabs.filter(tab => tab.id !== FIXED_VIEW_ID).map(tab => ({
++                    id: tab.id, label: tab.label, pinned: !unpinned.includes(tab.id), active: tab.id === active?.id,
++                  }))}
++                  onOpen={selectView} onPinnedChange={setPinned} renderSlot={renderSlot} />
++              )}
+               {renderSlot('conversation.session.header.utilities', {})}
+               {renderFactorySlot('contextMenu.button', {
+                 target: { kind: 'sessionHeader', value: { sessionId } },
 diff --git a/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx b/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
-index ce4da7d9..82cf1d1d 100644
+index ce4da7d9..0d449d2a 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
 +++ b/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
-@@ -1,10 +1,10 @@
- // The composer remains in ConversationRoot so switching out of the blank-draft
- // phase does not remount its textarea.
- 
--import { useId, useState } from 'react'
-+import { useId } from 'react'
- import type { ReactNode, Ref } from 'react'
- import {
--  FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, IconChevronDownOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
-+  IconChevronDownOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
- } from '@deepseek-ai/dsh-client-ui-primitives/client'
- import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
- import type { ConversationContentProps } from '../contract/slots.ts'
-@@ -89,57 +89,27 @@ export interface HeroShellProps {
-   children?: ReactNode
- }
- 
--/* Hover swim morph targets: the resting FISH_LOGO_PATH with weighted
--   regional deformation baked in (generated programmatically — parse the
--   path's absolute M/C/L/Z commands, displace points with smoothstep falloff
--   weights, emit the same command structure so SMIL can interpolate `d`
--   between them). Tail: rotation about (15.6, 5.2) with weight growing toward
--   the tail tip (x>15, y<8.5) — UP -7°, DOWN +6°. Mouth/fin swoosh: a bend,
--   not a rotation — vertical lift with weight-squared falloff from the body
--   anchor (14.1, 15.0), so the near end stays seated and the mouth corner
--   sweeps most, a smile lift (UP -0.7 units at the tip, DOWN +0.5). The eye
--   subpaths carry zero weight and stay fixed. */
--const HERO_SWIM_UP_PATH =
--  'M22.403 0.567C22.145 0.477 22.068 0.718 21.939 0.85C21.895 0.893 21.86 0.947 21.824 0.997C21.515 1.421 21.13 1.721 20.591 1.77C19.829 1.867 19.221 2.244 18.712 2.958C18.535 2.227 18.116 1.839 17.516 1.626C17.203 1.506 16.887 1.379 16.663 1.064C16.508 0.839 16.462 0.581 16.383 0.329C16.332 0.176 16.283 0.02 16.121 -0.002C15.944 -0.029 15.875 0.133 15.805 0.269C15.52 0.822 15.408 1.43 15.42 2.046C15.449 3.432 16.031 4.532 17.202 5.274C17.337 5.356 17.374 5.445 17.335 5.582C17.261 5.862 17.169 6.134 17.086 6.413C17.032 6.59 16.952 6.63 16.764 6.558C16.118 6.301 15.562 5.909 15.074 5.433C14.248 4.633 13.5 3.751 12.568 3.06C12.349 2.898 12.13 2.748 11.903 2.605C10.952 1.682 12.028 0.923 12.277 0.833C12.537 0.739 12.367 0.416 11.526 0.42C10.684 0.424 9.914 0.706 8.933 1.081C8.789 1.138 8.638 1.179 8.484 1.213C7.593 1.044 6.668 1.006 5.702 1.115C3.883 1.318 2.43 2.178 1.362 3.646C0.079 5.41 -0.223 7.415 0.147 9.506C0.535 11.71 1.66 13.535 3.389 14.962C5.181 16.441 7.246 17.166 9.601 17.027C11.032 16.944 12.624 16.753 14.421 15.232C14.874 15.458 15.35 15.548 16.138 15.615C16.746 15.672 17.331 15.585 17.784 15.491C18.493 15.341 18.444 14.684 18.188 14.564C16.108 13.595 16.565 13.989 16.15 13.67C17.206 12.42 18.82 10.198 19.363 7.086C19.421 6.709 19.484 6.171 19.469 5.866C19.458 5.681 19.493 5.604 19.681 5.556C20.199 5.412 20.691 5.172 21.125 4.806C22.366 3.824 22.758 2.554 22.708 1.1C22.7 0.878 22.649 0.654 22.403 0.567ZM11.175 14.451C9.159 12.726 8.182 12.088 7.778 12.067C7.401 12.047 7.469 12.505 7.552 12.807C7.639 13.103 7.752 13.313 7.91 13.581C8.02 13.758 8.095 14.01 7.801 14.16C7.152 14.487 6.023 13.806 5.97 13.772C4.657 12.85 3.559 11.766 2.785 10.369C2.037 9.025 1.603 7.583 1.532 6.044C1.513 5.672 1.622 5.541 1.992 5.473C2.479 5.383 2.981 5.364 3.468 5.436C5.525 5.736 7.276 6.675 8.744 8.323C9.582 9.299 10.216 10.425 10.869 11.496C11.563 12.592 12.31 13.603 13.262 14.414C13.598 14.696 13.866 14.91 14.123 15.068C13.349 15.154 12.058 15.167 11.175 14.452L11.175 14.451ZM12.141 8.26C12.141 8.095 12.273 7.963 12.439 7.963C12.476 7.963 12.511 7.971 12.541 7.982C12.582 7.997 12.62 8.019 12.65 8.053C12.704 8.106 12.733 8.181 12.733 8.26C12.733 8.425 12.601 8.556 12.435 8.556C12.27 8.556 12.141 8.425 12.141 8.26ZM15.142 9.799C14.949 9.878 14.757 9.945 14.572 9.953C14.284 9.968 13.972 9.851 13.802 9.709C13.537 9.487 13.348 9.363 13.27 8.977C13.236 8.812 13.255 8.556 13.284 8.41C13.352 8.094 13.277 7.892 13.055 7.708C12.873 7.558 12.643 7.516 12.39 7.516C12.296 7.516 12.209 7.475 12.145 7.441C12.039 7.389 11.952 7.257 12.035 7.096C12.062 7.043 12.19 6.916 12.22 6.893C12.563 6.698 12.96 6.762 13.326 6.908C13.665 7.047 13.922 7.302 14.292 7.663C14.669 8.098 14.738 8.218 14.953 8.545C15.123 8.801 15.277 9.063 15.383 9.364C15.447 9.551 15.364 9.705 15.142 9.799Z'
--const HERO_SWIM_DOWN_PATH =
--  'M23.271 2.216C23.039 2.071 22.91 2.287 22.755 2.388C22.703 2.42 22.656 2.464 22.61 2.505C22.214 2.848 21.771 3.054 21.225 2.956C20.412 2.784 19.68 2.919 19.005 3.435C18.92 2.663 18.493 2.157 17.808 1.798C17.446 1.621 17.08 1.449 16.83 1.111C16.656 0.872 16.611 0.612 16.524 0.354C16.469 0.198 16.414 0.039 16.223 0.009C16.017 -0.024 15.936 0.137 15.856 0.271C15.539 0.822 15.418 1.43 15.429 2.046C15.454 3.432 16.041 4.538 17.196 5.36C17.325 5.456 17.356 5.547 17.312 5.674C17.229 5.936 17.134 6.191 17.051 6.454C16.999 6.623 16.921 6.659 16.738 6.58C16.107 6.306 15.56 5.909 15.074 5.433C14.248 4.633 13.5 3.751 12.568 3.06C12.349 2.898 12.13 2.748 11.903 2.605C10.952 1.682 12.028 0.923 12.277 0.833C12.537 0.739 12.367 0.416 11.526 0.42C10.684 0.424 9.914 0.706 8.933 1.081C8.789 1.138 8.638 1.179 8.484 1.213C7.593 1.044 6.668 1.006 5.702 1.115C3.883 1.318 2.43 2.178 1.362 3.646C0.079 5.41 -0.223 7.415 0.147 9.506C0.535 11.71 1.66 13.535 3.389 14.962C5.181 16.441 7.246 17.166 9.601 17.027C11.032 16.944 12.624 16.753 14.421 15.232C14.874 15.458 15.35 15.548 16.138 15.615C16.746 15.672 17.331 15.585 17.784 15.491C18.493 15.341 18.444 14.684 18.188 14.564C16.108 13.595 16.565 13.989 16.15 13.67C17.206 12.42 18.82 10.198 19.278 7.246C19.318 6.948 19.375 6.534 19.371 6.293C19.371 6.145 19.411 6.092 19.597 6.098C20.113 6.109 20.619 6.051 21.096 5.891C22.503 5.375 23.169 4.232 23.448 2.804C23.49 2.586 23.491 2.356 23.271 2.216ZM11.175 14.49C9.159 13.005 8.182 12.567 7.778 12.621C7.401 12.673 7.469 13.087 7.552 13.354C7.639 13.619 7.752 13.797 7.91 14.024C8.02 14.175 8.095 14.406 7.801 14.609C7.152 15.063 6.023 14.63 5.97 14.609C4.657 13.941 3.559 12.965 2.785 11.569C2.037 10.225 1.603 8.783 1.532 7.244C1.513 6.872 1.622 6.741 1.992 6.673C2.479 6.583 2.981 6.564 3.468 6.636C5.525 6.936 7.276 7.843 8.744 9.163C9.582 9.888 10.216 10.783 10.869 11.679C11.563 12.659 12.31 13.617 13.262 14.415C13.598 14.696 13.866 14.91 14.123 15.068C13.349 15.155 12.058 15.177 11.175 14.491L11.175 14.49ZM12.141 8.26C12.141 8.095 12.273 7.963 12.439 7.963C12.476 7.963 12.511 7.971 12.541 7.982C12.582 7.997 12.62 8.019 12.65 8.053C12.704 8.106 12.733 8.181 12.733 8.26C12.733 8.425 12.601 8.556 12.435 8.556C12.27 8.556 12.141 8.425 12.141 8.26ZM15.142 9.799C14.949 9.878 14.757 9.945 14.572 9.953C14.284 9.968 13.972 9.851 13.802 9.709C13.537 9.487 13.348 9.363 13.27 8.977C13.236 8.812 13.255 8.556 13.284 8.41C13.352 8.094 13.277 7.892 13.055 7.708C12.873 7.558 12.643 7.516 12.39 7.516C12.296 7.516 12.209 7.475 12.145 7.441C12.039 7.389 11.952 7.257 12.035 7.096C12.062 7.043 12.19 6.916 12.22 6.893C12.563 6.698 12.96 6.762 13.326 6.908C13.665 7.047 13.922 7.302 14.292 7.663C14.669 8.098 14.738 8.218 14.953 8.545C15.123 8.801 15.277 9.063 15.383 9.364C15.447 9.551 15.364 9.705 15.142 9.799Z'
-+// The last frame of the original, procedurally generated Relay Android
-+// 0.1.6 orca. ASCII only; never starts a rendering loop on desktop.
-+const RELAY_ORCA = `                             .
-+                             ::,
-+                             ,;;,
-+                             ,:;:,
-+                            .:;;;;:
-+            ,          .,::::;:;;;:;::,:,,..
-+           :i;:  .,:;;iivivii;;;;;;;;;;;;;;;;;:,
-+         .,i;i;;:;;;;;;;;;;;;;;;;;:;;;v****xi;:;::.
-+      :;iiiii;;;iivvvvxxxxx;;;;;;;;;;i*######*i;;;;;
-+   .,:,:...   .,,  .;;vxx###*xii;;;;:;;;iivvvxx**xv:
-+                           :iv**x:;;;;;v*xxxvi;.
-+                             .,;:;:;;:
-+                           ,::;;;:,.
-+                         ,,,...`
- 
--/**
-- * The hero fish (34px wide), static at rest. Hovering swims the whale in
-- * place: a gentle head-up sway (CSS, on the hitbox hover) while the body
-- * itself morphs — SMIL interpolates `d` through the tail-up and tail-down
-- * targets on the same 1.6s period, so the tail wags and the fin flutters in
-- * real curve deformation. Decorative — hidden from the accessibility tree;
-- * reduced motion keeps the static filled logo on hover (sampled at
-- * mouseenter; a mid-hover preference change takes effect on the next enter).
-- * @param props.hovering - driven by the hitbox parent's pointer state.
-- * @returns the fish svg element.
-- */
--function HeroFish({ hovering }: { hovering: boolean }) {
--  return (
--    <svg
--      className={css.fish}
--      width={34}
--      height={(34 * FISH_LOGO_VIEWBOX.height) / FISH_LOGO_VIEWBOX.width}
--      viewBox={`0 0 ${FISH_LOGO_VIEWBOX.width} ${FISH_LOGO_VIEWBOX.height}`}
--      fill="none"
--      aria-hidden="true"
--    >
--      <path d={FISH_LOGO_PATH} fill="currentColor">
--        {hovering && (
--          <animate
--            attributeName="d"
--            values={`${FISH_LOGO_PATH};${HERO_SWIM_UP_PATH};${FISH_LOGO_PATH};${HERO_SWIM_DOWN_PATH};${FISH_LOGO_PATH}`}
--            keyTimes="0;0.35;0.55;0.75;1"
--            calcMode="spline"
--            keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1"
--            dur="1.6s"
--            repeatCount="indefinite"
--          />
--        )}
--      </path>
--    </svg>
--  )
-+function RelayOrca() {
-+  return <svg className={css.fish} width={34} height={28} viewBox="0 12 100 82" fill="currentColor" aria-hidden="true">
-+    <path d="M8 57h18l12-9 12-1 6-17 5 17 20 1 11 8-11 12-21 4-11 12-5-3 3-10-12-5-11-3-16 5 6-7z" />
-+  </svg>
- }
- 
- /**
-@@ -148,37 +118,31 @@ function HeroFish({ hovering }: { hovering: boolean }) {
-  * @returns the centered hero element tree.
+@@ -149,8 +149,12 @@ function HeroFish({ hovering }: { hovering: boolean }) {
   */
  export function HeroShell({ t, renderSlot, headline, standalone = false, children }: HeroShellProps) {
--  const [hovering, setHovering] = useState(false)
+   const [hovering, setHovering] = useState(false)
 +  const relay = headline === undefined && (window as unknown as { dshDesktop?: { relayWorkspace?: unknown } }).dshDesktop?.relayWorkspace !== undefined
 +  const russian = document.documentElement.lang.startsWith('ru')
    let title: ReactNode
 -  if (headline !== undefined) {
 +  if (relay) {
-+    title = <span>{russian ? 'Новая сессия' : 'New session'}</span>
++    title = <h1 className={css.relayTitle}>{russian ? 'О чём поговорим?' : 'What’s on your mind?'}</h1>
 +  } else if (headline !== undefined) {
      title = <span>{headline}</span>
    } else {
      // Own element: keeps the headline text addressable apart from the badge.
--    const defaultHeadline = <span>{t('hero.headline')}</span>
-+    const defaultHeadline = <span>Relay Desktop</span>
+@@ -158,11 +162,11 @@ export function HeroShell({ t, renderSlot, headline, standalone = false, childre
      title = standalone ? renderSlot('conversation.hero.headline', {}, { children: defaultHeadline }) : defaultHeadline
    }
    return (
 -    <div className={css.root}>
 +    <div className={css.root} data-relay-hero={relay || undefined}>
        <div className={css.stack}>
-+        {relay && <pre className={css.orcaArt} aria-hidden="true">{RELAY_ORCA}</pre>}
          <div className={css.headline}>
--          {/* figma 34:10412: fish 34×25 leading the headline, gap 10. */}
+           {/* figma 34:10412: fish 34×25 leading the headline, gap 10. */}
 -          <span
--            className={css.fishHitbox}
--            onPointerEnter={(event) => {
--              if (event.pointerType !== 'touch'
--                && window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
--                setHovering(true)
--              }
--            }}
--            onPointerLeave={() => { setHovering(false) }}
--          >
-+          {!relay && <span className={css.fishHitbox}>
++          {!relay && <span
+             className={css.fishHitbox}
+             onPointerEnter={(event) => {
+               if (event.pointerType !== 'touch'
+@@ -175,11 +179,11 @@ export function HeroShell({ t, renderSlot, headline, standalone = false, childre
              {renderSlot('conversation.hero.brand.mark', { size: 34 }, {
--              fallback: <HeroFish hovering={hovering} />,
-+              fallback: <RelayOrca />,
+               fallback: <HeroFish hovering={hovering} />,
              })}
 -          </span>
+-          <span className={css.titleGroup}>
 +          </span>}
-           <span className={css.titleGroup}>
++          <div className={css.titleGroup}>
              {title}
 -            {headline === undefined && <span className={css.previewBadge}>{t('hero.preview')}</span>}
+-          </span>
 +            {!relay && headline === undefined && <span className={css.previewBadge}>{t('hero.preview')}</span>}
-           </span>
++          </div>
          </div>
          <div className={css.body}>
+           {/* The composer remains mounted outside this component. */}
 diff --git a/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css b/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css
-index 98147369..f8835054 100644
+index 98147369..b4f63be1 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css
 +++ b/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css
-@@ -252,3 +252,42 @@
+@@ -252,3 +252,15 @@
    line-height: 18px;
    color: var(--dsw-alias-state-error-primary);
  }
 +
-+.root[data-relay-hero] {
-+  padding-block-end: 12px;
-+}
-+
-+.root[data-relay-hero] .stack {
-+  gap: 21px;
-+}
-+
-+.root[data-relay-hero] .headline {
-+  font-size: clamp(23px, 2.5vw, 31px);
-+  font-weight: 600;
-+  line-height: 1.12;
-+  letter-spacing: -.045em;
-+}
-+
-+.orcaArt {
-+  align-self: center;
-+  box-sizing: border-box;
-+  max-width: 100%;
++.root[data-relay-hero] { padding: 0 16px; }
++.root[data-relay-hero] .stack { gap: 0; }
++.root[data-relay-hero] .body:empty { display: none; }
++.relayTitle {
 +  margin: 0;
-+  color: var(--relay-art);
-+  font: 400 clamp(7px, .89vw, 10.8px)/1.02 var(--ds-font-family-code);
-+  font-variant-ligatures: none;
-+  letter-spacing: .028ch;
-+  white-space: pre;
-+  text-align: start;
-+  user-select: none;
-+  overflow: hidden;
-+}
-+
-+@media (max-height: 610px) {
-+  .root[data-relay-hero] .stack { gap: 12px; }
-+  .orcaArt { font-size: 7.5px; }
-+}
-+
-+@media (max-height: 470px) {
-+  .orcaArt { display: none; }
++  color: var(--relay-text);
++  font: 500 clamp(26px, 2.25vw, 35px)/1.22 var(--relay-body-face);
++  letter-spacing: -.032em;
++  text-align: center;
++  text-wrap: balance;
 +}
 diff --git a/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css b/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
-index fc64245a..dc31f259 100644
+index fc64245a..5e2568d7 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
 +++ b/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
-@@ -461,3 +461,27 @@
+@@ -461,3 +461,89 @@
  .activity { display: flex; align-items: center; flex: none; }
  .activity:empty { display: none; }
  .activityExpanded { flex: 1; min-width: 0; }
 +
-+:global(html[data-relay-desktop]) .card {
-+  --dsw-elevation-stroke-color: var(--relay-line);
++
++.card[data-relay-composer] {
++  gap: 0;
++  padding: 0;
 +  border: 1px solid var(--relay-line);
-+  border-radius: var(--dsw-radius-xl);
-+  box-shadow: inset 0 1px 0 var(--relay-highlight), 0 13px 36px rgb(0 0 0 / .07);
++  border-radius: var(--relay-composer-radius);
++  background: var(--relay-field);
++  box-shadow: none;
++  font-size: var(--dsh-content-font-size, 16px);
 +}
 +
-+:global(html[data-relay-desktop]) .card:focus-within {
-+  border-color: var(--relay-line-strong);
++.card[data-relay-composer]:focus-within { border-color: var(--relay-line-strong); }
++.card[data-relay-composer].cardWorkspaceTrigger::after { display: none; }
++
++.card[data-relay-composer] .row {
++  box-sizing: border-box;
++  flex-wrap: nowrap;
++  gap: 5px;
++  min-height: 52px;
++  padding: 7px 8px 7px 10px;
 +}
 +
-+:global(html[data-relay-desktop]) .hero .input {
-+  padding-top: 8px;
-+  min-height: 61px;
++.card[data-relay-composer] .scroll { flex: 1 1 8rem; margin: 0; min-width: 32px; }
++.card[data-relay-composer] .input,
++.card[data-relay-composer] .placeholder { padding: 5px 4px; min-height: 0; font-family: var(--relay-body-face); font-size: inherit; line-height: 24px; }
++.card[data-relay-composer] .placeholder {
++  inset: 0;
++  display: block;
++  white-space: nowrap;
++  color: var(--relay-faint);
 +}
 +
-+:global(html[data-relay-desktop]) .hero .placeholder {
-+  font-family: var(--ds-font-family-code);
++.card[data-relay-composer] .add {
++  width: 33px; height: 35px; padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: transparent;
++}
++@media (hover: hover) {
++  .card[data-relay-composer] .add:hover:not(:disabled) { background: var(--relay-body-hover); }
++}
++.card[data-relay-composer] .primary { width: 34px; height: 34px; color: var(--relay-accent-ink); }
++.card[data-relay-composer] .primary:disabled:not([data-sending]) {
++  opacity: 1; color: var(--relay-muted); background: var(--relay-body-hover);
 +}
 +
-+:global(html[data-relay-desktop]) .primary {
-+  color: var(--relay-accent-ink);
++.card[data-relay-composer] .trailing,
++.card[data-relay-composer] .standardControls { gap: 4px; }
++.card[data-relay-composer] .trailing { max-width: 57%; }
++.card[data-relay-composer] .trailingActive { flex: none; }
++.card[data-relay-composer] .activity:empty { display: none; }
++.root:has(.card[data-relay-composer]) > .dock:empty { display: none; }
++
++.relayOptions { position: relative; flex: none; }
++.relayOptions summary {
++  list-style: none; width: 30px; height: 30px; display: grid; place-items: center;
++  border-radius: 50%; corner-shape: round; cursor: pointer; color: var(--relay-muted);
 +}
++.relayOptions summary::-webkit-details-marker { display: none; }
++.relayOptions[open] summary { background: var(--relay-body-hover); }
++.relayOptionsPanel {
++  position: absolute; z-index: 21; width: max-content; max-width: min(280px, 65vw);
++  inset: auto 0 calc(100% + 14px) auto;
++  display: flex; flex-wrap: wrap; gap: 6px; padding: 8px;
++  border: 1px solid var(--relay-line); border-radius: var(--dsw-radius-lg);
++  background: var(--relay-raised); box-shadow: 0 8px 24px #0003;
++}
++
++@container (max-width: 380px) {
++  .card[data-relay-composer] .trailing {
++    --dsh-composer-model-text-display: none;
++    --dsh-composer-model-icon-display: block;
++  }
++}
++
++@media (hover: hover) {
++  .relayOptions:hover summary { background: var(--relay-body-hover); }
++}
++
++.relayOptionsStats {
++  flex: 1 0 100%;
++  display: flex;
++  align-items: center;
++  gap: 7px;
++  padding-block-start: 5px;
++  border-block-start: 1px solid var(--relay-line);
++}
++.relayOptionsStats:empty { display: none; }
+diff --git a/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx b/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
+index fc288102..04ec6bc6 100644
+--- a/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
++++ b/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
+@@ -46,6 +46,8 @@ export const InputBar = memo(function InputBar({
+   workspacePickerOpen = false, onRequestWorkspace,
+   placeholder, accessory,
+ }: InputBarProps) {
++  const relay = occurrence !== 'embedded' && (window as unknown as { dshDesktop?: { relayWorkspace?: unknown } }).dshDesktop?.relayWorkspace !== undefined
++  const composerOptions = document.documentElement.lang.startsWith('ru') ? 'Параметры чата' : 'Chat options'
+   const input = useInput(s => s)
+   const notice = useNotices(s => s)
+   const busyEnter = useBusyEnter(s => s)
+@@ -140,9 +142,9 @@ export const InputBar = memo(function InputBar({
+   const rowRef = useRef<HTMLDivElement | null>(null)
+   useLayoutEffect(() => {
+     const row = rowRef.current
+-    if (row === null) return
++    if (row === null || relay) return
+     return observeControlRow(row)
+-  }, [])
++  }, [relay])
+   const cardRef = useRef<HTMLDivElement | null>(null)
+   const scrollRef = useRef<HTMLDivElement | null>(null)
+ 
+@@ -331,7 +333,7 @@ export const InputBar = memo(function InputBar({
+     // Only an element outside the composer overlays moves the caret; a text target has no `closest` and keeps the browser default.
+     if ((target as Partial<Element>).closest?.('[data-composer-overlay]') !== null) return
+     if (scrollRef.current?.contains(target)) return
+-    const control = target.closest('button, a, input, select, textarea, [role="button"], [contenteditable], [tabindex]')
++    const control = target.closest('button, summary, a, input, select, textarea, [role="button"], [contenteditable], [tabindex]')
+     if (control !== null && control !== e.currentTarget && e.currentTarget.contains(control)) return
+     e.preventDefault()
+     // Lexical's stored selection can lag behind native caret moves, so calling
+@@ -428,6 +430,44 @@ export const InputBar = memo(function InputBar({
+       ? t('placeholder.steerQueue')
+       : planActive ? t('placeholder.plan') : t('placeholder.default'))
+ 
++  const draftEditor = (
++        <DraftEditor
++          classNames={css}
++          editor={editor}
++          scrollRef={scrollRef}
++          editable={editable}
++          editorDisabled={editorDisabled}
++          phase={input?.phase ?? 'inert'}
++          placeholderText={placeholderText}
++          placeholderSessionId={editable && !canSteerQueue ? sessionId : undefined}
++          renderSlotChain={renderSlotChain}
++          ariaLabel={workspaceTrigger ? t('hero.chooseWorkspace') : placeholderText}
++          workspaceTrigger={workspaceTrigger}
++          workspacePickerOpen={workspacePickerOpen}
++          onWorkspaceKeyDown={onWorkspaceKeyDown}
++          hint={hint}
++          showPlaceholder={draft === '' && attachments.length === 0 && !claimActive}
++        />
++  )
++  const renderSessionControls = () => (
++    <>
++      <div className={css.modes}>
++        {sessionId === undefined ? null : renderSlot('conversation.input.permission', { locked })}
++        {sessionId === undefined ? null : renderSlot('conversation.input.plan', { locked })}
++      </div>
++      {input === undefined || sessionId === undefined ? null : renderSlot('conversation.input.left', {})}
++    </>
++  )
++
++  const renderStats = () => (
++    <>
++      {variant === 'composer' && input !== undefined && sessionId !== undefined
++        ? renderSlot('conversation.composer.dock', {})
++        : null}
++      {activity ? null : <ContextMeter useProjection={useProjection} t={t} Portal={Portal} />}
++    </>
++  )
++
+   return (
+     <div className={clsx(css.root, variant === 'hero' && css.hero)}>
+       {toast !== null && (
+@@ -454,6 +494,7 @@ export const InputBar = memo(function InputBar({
+         tabIndex={-1}
+         className={clsx(css.card, workspaceTrigger && css.cardWorkspaceTrigger)}
+         data-composer-card
++        data-relay-composer={relay || undefined}
+         onClick={workspaceTrigger ? onRequestWorkspace : undefined}
+         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
+         onMouseDown={onCardMouseDown}
+@@ -480,23 +521,7 @@ export const InputBar = memo(function InputBar({
+             thing that scrolls. Chips are decorator portals inside the same
+             surface, so wrapping, caret geometry, and scrolling are the
+             browser's own. */}
+-        <DraftEditor
+-          classNames={css}
+-          editor={editor}
+-          scrollRef={scrollRef}
+-          editable={editable}
+-          editorDisabled={editorDisabled}
+-          phase={input?.phase ?? 'inert'}
+-          placeholderText={placeholderText}
+-          placeholderSessionId={editable && !canSteerQueue ? sessionId : undefined}
+-          renderSlotChain={renderSlotChain}
+-          ariaLabel={workspaceTrigger ? t('hero.chooseWorkspace') : placeholderText}
+-          workspaceTrigger={workspaceTrigger}
+-          workspacePickerOpen={workspacePickerOpen}
+-          onWorkspaceKeyDown={onWorkspaceKeyDown}
+-          hint={hint}
+-          showPlaceholder={draft === '' && attachments.length === 0 && !claimActive}
+-        />
++        {!relay && draftEditor}
+         <div ref={rowRef} className={css.row}>
+           <div className={css.tools} hidden={activity}>
+             <Tooltip label={t('input.commands')} side="top" delayMs={500} portal>
+@@ -510,7 +535,7 @@ export const InputBar = memo(function InputBar({
+                 onMouseDown={keepFocus}
+                 onClick={onToggleCommandMenu}
+               >
+-                <IconPlusOutlineMedium size={14} />
++                <IconPlusOutlineMedium size={relay ? 18 : 14} />
+               </button>
+             </Tooltip>
+             <input
+@@ -522,16 +547,29 @@ export const InputBar = memo(function InputBar({
+               hidden
+               onChange={onPickFiles}
+             />
+-            <div className={css.modes}>
+-              {sessionId === undefined ? null : renderSlot('conversation.input.permission', { locked })}
+-              {sessionId === undefined ? null : renderSlot('conversation.input.plan', { locked })}
+-            </div>
+-            {input === undefined || sessionId === undefined
+-              ? null
+-              : renderSlot('conversation.input.left', {})}
++            {!relay && renderSessionControls()}
+           </div>
++          {relay && draftEditor}
+           <div className={clsx(css.trailing, activity && css.trailingActive)}>
+             <div className={css.standardControls} hidden={activity}>
++              {relay && sessionId !== undefined && !workspaceTrigger && (
++                <details className={css.relayOptions} onKeyDown={event => {
++                  if (event.key !== 'Escape' || !event.currentTarget.open) return
++                  event.stopPropagation()
++                  event.currentTarget.open = false
++                  event.currentTarget.querySelector('summary')?.focus()
++                }}>
++                  <summary aria-label={composerOptions} title={composerOptions}>
++                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round">
++                      <path d="M3.5 6h13m-13 8h13"/><circle cx="7.5" cy="6" r="2" fill="var(--relay-field)"/><circle cx="12.5" cy="14" r="2" fill="var(--relay-field)"/>
++                    </svg>
++                  </summary>
++                  <div className={css.relayOptionsPanel}>
++                    {renderSessionControls()}
++                    <div className={css.relayOptionsStats} data-composer-dock>{renderStats()}</div>
++                  </div>
++                </details>
++              )}
+               {input === undefined || sessionId === undefined
+                 ? null
+                 : renderSlot('conversation.input.right', {})}
+@@ -590,12 +628,7 @@ export const InputBar = memo(function InputBar({
+           </div>
+         </div>
+       </div>
+-      <div className={css.dock} data-composer-dock>
+-        {variant === 'composer' && input !== undefined && sessionId !== undefined
+-          ? renderSlot('conversation.composer.dock', {})
+-          : null}
+-        {activity ? null : <ContextMeter useProjection={useProjection} t={t} Portal={Portal} />}
+-      </div>
++      {!relay && <div className={css.dock} data-composer-dock>{renderStats()}</div>}
+     </div>
+   )
+ })
+diff --git a/packages/client/ui-conversation/tests/input-bar.client.spec.tsx b/packages/client/ui-conversation/tests/input-bar.client.spec.tsx
+index e21852bf..7a185e5c 100644
+--- a/packages/client/ui-conversation/tests/input-bar.client.spec.tsx
++++ b/packages/client/ui-conversation/tests/input-bar.client.spec.tsx
+@@ -2332,3 +2332,26 @@ it('places context usage below the composer and hides it until the activity clos
+   expect(view.getByRole('dialog', { name: '上下文已用' })).toBeTruthy()
+   expect(view.getByRole('button', { name: '发送消息' })).toBeTruthy()
+ })
++
++it('keeps the live editor and model beside the attachment action in the Relay composer', () => {
++  vi.stubGlobal('dshDesktop', { relayWorkspace: {} })
++  try {
++    const { view, textarea } = bench({
++      planEntry: <i data-testid="relay-plan" />,
++      permissionEntry: <i data-testid="relay-permission" />,
++      modelEntry: <i data-testid="relay-model" />,
++    })
++    const pill = view.container.querySelector('[data-relay-composer]')
++    const menu = pill?.querySelector('details')
++    expect(pill?.contains(textarea)).toBe(true)
++    expect(pill?.contains(view.getByTestId('relay-model'))).toBe(true)
++    expect(menu?.contains(view.getByTestId('relay-plan'))).toBe(true)
++    expect(menu?.contains(view.getByTestId('relay-permission'))).toBe(true)
++    const attach = view.getByLabelText('添加文件或调用指令')
++    expect(attach.compareDocumentPosition(textarea) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
++    expect(textarea.compareDocumentPosition(view.getByTestId('relay-model')) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
++  } finally {
++    cleanup()
++    vi.unstubAllGlobals()
++  }
++})
 diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages/client/ui-layout/src/client/AppFrame.module.css
-index b1babc5e..2832ad76 100644
+index b1babc5e..1e09db3a 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.module.css
 +++ b/packages/client/ui-layout/src/client/AppFrame.module.css
-@@ -405,3 +405,46 @@
+@@ -405,3 +405,42 @@
  .overlayLayer > * {
    pointer-events: auto;
  }
 +
-+/* Relay owns a single navigation strip without disturbing the underlying DSH
-+   layout store. Native embedded panels stay below the strip and keep the
-+   working conversation mounted while a tool is selected. */
++/* The original slot-driven frame stays mounted. The embedded native content
++   takes its measurement from the chat seat, leaving the entire sidebar live. */
 +.frame[data-relay-frame] {
-+  --relay-header-height: 48px;
-+  --relay-native-top: 0px;
-+  --relay-pane-top: calc(var(--relay-native-top) + var(--relay-header-height));
-+  padding-top: var(--relay-pane-top);
++  --relay-native-top: 40px;
++  padding-top: var(--relay-native-top);
 +  background: var(--relay-sidebar);
++  --dsh-windows-content-radius: 0px;
 +}
 +
 +:global([data-windows-titlebar]) .frame[data-relay-frame] {
 +  --relay-native-top: var(--dsh-windows-titlebar-height);
-+  --dsh-windows-content-radius: 0px;
 +}
 +
-+:global([data-platform='darwin']) .frame[data-relay-frame] { --relay-native-top: 40px; }
-+:global([data-platform='darwin'][data-fullscreen]) .frame[data-relay-frame] { --relay-native-top: 0px; }
-+:global([data-platform='darwin']) .frame[data-relay-frame]:not([data-sidebar-drawer]) .sidebarCol { background: var(--relay-sidebar); }
++:global([data-platform='darwin']) .frame[data-relay-frame]:not([data-sidebar-drawer]) .sidebarCol {
++  background: var(--relay-sidebar);
++}
 +
++.frame[data-relay-frame] .sidebarCol { border-inline-end: 1px solid var(--relay-line); }
 +.frame[data-relay-frame] .centerCol { background: var(--relay-base); }
-+.frame[data-relay-frame] .handle { top: var(--relay-pane-top); }
-+.frame[data-relay-frame] .leadingSeat { top: calc(var(--relay-pane-top) + 11px); }
-+.frame[data-relay-frame] .drawerMask { inset-block-start: var(--relay-pane-top); }
-+.frame[data-relay-frame][data-sidebar-drawer] .sidebarCol { inset-block-start: var(--relay-pane-top); }
++.frame[data-relay-frame] .handle { top: var(--relay-native-top); }
 +
 +.relayMount {
-+  position: absolute;
++  grid-column: 2 / -1;
++  grid-row: 1 / -1;
++  position: relative;
 +  z-index: 9;
-+  inset: var(--relay-pane-top) 0 0;
 +  pointer-events: none;
 +  visibility: hidden;
 +}
@@ -1611,18 +1990,18 @@ index b1babc5e..2832ad76 100644
 +  background: var(--relay-base);
 +}
 +
-+.frame[data-relay-tool] > :is(.sidebarCol,.centerCol,.rightbarCol,.bottomRow,.leadingSeat,.drawerMask,.overlayLayer) {
++.frame[data-relay-tool] > :is(.centerCol,.rightbarCol,.bottomRow,.leadingSeat,.drawerMask,.overlayLayer) {
 +  visibility: hidden;
 +}
 diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
-index 1111bee8..281ac226 100644
+index 1111bee8..caf9743e 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.tsx
 +++ b/packages/client/ui-layout/src/client/AppFrame.tsx
 @@ -12,6 +12,7 @@ import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_RATIO, RIGHTBA
  import { DocumentTitle } from './DocumentTitle.tsx'
  import type { createLayoutStore } from './stores.ts'
  import css from './AppFrame.module.css'
-+import { RelayHeader, useRelayWorkspace } from './RelayWorkspace.tsx'
++import { RelayManagement, RelayNavigation, useRelayWorkspace } from './RelayWorkspace.tsx'
  
  /** Browser posture and sidebar occupancy supplied by the root registration. */
  export interface AppFrameInjected {
@@ -1635,7 +2014,85 @@ index 1111bee8..281ac226 100644
    const layoutInfo = useStore(state => state.layoutInfo)
    const frameRef = useRef<HTMLDivElement | null>(null)
    const viewport = layoutInfo.viewportWidth
-@@ -307,6 +310,9 @@ export function AppFrame({
+@@ -179,8 +182,8 @@ export function AppFrame({
+ 
+   const narrow = viewport < SIDEBAR_AUTO_COLLAPSE
+   const windowsTitlebar = document.documentElement.hasAttribute('data-windows-titlebar')
+-  const drawer = sidebarOccupied && viewport < SIDEBAR_DRAWER_BREAKPOINT && !windowsTitlebar
+-  const centeredSidebar = foldedLandscape && viewport >= SIDEBAR_DRAWER_BREAKPOINT
++  const drawer = !relay.enabled && sidebarOccupied && viewport < SIDEBAR_DRAWER_BREAKPOINT && !windowsTitlebar
++  const centeredSidebar = !relay.enabled && foldedLandscape && viewport >= SIDEBAR_DRAWER_BREAKPOINT
+   const sidebarCollapsed = !sidebarOccupied || (narrow ? !layoutInfo.narrowExpanded : layoutInfo.sidebar === 0)
+   const drawerOpen = drawer && !sidebarCollapsed
+   // Entering drawer mode from a collapsed rail hides the backing immediately.
+@@ -190,19 +193,22 @@ export function AppFrame({
+   }
+   const sidebarPreference = sidebarCollapsed
+     ? 0
+-    : layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : layoutInfo.sidebar
++    : layoutInfo.sidebar === 0 || layoutInfo.sidebar === SIDEBAR_DEFAULT
++      ? (relay.enabled ? clampWidth(viewport * .169, 236, 324) : SIDEBAR_DEFAULT)
++      : layoutInfo.sidebar
+   const rightbarPreference = layoutInfo.rightbar ?? viewport * RIGHTBAR_DEFAULT_RATIO
+   // Desktop reopen controls occupy the frame's shell.leading seat (macOS) or
+   // the Windows caption row; neither platform keeps an icon rail.
+   const darwin = document.documentElement.dataset.platform === 'darwin'
+-  const collapsedWidth = !sidebarOccupied || drawer || darwin || windowsTitlebar ? 0 : SIDEBAR_COLLAPSED
++  const collapsedWidth = !sidebarOccupied || drawer || !relay.enabled && (darwin || windowsTitlebar) ? 0 : SIDEBAR_COLLAPSED
++  const relaySidebarMin = relay.enabled ? 236 : undefined
+   // Opening on a narrow frame collapses the left sidebar. Eligibility must
+   // include that space before the occupant's first shown report arrives.
+   const normal = computeColumns(
+-    viewport, !layoutInfo.rightbarShown && narrow ? 0 : sidebarPreference, rightbarPreference, collapsedWidth, centeredSidebar,
++    viewport, !layoutInfo.rightbarShown && narrow ? 0 : sidebarPreference, rightbarPreference, collapsedWidth, centeredSidebar, relaySidebarMin,
+   )
+   const cols = computeColumns(
+-    viewport, drawer ? 0 : sidebarPreference, layoutInfo.rightbarTrack ? rightbarPreference : 0, collapsedWidth, centeredSidebar,
++    viewport, drawer ? 0 : sidebarPreference, layoutInfo.rightbarTrack ? rightbarPreference : 0, collapsedWidth, centeredSidebar, relaySidebarMin,
+   )
+   const colsRef = useRef(cols)
+   colsRef.current = cols
+@@ -268,7 +274,7 @@ export function AppFrame({
+   const onRightbarDrag = useCallback((dx: number) => {
+     actions.setRightbar(rightbarBase.current - dx)
+   }, [actions])
+-  const productTitle = process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild')
++  const productTitle = relay.enabled ? 'Relay Desktop' : (process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild'))
+   // The rendered template lets the grid solve the squeeze natively: the centre
+   // declares its protected minimum and the right column bids up to the clamped
+   // preference, so a window resize lands in the same layout pass as the frame
+@@ -281,12 +287,20 @@ export function AppFrame({
+     ? Math.min(layoutInfo.sidebar || SIDEBAR_DEFAULT, Math.max(0, viewport - 48))
+     : cols.sidebar
+   const sidebarAnimating = animateTracks && !dragging
++  const relayNavigation = useMemo(() => relay.enabled ? {
++    navigation: <RelayNavigation state={relay} selectChat={() => { actions.selectPanel(null) }} />,
++    management: <RelayManagement state={relay} />,
++    toolsVisible: toolActive,
++    openWorkspace: relay.openWorkspace,
++    openSettings: () => { void relay.openSettings() },
++  } : undefined, [relay.enabled, relay.route, relay.busy, relay.local, relay.error, relay.russian, relay.navigate, relay.openWorkspace, relay.openSettings, toolActive, actions])
+   const sidebar = useMemo(() => renderSlot('sidebar', {
+     collapsed: sidebarCollapsed,
+     width: sidebarWidth,
+     drawer,
+     animating: sidebarAnimating,
+-  }), [renderSlot, sidebarCollapsed, sidebarWidth, drawer, sidebarAnimating])
++    ...(relayNavigation ? { relay: relayNavigation } : {}),
++  }), [renderSlot, sidebarCollapsed, sidebarWidth, drawer, sidebarAnimating, relayNavigation])
+   const main = useMemo(() => (
+     <MainPanel usePanelInfo={usePanelInfo} renderSlot={renderSlot} />
+   ), [usePanelInfo, renderSlot])
+@@ -295,7 +309,7 @@ export function AppFrame({
+   // Windows native captions keep their controls in the caption row instead.
+   // AppFrame.module.css reserves clearance for the seat's rendered controls.
+   const leading = useMemo(() => renderSlot('shell.leading', {}), [renderSlot])
+-  const leadingMounted = drawer || darwin && sidebarCollapsed
++  const leadingMounted = !relay.enabled && (drawer || darwin && sidebarCollapsed)
+ 
+   return (
+     <div
+@@ -307,6 +321,9 @@ export function AppFrame({
          gridTemplateColumns:
            `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
        }}
@@ -1645,22 +2102,18 @@ index 1111bee8..281ac226 100644
        data-sidebar-collapsed={sidebarCollapsed || undefined}
        data-sidebar-drawer={drawer || undefined}
        data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
-@@ -321,33 +327,39 @@ export function AppFrame({
+@@ -321,6 +338,10 @@ export function AppFrame({
          useSessions={useSessions}
          usePanelInfo={usePanelInfo}
        />
-+      {relay.enabled && <>
-+        <RelayHeader state={relay} />
-+        <div className={css.relayMount} ref={relay.mount} role={toolActive ? 'region' : undefined}
-+          aria-label={toolActive ? (relay.route === 'opencode' ? 'OpenCode' : 'Freefall') : undefined}
-+          aria-hidden={!toolActive || undefined} />
-+      </>}
++      {relay.enabled && <div className={css.relayMount} ref={relay.mount} data-relay-tool-mount
++        role={toolActive ? 'region' : undefined}
++        aria-label={toolActive ? (relay.route === 'opencode' ? 'OpenCode' : 'Freefall') : undefined}
++        aria-hidden={!toolActive || undefined} />}
        {drawer && <div className={css.drawerMask} data-sidebar-mask aria-hidden="true"
          onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
        <div className={css.sidebarCol}
-         style={drawer ? { width: sidebarWidth } : undefined}
--        {...inertProps(drawer && sidebarCollapsed)}>
-+        {...inertProps(toolActive || drawer && sidebarCollapsed)}>
+@@ -329,25 +350,25 @@ export function AppFrame({
          {sidebar}
        </div>
        <>
@@ -1688,16 +2141,234 @@ index 1111bee8..281ac226 100644
        {/* The collapsed rail is fixed-width: no resize handle while closed. */}
 -      {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
 -      {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
-+      {!toolActive && !drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
++      {!relay.enabled && !toolActive && !drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
 +      {!toolActive && layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
          <DragHandle side="rightbar" left={viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
        )}
      </div>
+diff --git a/packages/client/ui-layout/src/client/columns.ts b/packages/client/ui-layout/src/client/columns.ts
+index 6e99e6f9..7b98db1e 100644
+--- a/packages/client/ui-layout/src/client/columns.ts
++++ b/packages/client/ui-layout/src/client/columns.ts
+@@ -53,9 +53,9 @@ export function clampWidth(px: number, min: number, max: number): number {
+  *   without that track may the center fall below its minimum, down to zero.
+  */
+ export function computeColumns(
+-  viewport: number, sidebar: number, rightbar: number, collapsedWidth = SIDEBAR_COLLAPSED, centeredSidebar = false,
++  viewport: number, sidebar: number, rightbar: number, collapsedWidth = SIDEBAR_COLLAPSED, centeredSidebar = false, sidebarMin = SIDEBAR_MIN,
+ ): Columns {
+-  const s = sidebar === 0 ? collapsedWidth : centeredSidebar ? viewport / 2 : clampWidth(sidebar, SIDEBAR_MIN, SIDEBAR_MAX)
++  const s = sidebar === 0 ? collapsedWidth : centeredSidebar ? viewport / 2 : clampWidth(sidebar, sidebarMin, SIDEBAR_MAX)
+   const available = viewport - s - CENTER_MIN
+   const r = rightbar === 0 || available < RIGHTBAR_MIN
+     ? 0
+diff --git a/packages/client/ui-layout/src/client/index.ts b/packages/client/ui-layout/src/client/index.ts
+index 827b351d..a195efdc 100644
+--- a/packages/client/ui-layout/src/client/index.ts
++++ b/packages/client/ui-layout/src/client/index.ts
+@@ -3,6 +3,7 @@
+  * panel. The Session Controller owns Session selection.
+  * @see [Understand the implementation](../../README.md#understand-the-implementation)
+  */
++import type { ReactNode } from 'react'
+ import type { Context as ClientContext } from '@deepseek-ai/cordis'
+ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+ import type {} from '@deepseek-ai/dsh-client-locale/client'
+@@ -137,6 +138,14 @@ export interface SidebarOwnerProps {
+    * resize drag or a viewport change; a sidebar that sets its own width eases it on the same curve meanwhile.
+    */
+   animating: boolean
++  /** Desktop-only routes sit in the existing sidebar; workspaces and history remain owner-managed. */
++  relay?: {
++    navigation: ReactNode
++    management: ReactNode
++    toolsVisible: boolean
++    openWorkspace: () => void
++    openSettings: () => void
++  }
+ }
+ 
+ /** Right column owner share: resolved normal geometry and opening eligibility. */
+diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.module.css b/packages/client/ui-model-selection/src/client/ModelSelect.module.css
+index 6c93471b..8ab7c110 100644
+--- a/packages/client/ui-model-selection/src/client/ModelSelect.module.css
++++ b/packages/client/ui-model-selection/src/client/ModelSelect.module.css
+@@ -420,3 +420,18 @@
+   height: 12px;
+   color: var(--dsw-alias-label-tertiary);
+ }
++
++:global([data-relay-composer]) .trigger {
++  min-height: 32px;
++  max-width: min(214px, 20vw);
++  padding-inline: 9px 7px;
++  border-radius: var(--dsw-radius-xl);
++  font-size: 14px;
++  color: var(--relay-text);
++  background: var(--relay-body-hover);
++}
++:global([data-relay-composer]) .trigger[aria-expanded='true'] { background: var(--relay-hover-strong); }
++
++@media (hover: hover) {
++  :global([data-relay-composer]) .trigger:hover:not(:disabled) { background: var(--relay-hover-strong); }
++}
+diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.tsx b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
+index 454d6af1..499d89d2 100644
+--- a/packages/client/ui-model-selection/src/client/ModelSelect.tsx
++++ b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
+@@ -505,6 +505,7 @@ export function ModelSelect(
+         title={triggerDescription}
+         aria-busy={busy}
+         data-selection-focus={selectionFocus ? '' : undefined}
++        data-relay-model-picker={document.documentElement.hasAttribute('data-relay-desktop') || undefined}
+         onBlur={() => { setSelectionFocus(false) }}
+         disabled={locked}
+         onClick={() => {
+diff --git a/packages/client/ui-renderer/src/client/document-portal.tsx b/packages/client/ui-renderer/src/client/document-portal.tsx
+index 7445e2c7..273227f7 100644
+--- a/packages/client/ui-renderer/src/client/document-portal.tsx
++++ b/packages/client/ui-renderer/src/client/document-portal.tsx
+@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
+ /** Each keyboard handler receives the native event even when focus is outside the portal. */
+ export interface DocumentPortalProps {
+   readonly children?: ReactNode
++  /** Optional seat in the same document, preserving the source package scope. */
++  readonly target?: HTMLElement
+   readonly onKeyDown?: (event: KeyboardEvent) => void
+   readonly onKeyDownCapture?: (event: KeyboardEvent) => void
+ }
+@@ -28,7 +30,8 @@ function useKeyDown(doc: Document, handler: DocumentPortalProps['onKeyDown'], ca
+  *   the source's package marker, before their layout effects run.
+  */
+ export function createDocumentPortal(doc: Document): FC<DocumentPortalProps> {
+-  return function DocumentPortal({ children, onKeyDown, onKeyDownCapture }) {
++  return function DocumentPortal({ children, target, onKeyDown, onKeyDownCapture }) {
++    const outlet = target?.ownerDocument === doc ? target : doc.body
+     const [layer] = useState(() => {
+       const wrapper = doc.createElement('div')
+       wrapper.setAttribute('data-document-portal', '')
+@@ -46,13 +49,13 @@ export function createDocumentPortal(doc: Document): FC<DocumentPortalProps> {
+       const owner = source.closest('[data-plugin]')?.getAttribute('data-plugin') ?? null
+       if (owner === null) layer.removeAttribute('data-plugin')
+       else layer.setAttribute('data-plugin', owner)
+-      if (!layer.isConnected) doc.body.append(layer)
++      if (layer.parentElement !== outlet) outlet.append(layer)
+     }
+     // Unmounting removes the layer; a StrictMode remount appends it again.
+     useLayoutEffect(() => {
+-      if (!layer.isConnected) doc.body.append(layer)
++      if (layer.parentElement !== outlet) outlet.append(layer)
+       return () => { layer.remove() }
+-    }, [layer])
++    }, [layer, outlet])
+     return <><template ref={anchor} />{createPortal(children, layer)}</>
+   }
+ }
+diff --git a/packages/client/ui-renderer/tests/document.client.spec.tsx b/packages/client/ui-renderer/tests/document.client.spec.tsx
+index 0e341167..2570d94c 100644
+--- a/packages/client/ui-renderer/tests/document.client.spec.tsx
++++ b/packages/client/ui-renderer/tests/document.client.spec.tsx
+@@ -166,3 +166,20 @@ it('reads fresh viewport dimensions without subscribers and detaches from the wi
+     frame.remove()
+   }
+ })
++
++it('renders directly into a same-document seat without losing source scope or leaving a body layer', () => {
++  const Portal = createDocumentPortal(document)
++  const sidebar = document.createElement('aside')
++  document.body.append(sidebar)
++  try {
++    const view = render(<section data-plugin="workspaces"><Portal target={sidebar}>
++      <input aria-label="Chat search" />
++    </Portal></section>)
++    expect(sidebar.querySelector('[data-plugin="workspaces"] input')?.getAttribute('aria-label')).toBe('Chat search')
++    expect(document.body.querySelector(':scope > [data-document-portal]')).toBeNull()
++    view.unmount()
++    expect(sidebar.childElementCount).toBe(0)
++  } finally {
++    sidebar.remove()
++  }
++})
+diff --git a/packages/client/ui-session-panel/src/client/visibility.ts b/packages/client/ui-session-panel/src/client/visibility.ts
+index 2e4b0360..dd0549b2 100644
+--- a/packages/client/ui-session-panel/src/client/visibility.ts
++++ b/packages/client/ui-session-panel/src/client/visibility.ts
+@@ -35,8 +35,12 @@ export function presentationOf(
+  * or no Chat View shows that Session any longer.
+  */
+ export class SessionPanelState {
+-  // A stored value other than `false` keeps the default: the panel docks.
+-  private readonly pinned = createSnapshotStore<unknown>(true, { persist: { name: PINNED_STORAGE_KEY } })
++  // Preserve saved choices. Relay starts with a clean transcript and the
++  // exact same Environment toggle, rather than pinning local paths by default.
++  private readonly pinned = createSnapshotStore<unknown>(
++    typeof window === 'undefined' || !(window as unknown as { dshDesktop?: { relayWorkspace?: unknown } }).dshDesktop?.relayWorkspace,
++    { persist: { name: PINNED_STORAGE_KEY } },
++  )
+   private readonly overlay = createSnapshotStore<SessionId | null>(null)
+   private readonly room = createSnapshotStore<SessionPanelDockable>(NO_SESSIONS)
+   private readonly fits = createSnapshotStore<SessionPanelProbes>(NO_PROBES)
+diff --git a/packages/client/ui-settings-account/src/client/AccountMenu.module.css b/packages/client/ui-settings-account/src/client/AccountMenu.module.css
+index 66214266..fd2cd441 100644
+--- a/packages/client/ui-settings-account/src/client/AccountMenu.module.css
++++ b/packages/client/ui-settings-account/src/client/AccountMenu.module.css
+@@ -28,3 +28,7 @@
+   font-size: 14px;
+   line-height: 22px;
+ }
++
++:global(html[data-relay-desktop]) .trigger {
++  font-size: var(--relay-navigation-size);
++}
+diff --git a/packages/client/ui-settings-account/src/client/AccountMenu.tsx b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
+index 614f1854..fec5810b 100644
+--- a/packages/client/ui-settings-account/src/client/AccountMenu.tsx
++++ b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
+@@ -33,6 +33,8 @@ export function AccountMenu({
+   }, [refreshAccount, settingsOpen])
+   const account = useAccount(state => state)
+   const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)
++  const relay = document.documentElement.hasAttribute('data-relay-desktop')
++  const accountLabel = document.documentElement.lang.startsWith('ru') ? 'Аккаунт' : 'Account'
+   const signedIn = account.view?.status === 'credential-stored'
+   const [signInNotice, setSignInNotice] = useState(0)
+   useEffect(() => subscribeModelSignInRequired?.(() => { setSignInNotice(value => value + 1) }), [subscribeModelSignInRequired])
+@@ -69,14 +71,14 @@ export function AccountMenu({
+     {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={dismissSignInNotice} />}
+     {expiryNotice && <Toast text={t('sessionExpired')} onDone={dismissExpiryNotice} />}
+     <Menu open={open} side="top" portal autoFocus className={css.anchor} listClassName={signedIn ? undefined : css.signedOutMenu}
+-      anchor={<button ref={trigger} type="button" className={css.trigger} data-collapsed={!wide} data-signed-out={!signedIn} aria-label={t('menu')}
++      anchor={<button ref={trigger} type="button" className={css.trigger} data-collapsed={!wide} data-signed-out={!signedIn} aria-label={relay ? accountLabel : t('menu')}
+         aria-haspopup="menu" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
+         {signedIn
+           ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>
+             <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />
+           </span>
+-          : <IconEllipsisOutlineMedium size={14} />}
+-        {wide && <span className={css.label}>{signedIn ? label : t('more')}</span>}
++          : (relay ? <IconUserOutlineRegular size={16} /> : <IconEllipsisOutlineMedium size={14} />)}
++        {wide && <span className={css.label}>{signedIn ? label : relay ? accountLabel : t('more')}</span>}
+       </button>}
+       items={[
+         { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineRegular size={14} />,
+diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
+index 00badc7b..f499709a 100644
+--- a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
++++ b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
+@@ -353,3 +353,8 @@
+    ui-web base.css's body-portal subtraction covers it wherever it overlaps a
+    chrome row's drag — including above every column, which an in-root overlay
+    could not promise once a chrome row declares drag itself. */
++
++:global(html[data-relay-desktop]) .triggerRow { margin: 0; }
++:global(html[data-relay-desktop]) .trigger { height: 36px; border-radius: var(--dsw-radius-md); font-size: var(--relay-navigation-size); }
++:global(html[data-relay-desktop]) .trigger svg { color: var(--relay-muted); }
++:global(html[data-relay-desktop]) .triggerRow.railRow { flex-direction: column; }
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
-index 18cd55e3..68593b0b 100644
+index 18cd55e3..7d20f32d 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
-@@ -215,6 +215,16 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
+@@ -215,32 +215,48 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
      connectionIndicator = 'recovered'
    }
  
@@ -1712,8 +2383,55 @@ index 18cd55e3..68593b0b 100644
 +  }, [actions])
 +
    const openSettings = (sectionId?: string): void => {
-     if (sectionId === undefined) actions.open()
-     else actions.openSection(sectionId)
+-    if (sectionId === undefined) actions.open()
+-    else actions.openSection(sectionId)
++    if (sectionId !== undefined) actions.openSection(sectionId)
++    else if (props.openRelaySettings !== undefined) props.openRelaySettings()
++    else actions.open()
+   }
+ 
++  const desktop = props.openRelaySettings !== undefined
++  const settingsTrigger = <Tooltip disabled={open} label={t('trigger')} shortcutKeys={shortcut?.keys}>
++    <button
++      type="button"
++      className={clsx(css.trigger, !wide && css.rail)}
++      aria-label={t('trigger')}
++      data-relay-settings={desktop || undefined}
++      aria-keyshortcuts={shortcut?.aria}
++      aria-haspopup="dialog"
++      aria-expanded={open}
++      onClick={() => { openSettings() }}
++    >
++      {renderSlot('settings.trigger', { wide })}
++    </button>
++  </Tooltip>
++
+   return (
+     <>
+       <div className={css.noticeRow} hidden={!wide}><div className={css.notice}>{renderSlot('settings.notice', { openSettings })}</div></div>
++      {desktop && <div className={clsx(css.triggerRow, !wide && css.railRow)}>{settingsTrigger}</div>}
+       <div className={clsx(css.triggerRow, !wide && css.railRow)}>
+         {renderSlot('settings.launcher', {
+           wide, settingsOpen: open, openSettings,
+           ...(shortcut?.keys.length ? { settingsShortcut: { keys: shortcut.keys, aria: shortcut.aria } } : {}),
+           openOnboarding: (id) => { close(); setRequestedOnboarding(id) },
+-        }, { fallback: <Tooltip disabled={open} label={t('trigger')} shortcutKeys={shortcut?.keys}>
+-          <button
+-            type="button"
+-            className={clsx(css.trigger, !wide && css.rail)}
+-            aria-label={t('trigger')}
+-            aria-keyshortcuts={shortcut?.aria}
+-            aria-haspopup="dialog"
+-            aria-expanded={open}
+-            onClick={() => { actions.open() }}
+-          >
+-            {renderSlot('settings.trigger', { wide })}
+-          </button>
+-        </Tooltip> })}
++        }, { fallback: desktop ? null : settingsTrigger })}
+         <ConnectionIndicator
+           state={wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined}
+           disconnectedLabel={t('connection.error')}
 diff --git a/packages/client/ui-settings-models/src/client/ModelsSection.module.css b/packages/client/ui-settings-models/src/client/ModelsSection.module.css
 index 3949908f..36d063fd 100644
 --- a/packages/client/ui-settings-models/src/client/ModelsSection.module.css
@@ -1759,56 +2477,131 @@ index 7b7aa42e..dbebec0c 100644
        {savedIdentity === undefined
          ? null
 diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.module.css b/packages/client/ui-sidebar/src/client/SidebarRoot.module.css
-index 77c69c5c..a762f0bd 100644
+index 77c69c5c..a664effb 100644
 --- a/packages/client/ui-sidebar/src/client/SidebarRoot.module.css
 +++ b/packages/client/ui-sidebar/src/client/SidebarRoot.module.css
-@@ -916,3 +916,42 @@
+@@ -916,3 +916,108 @@
      transition-duration: 0s;
    }
  }
 +
-+:global(html[data-relay-desktop]) .root {
++/* Desktop rail stays part of the same app shell at either width. */
++.root[data-relay-sidebar] {
 +  --dsh-sidebar-inline-padding: 10px;
++  --dsh-sidebar-row-padding: 12px;
++  --dsh-sidebar-label-gap: 10px;
++  --dsh-sidebar-paint-inset: 0px;
++  padding: 7px 10px 8px;
++  background: var(--relay-sidebar);
++  font: 400 var(--relay-navigation-size)/20px var(--relay-body-face);
 +}
 +
-+:global(html[data-relay-desktop]) .root:not(.collapsed) .logoRow {
-+  height: 38px;
++.root[data-relay-sidebar] .logoRow {
++  justify-content: space-between;
++  height: 43px;
++  margin: 0 0 7px;
++  padding: 0 1px 0 9px;
 +}
 +
-+:global(html[data-relay-desktop]) .brandName {
-+  color: var(--relay-muted);
-+  font-family: var(--ds-font-family-code);
-+}
-+
-+:global(html[data-relay-desktop]) :is(.fallbackBrandName,.localBuildTitle) {
-+  font-size: 11px;
-+  font-weight: 500;
-+  letter-spacing: .075em;
-+  text-transform: uppercase;
-+}
-+
-+:global(html[data-relay-desktop]) .brandMark,
-+:global(html[data-relay-desktop]) .buildVersion {
-+  display: none;
-+}
-+
-+:global(html[data-relay-desktop]) .root:not(.collapsed) .newSession {
-+  border-color: var(--relay-line);
++.relayBrand {
++  display: inline-flex;
++  align-items: center;
++  gap: 8px;
 +  color: var(--relay-text);
-+  font-size: 13px;
-+  background: linear-gradient(160deg, var(--relay-highlight), transparent 70%), var(--relay-field);
++  font-size: 19px;
++  font-weight: 650;
++  line-height: 26px;
++  letter-spacing: -.035em;
 +}
 +
-+@media (hover: hover) {
-+  :global(html[data-relay-desktop]) .root:not(.collapsed) .newSession:hover {
-+    border-color: var(--relay-line-strong);
-+    background-color: var(--relay-raised);
-+  }
++.relayBrand svg { color: var(--relay-accent); width: 19px; height: 19px; }
++.root[data-relay-sidebar] .toggle {
++  position: static;
++  width: 34px;
++  height: 34px;
++  border-radius: var(--dsw-radius-md);
++  color: var(--relay-muted);
++  -webkit-app-region: no-drag;
 +}
++
++.root[data-relay-sidebar] .logoRow .panelIcon { display: inline; }
++.root[data-relay-sidebar] .newSessionRow { margin: 4px 0 3px; }
++.root[data-relay-sidebar] .newSession {
++  position: static;
++  width: 100%;
++  padding: 0 10px;
++  justify-content: flex-start;
++  border: 0;
++  border-radius: var(--dsw-radius-md);
++  color: var(--relay-text);
++  font-size: var(--relay-navigation-size);
++  box-shadow: none;
++  background: var(--relay-selected);
++}
++@media (hover: hover) {
++  .root[data-relay-sidebar] .newSession:hover { background: var(--relay-hover-strong); }
++}
++.root[data-relay-sidebar] .newSessionContent { width: 100%; justify-content: flex-start; gap: 11px; }
++.root[data-relay-sidebar] .newSessionContent svg { color: var(--relay-text); }
++.root[data-relay-sidebar] .newSessionShortcut { inset-inline-end: 8px; }
++.root[data-relay-sidebar] .panelList { margin-bottom: 11px; }
++.root[data-relay-sidebar] .panelRow { min-height: 35px; border-radius: var(--dsw-radius-md); padding-inline: 10px; }
++.root[data-relay-sidebar] .panelGlyph { color: var(--relay-muted); }
++.root[data-relay-sidebar] .panelTitle { font-weight: 400; }
++.root[data-relay-sidebar] .regionArea { margin-top: 4px; }
++.root[data-relay-sidebar] .footArea { border-top: 1px solid var(--relay-line); padding-block-start: 5px; }
++.root[data-relay-sidebar] .scrollFade { display: none; }
++
++.relaySearchSeat { min-height: 36px; flex: none; width: 100%; }
++.root[data-relay-sidebar='rail'] .logoRow { height: 38px; padding: 0; justify-content: center; margin-bottom: 4px; }
++.root[data-relay-sidebar='rail'] .relaySearchSeat { width: 36px; }
++.root[data-relay-sidebar='rail'] .newSession { width: 36px; height: 36px; justify-content: center; padding: 0; }
++.root[data-relay-sidebar='rail'] .newSessionContent { justify-content: center; }
++.root[data-relay-sidebar='rail'] :is(.panelList,.regionArea,.footArea) { display: flex; }
++.root[data-relay-sidebar='rail'] .panelRow { width: 36px; justify-content: center; padding: 0; }
++.root[data-relay-sidebar='rail'] .panelList { margin-bottom: 3px; }
++.root[data-relay-sidebar='rail'] .footArea { border: none; }
++
++@media (max-height: 605px) {
++  .root[data-relay-sidebar='rail'] { padding-block-start: 3px; }
++}
++
++:global([data-relay-tool]) .root[data-relay-sidebar] .newSession,
++:global([data-relay-frame]:has([data-content-phase='active'])) .root[data-relay-sidebar] .newSession { background: transparent; }
++@media (hover: hover) {
++  :global([data-relay-tool]) .root[data-relay-sidebar] .newSession:hover,
++  :global([data-relay-frame]:has([data-content-phase='active'])) .root[data-relay-sidebar] .newSession:hover { background: var(--relay-body-hover); }
++}
++
++/* Unlike the original fixed grid, Relay has separate native and plugin
++   navigation siblings. Let those groups and the real history flow in order. */
++.root[data-relay-sidebar] .scrollArea {
++  display: flex;
++  flex-direction: column;
++  margin: 0;
++  padding: 3px 0 0;
++}
++.root[data-relay-sidebar] .scrollArea::before,
++.root[data-relay-sidebar] .scrollArea::after { display: none; }
++.root[data-relay-sidebar] .regionArea { flex: 0 0 auto; }
++
++/* Override the upstream hidden-caption rail; Relay keeps its own live 56px column. */
++.root[data-relay-sidebar='rail'].collapsed { padding: 7px 10px 6px; }
++.root[data-relay-sidebar='rail'].collapsed .logoRow { height: 38px; }
++.root[data-relay-sidebar='rail'].collapsed .settingsArea { flex-direction: column; align-items: center; }
 diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
-index 9d1e1436..d30960b4 100644
+index 9d1e1436..473a5f26 100644
 --- a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
 +++ b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
+@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
+ import type { PointerEvent as ReactPointerEvent } from 'react'
+ import clsx from 'clsx'
+ import {
+-  FishLogo, IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular,
++  FishLogo, IconAppsAddOutlineRegular, IconEditOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular,
+   IconPanelLeftOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys, Toast,
+   Tooltip, useModalLayer, writeClipboard,
+ } from '@deepseek-ai/dsh-client-ui-primitives/client'
 @@ -21,6 +21,12 @@ import { FIXED_PANEL_ID } from './panel-pins.ts'
  import { createScrollHandoff } from './scroll-handoff.ts'
  import css from './SidebarRoot.module.css'
@@ -1822,28 +2615,103 @@ index 9d1e1436..d30960b4 100644
  /** Wide-content unmount delay; matches the 150ms wide-content fade-out. */
  const COLLAPSE_SETTLE_MS = 150
  
-@@ -224,6 +230,11 @@ export function SidebarRoot({
+@@ -135,6 +141,7 @@ export function SidebarRoot({
+   width,
+   drawer,
+   animating,
++  relay,
+   startSession,
+   toggleSidebar,
+   selectPanel,
+@@ -169,7 +176,8 @@ export function SidebarRoot({
+     return () => { window.clearTimeout(timer) }
+   }, [collapsed, drawer])
+   const windowsTitlebar = document.documentElement.hasAttribute('data-windows-titlebar')
+-  const wide = drawer || (windowsTitlebar ? !collapsed : !collapsed || !settled)
++  const wide = relay ? !collapsed : drawer || (windowsTitlebar ? !collapsed : !collapsed || !settled)
++  const [relaySearchSeat, setRelaySearchSeat] = useState<HTMLDivElement | null>(null)
+   const [scrollHandoff] = useState(createScrollHandoff)
+   const sectionHookContext = useMemo<SidebarSectionHookContext>(
+     () => ({ useSectionScroller: scrollHandoff.useSectionScroller }), [scrollHandoff],
+@@ -177,6 +185,7 @@ export function SidebarRoot({
+   // The Windows titlebar hosts the New Session controls while the sidebar is collapsed.
+   const openNewSession = (): void => {
+     trackEntryClick({ menu_name: 'new_session', position: windowsTitlebar && collapsed ? 'titlebar' : 'sidebar' })
++    relay?.openWorkspace()
+     startSession()
+   }
+   // The Windows caption menus occupy the strip to the right of these controls
+@@ -224,6 +233,13 @@ export function SidebarRoot({
    }
  
    const buildVersion = localBuildVersion()
-+  const relayDesktop = (window as unknown as { dshDesktop?: { relayWorkspace?: unknown } }).dshDesktop?.relayWorkspace !== undefined
++  const relayDesktop = relay !== undefined
++  const russian = document.documentElement.lang.startsWith('ru')
++  const newChatLabel = relayDesktop ? (russian ? 'Новый чат' : 'New chat') : t('session.new.label')
 +  const sideName = relayDesktop
-+    ? (document.documentElement.lang.startsWith('ru') ? 'Рабочая область' : 'Workspace')
++    ? 'Relay'
 +    : t('brand.localBuild')
 +  const brandMark = relayDesktop ? <RelayMark /> : <FishLogo size={24} />
    // The local-build fallbacks copy the badge text; the brand button below
    // skips New Session for clicks inside them. The click still bubbles, so
    // document-level outside-click listeners see it.
-@@ -259,7 +270,7 @@ export function SidebarRoot({
+@@ -234,15 +250,15 @@ export function SidebarRoot({
+     const entry = officialEntry(id)
+     if (entry !== undefined) trackEntryClick({ menu_name: entry, position: 'sidebar_more' })
+     const panel = panels.find(candidate => candidate.id === id)
+-    if (panel !== undefined) selectPanel(panel.id)
+-  }, [panels, selectPanel, trackEntryClick])
++    if (panel !== undefined) { relay?.openWorkspace(); selectPanel(panel.id) }
++  }, [panels, selectPanel, trackEntryClick, relay])
+   const copyVersion = (version: string) => (): void => {
+     void writeClipboard(version).then((ok) => {
+       if (ok) setCopiedToast(seq => (seq ?? 0) + 1)
+     })
+   }
+ 
+-  const darwinDesktop = isDarwinDesktop()
++  const darwinDesktop = !relayDesktop && isDarwinDesktop()
+   // Rail resting state is the whale mark; hovering swaps in the panel icon
+   // (the expand affordance, figma sidebar-hover flow). Expanded it is a plain
+   // panel icon.
+@@ -250,6 +266,8 @@ export function SidebarRoot({
+     <Tooltip label={toggleLabel} shortcutKeys={shortcut?.keys} delayMs={500} side={captionTooltipSide} portal={drawer}>
+       <button
+         data-sidebar-toggle
++        data-relay-sidebar-toggle={relayDesktop || undefined}
++        aria-expanded={relayDesktop ? !collapsed : undefined}
+         data-modal-autofocus={drawer || undefined}
+         type="button"
+         className={clsx(css.iconButton, css.toggle)}
+@@ -257,9 +275,9 @@ export function SidebarRoot({
+         aria-keyshortcuts={shortcut?.aria}
+         onClick={() => { toggleSidebar() }}
        >
-         {!wide && !windowsTitlebar && (
+-        {!wide && !windowsTitlebar && (
++        {!relayDesktop && !wide && !windowsTitlebar && (
            <span className={css.railMark} aria-hidden="true">
 -            {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <FishLogo size={24} /> })}
 +            {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: brandMark })}
            </span>
          )}
          {/* Rail icons render at 18 (figma rail spec); expanded keeps the glyph-native sizes. */}
-@@ -304,17 +315,17 @@ export function SidebarRoot({
+@@ -284,6 +302,7 @@ export function SidebarRoot({
+       )}
+       style={wide ? { width: !drawer && collapsed ? lastWideWidth.current : width } : undefined}
+       data-sidebar-animating={animating || undefined}
++      data-relay-sidebar={relayDesktop ? (wide ? 'wide' : 'rail') : undefined}
+       onPointerEnter={trackPointer}
+       onPointerMove={trackPointer}
+       onPointerLeave={() => { setPointerInside(false) }}
+@@ -298,23 +317,24 @@ export function SidebarRoot({
+             (the drag-row controls rule would subtract a button);
+             the collapsed rail's logo is the expand toggle below instead.
+             Mouse clicks on the local-build fallbacks copy the version instead. */}
+-        {wide && (() => {
++        {relayDesktop && wide && <span className={css.relayBrand}><RelayMark /><span>Relay</span></span>}
++        {!relayDesktop && wide && (() => {
+           const identity = (
+             <span className={css.brandIdentity} aria-hidden="true">
                <span className={css.brandMark}>
                  {renderSlot('sidebar.brand.mark', { size: 24 }, {
                    fallback: buildVersion === undefined
@@ -1866,6 +2734,157 @@ index 9d1e1436..d30960b4 100644
                          <span className={css.buildVersion}>{buildVersion}</span>
                        </span>
                      ),
+@@ -342,24 +362,27 @@ export function SidebarRoot({
+         {!darwinDesktop && toggle}
+       </div>
+ 
++      {relayDesktop && <div ref={setRelaySearchSeat} className={css.relaySearchSeat} />}
+       {/* The label fades before the hover/focus shortcut, including on translucent backgrounds. */}
+       {canStartSession && (
+         <div className={css.newSessionRow}>
+           {renderSlot('sidebar.session.action', { wide }, {
+             children: (
+-              <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500} side={captionTooltipSide} disabled={wide}>
++              <Tooltip label={newChatLabel} shortcutKeys={newShortcut?.keys} delayMs={500} side={captionTooltipSide} disabled={wide}>
+                 <button
+                   type="button"
+                   className={css.newSession}
+-                  aria-label={t('session.new.label')}
++                  aria-label={newChatLabel}
++                  data-relay-new-chat={relayDesktop || undefined}
+                   aria-keyshortcuts={newShortcut?.aria}
+                   onClick={openNewSession}
+                 >
+                   <span className={css.newSessionLabelMask}><span className={css.newSessionContent}>
+-                    {wide
+-                      ? <IconNewChatOutlineMedium size={14} />
++                    {relayDesktop
++                      ? <IconEditOutlineRegular size={17} />
++                      : wide ? <IconNewChatOutlineMedium size={14} />
+                       : <IconNewChatOutlineRegular size={windowsTitlebar ? 16 : 18} />}
+-                    {wide && <span className={clsx(css.newSessionLabel, css.wide)}>{t('session.new')}</span>}
++                    {wide && <span className={clsx(css.newSessionLabel, css.wide)}>{relayDesktop ? newChatLabel : t('session.new')}</span>}
+                   </span></span>
+                   {wide && newShortcut !== undefined && newShortcut.keys.length > 0 && <span className={css.newSessionShortcut} aria-hidden="true">
+                     <ShortcutKeys keys={newShortcut.keys} />
+@@ -377,6 +400,7 @@ export function SidebarRoot({
+           className={css.scrollArea}
+           data-sidebar-scrollport={wide ? '' : undefined}
+         >
++          {relay?.navigation}
+           {panels.length > 0 && (
+             <nav className={css.panelList} aria-label={t('panels.label')}>
+               {panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
+@@ -390,7 +414,7 @@ export function SidebarRoot({
+                   canUnpin={hasEntryActions && id !== FIXED_PANEL_ID}
+                   setPinned={setPinned}
+                   usePanelInfo={usePanelInfo}
+-                  selectPanel={selectPanel}
++                  selectPanel={id => { relay?.openWorkspace(); selectPanel(id) }}
+                   trackEntryClick={trackEntryClick}
+                   renderFactorySlot={renderFactorySlot}
+                 />
+@@ -413,6 +437,7 @@ export function SidebarRoot({
+             {renderSlot('sidebar.workspaces', {
+               wide,
+               expandSidebar: () => { if (collapsed) toggleSidebar() },
++              ...(relay ? { relay: { searchSeat: relaySearchSeat, openWorkspace: relay.openWorkspace } } : {}),
+             }, { hookContext: sectionHookContext })}
+           </div>
+         </div>
+@@ -428,8 +453,9 @@ export function SidebarRoot({
+         <div className={css.footerActions}>
+           {renderSlot('sidebar.footer.action', { wide })}
+         </div>
++        {relay?.management}
+         <div className={css.settingsArea}>
+-          {renderSlot('sidebar.settings', { wide })}
++          {renderSlot('sidebar.settings', { wide, ...(relay ? { openRelaySettings: relay.openSettings } : {}) })}
+         </div>
+       </div>
+     </div>
+diff --git a/packages/client/ui-sidebar/src/client/contract/slots.ts b/packages/client/ui-sidebar/src/client/contract/slots.ts
+index 30be94cb..7c29753c 100644
+--- a/packages/client/ui-sidebar/src/client/contract/slots.ts
++++ b/packages/client/ui-sidebar/src/client/contract/slots.ts
+@@ -178,6 +178,11 @@ export interface SidebarSectionOwnerProps {
+   wide: boolean
+   /** Ensure the sidebar is visible; safe to call while already expanded. */
+   expandSidebar: () => void
++  /** Relay's top search seat and the callback for opening history above a native tool. */
++  relay?: {
++    searchSeat: HTMLElement | null
++    openWorkspace: () => void
++  }
+ }
+ 
+ /** Sidebar viewport capability handed to the `sidebar.workspaces` occupant. */
+@@ -213,6 +218,8 @@ export interface SidebarSectionInjected {
+ export interface SidebarSettingsOwnerProps {
+   /** Whether the sidebar renders wide content (false = 56px rail). */
+   wide: boolean
++  /** Relay detaches the native panel before entering global Settings. */
++  openRelaySettings?: () => void
+ }
+ 
+ /** Owner share of an action rendered beside Settings at the sidebar foot. */
+diff --git a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
+index feeb45f6..40c771df 100644
+--- a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
++++ b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
+@@ -52,13 +52,14 @@ function makeHeaderProps(): HeaderLeadingControlsProps {
+   }
+ }
+ 
+-function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts = [], panels = [], content }: {
++function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts = [], panels = [], content, relay }: {
+   collapsed?: boolean
+   width?: number
+   drawer?: boolean
+   shortcuts?: readonly ShortcutCatalogEntry[]
+   panels?: readonly SidebarPanelMetadata[]
+   content?: ReactNode
++  relay?: SidebarRootComponentProps['relay']
+ } = {}) {
+   const startSession = vi.fn()
+   const toggleSidebar = vi.fn()
+@@ -74,6 +75,7 @@ function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts
+   let current = { collapsed, width, drawer, animating: false }
+   const root = () => (
+     <SidebarRoot
++      {...relay ? { relay } : {}}
+       drawer={current.drawer} animating={current.animating}
+       collapsed={current.collapsed} width={current.width}
+       useSessions={neverHook} useSessionStatus={useSessionStatus} useSessionRetainInfo={neverHook}
+@@ -779,3 +781,28 @@ it.each([false, true])('moves hidden sidebar focus only to an available opener (
+   expect(document.activeElement).toBe(expected)
+   if (hasOpener) expect(expected.hasAttribute('data-dsh-automatic-focus')).toBe(true)
+ })
++
++it('keeps genuine history and management reachable beside native Relay tools', () => {
++  const openWorkspace = vi.fn()
++  const openSettings = vi.fn()
++  const shell = mountShell({ relay: {
++    navigation: <button type="button">OpenCode</button>,
++    management: <button type="button">Models</button>,
++    toolsVisible: true,
++    openWorkspace,
++    openSettings,
++  } })
++  expect(screen.getByText('Relay')).toBeTruthy()
++  expect(screen.getByRole('button', { name: 'OpenCode' })).toBeTruthy()
++  expect(screen.getByRole('button', { name: 'Models' })).toBeTruthy()
++  expect(shell.regionOwner().relay?.searchSeat?.isConnected).toBe(true)
++  expect(shell.settingsOwner().openRelaySettings).toBe(openSettings)
++  fireEvent.click(screen.getByRole('button', { name: 'New chat' }))
++  expect(openWorkspace).toHaveBeenCalledOnce()
++  expect(shell.startSession).toHaveBeenCalledOnce()
++  fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
++  expect(shell.toggleSidebar).toHaveBeenCalledOnce()
++  shell.rerender({ collapsed: true, width: 56 })
++  expect(screen.getByRole('button', { name: 'Open sidebar' }).getAttribute('aria-expanded')).toBe('false')
++  expect(shell.regionOwner().wide).toBe(false)
++})
 diff --git a/packages/client/ui-theme/src/boot-theme.ts b/packages/client/ui-theme/src/boot-theme.ts
 index 16680f66..8984d9db 100644
 --- a/packages/client/ui-theme/src/boot-theme.ts
@@ -1917,10 +2936,10 @@ index 02130623..9937472d 100644
  import '../styles/onboarding.css'
  import '../styles/scrollbar.css'
 diff --git a/packages/client/ui-theme/src/index.ts b/packages/client/ui-theme/src/index.ts
-index bbc037ef..a7b0799c 100644
+index bbc037ef..638923f1 100644
 --- a/packages/client/ui-theme/src/index.ts
 +++ b/packages/client/ui-theme/src/index.ts
-@@ -34,9 +34,13 @@ export interface Config {
+@@ -34,10 +34,14 @@ export interface Config {
    terminalFontFamily: Volatile<string>
  }
  
@@ -1931,10 +2950,12 @@ index bbc037ef..a7b0799c 100644
  /** Live theme and typography preferences. */
  export const Config = z.object({
 -  preference: z.union([...THEME_PREFERENCES]).default(DEFAULT_PREFERENCE).volatile(),
+-  fontSize: fontSizeSchema(FONT_SIZE_SPECS.text).volatile(),
 +  preference: z.union([...THEME_PREFERENCES]).default(relayDesktop ? 'dark' : DEFAULT_PREFERENCE).volatile(),
-   fontSize: fontSizeSchema(FONT_SIZE_SPECS.text).volatile(),
++  fontSize: fontSizeSchema(relayDesktop ? { ...FONT_SIZE_SPECS.text, default: 16 } : FONT_SIZE_SPECS.text).volatile(),
    codeFontSize: fontSizeSchema(FONT_SIZE_SPECS.code).volatile(),
    terminalFontSize: fontSizeSchema(FONT_SIZE_SPECS.terminal).volatile(),
+   textFontFamily: z.string().default('').volatile(),
 @@ -60,6 +64,6 @@ export function apply(ctx: Context, config: Config): void {
        text: config.textFontFamily.get(),
        code: config.codeFontFamily.get(),
@@ -1943,6 +2964,293 @@ index bbc037ef..a7b0799c 100644
 +    }, relayDesktop))
    }, { prepend: true })
  }
+diff --git a/packages/client/ui-theme/src/styles/design-platform.css b/packages/client/ui-theme/src/styles/design-platform.css
+index 3af0d006..3642ff7a 100644
+--- a/packages/client/ui-theme/src/styles/design-platform.css
++++ b/packages/client/ui-theme/src/styles/design-platform.css
+@@ -515,3 +515,8 @@ html[data-platform='darwin'] body[data-ds-dark-theme] {
+   --dsw-specific-sidebar-wash-bottom: rgb(143 137 184 / 0.07);
+   --dsw-specific-sidebar-wash-top: rgb(122 155 240 / 0.08);
+ }
++
++/* The verified Relay Desktop bridge opts its app into the solid desktop menu material. */
++html[data-relay-desktop] body {
++  --dsw-specific-menu: var(--relay-raised);
++}
+diff --git a/packages/client/ui-workspace/src/client/rows/Rows.module.css b/packages/client/ui-workspace/src/client/rows/Rows.module.css
+index 337de85a..ccae81b8 100644
+--- a/packages/client/ui-workspace/src/client/rows/Rows.module.css
++++ b/packages/client/ui-workspace/src/client/rows/Rows.module.css
+@@ -487,3 +487,10 @@
+     transition: none;
+   }
+ }
++
++/* Relay already exposes the active draft through New chat, outside project history. */
++:global([data-relay-workspaces]) .sessionRow[data-session-draft] { display: none; }
++
++:global([data-relay-workspaces]) :is(.title,.searchResultTitle,.renameInput) {
++  font-size: var(--relay-navigation-size);
++}
+diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/client/ui-workspace/src/client/rows/Rows.tsx
+index 3123272f..3fa2a3f0 100644
+--- a/packages/client/ui-workspace/src/client/rows/Rows.tsx
++++ b/packages/client/ui-workspace/src/client/rows/Rows.tsx
+@@ -584,6 +584,7 @@ export function SessionNodeItem({
+     <div
+       ref={rowRef}
+       data-row-key={`session:${node.id}`}
++      data-session-draft={node.blank || undefined}
+       className={clsx(
+         css.sessionRow, selected && css.selected, menuOpen && css.menuOpen,
+         row.archived && css.archived,
+diff --git a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.module.css b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.module.css
+index 998ed048..f164a028 100644
+--- a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.module.css
++++ b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.module.css
+@@ -674,3 +674,79 @@
+     transition: none;
+   }
+ }
++
++/* Top search belongs to the navigation rail but retains the workspace
++   browser's real query, local indexing, cancellable Host request and results. */
++.relaySearchSlot {
++  width: 100%;
++  max-width: none;
++  padding: 0;
++}
++.relaySearchSlot .search {
++  width: 100%;
++  height: 36px;
++  padding: 0 5px 0 1px;
++  border: 1px solid var(--relay-line);
++  border-radius: var(--dsw-radius-md);
++  color: var(--relay-muted);
++  background: var(--relay-base);
++  transition: none;
++}
++.relaySearchSlot .search:focus-within { border-color: var(--relay-line-strong); }
++.relaySearchSlot .searchButton { width: 32px; height: 32px; }
++.relaySearchSlot .searchInput {
++  opacity: 1;
++  pointer-events: auto;
++  margin: 0;
++  padding: 0;
++  height: 28px;
++  font: 400 var(--relay-navigation-size)/20px var(--relay-body-face);
++}
++.relaySearchSlot .searchInput::placeholder { color: var(--relay-muted); }
++
++.relayRailSearch {
++  width: 36px; height: 36px; display: grid; place-items: center; padding: 0;
++  appearance: none; border: 0; border-radius: var(--dsw-radius-md); color: var(--relay-muted); background: transparent; cursor: pointer;
++}
++@media (hover: hover) {
++  .relayRailSearch:hover { background: var(--relay-body-hover); }
++}
++.root[data-relay-workspaces] .sectionHeader { padding-inline-start: 10px; }
++.root[data-relay-workspaces].rail .sectionHeader { padding-inline-start: 0; margin: 0; }
++.root[data-relay-workspaces] .sectionLabel { margin-inline-end: auto; font-weight: 550; color: var(--relay-muted); font-size: 12px; }
++.root[data-relay-workspaces]:not(.rail) .sectionHeader:not(:has(.searchExpanded)) { margin-inline-end: 0; }
++.root[data-relay-workspaces].rail .sectionHeader .iconButton { color: var(--relay-muted); }
++
++.relayPinned {
++  flex: 0 1 auto;
++  display: grid;
++  min-height: 0;
++  max-height: min(168px, 23cqh);
++  overflow: auto;
++  margin-bottom: 10px;
++}
++.relayPinned h2 {
++  margin: 4px 10px 5px;
++  color: var(--relay-muted);
++  font: 550 12px/18px var(--relay-body-face);
++}
++.relayPinned button {
++  appearance: none;
++  height: 31px;
++  border: 0;
++  border-radius: var(--dsw-radius-md);
++  padding: 0 11px;
++  margin: 0;
++  cursor: pointer;
++  background: transparent;
++  color: var(--relay-text);
++  font: 400 var(--relay-navigation-size)/19px var(--relay-body-face);
++  text-align: start;
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++@media (hover: hover) {
++  .relayPinned button:hover { background: var(--relay-body-hover); }
++}
++.relayPinned button[aria-current='page'] { background: var(--relay-selected); }
+diff --git a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+index ed9e4d22..1b7b3444 100644
+--- a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
++++ b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+@@ -920,6 +920,8 @@ function SearchResults({
+  */
+ export function WorkspaceBrowser({
+   wide,
++  relay,
++  useDocumentPortal,
+   usePanelInfo,
+   expandSidebar,
+   useSectionScroller,
+@@ -953,6 +955,7 @@ export function WorkspaceBrowser({
+   renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu,
+   t,
+ }: WorkspaceBrowserProps) {
++  const Portal = useDocumentPortal?.()
+   const home = useHostInfo(info => info.home)
+   const shortcuts = useShortcuts(rows => rows)
+   const searchShortcut = shortcuts.find(row => row.id === 'session.search')
+@@ -995,8 +998,9 @@ export function WorkspaceBrowser({
+       notifyArchivedNotOpenable()
+       return
+     }
++    relay?.openWorkspace()
+     open(sessionId)
+-  }, [archivedSessionIds, notifyArchivedNotOpenable, open])
++  }, [archivedSessionIds, notifyArchivedNotOpenable, open, relay?.openWorkspace])
+   const leaveArchivedOnly = useCallback((): void => { actions.setArchivedFilter('default') }, [actions])
+   const workspaceReady = workspacePhase === 'ready' && workspaceStreamState !== 'loading'
+   const currentRowId = currentRowSessionId(list)
+@@ -1153,8 +1157,9 @@ export function WorkspaceBrowser({
+     setRevealSessionId(sessionId)
+     setQuery('')
+     changeSearchExpanded(false)
++    relay?.openWorkspace()
+     open(sessionId)
+-  }, [archivedSessionIds, changeSearchExpanded, notifyArchivedNotOpenable, open])
++  }, [archivedSessionIds, changeSearchExpanded, notifyArchivedNotOpenable, open, relay?.openWorkspace])
+   const acknowledgeSessionReveal = useCallback((sessionId: SessionId): void => {
+     setRevealSessionId(current => current === sessionId ? undefined : current)
+   }, [])
+@@ -1257,19 +1262,20 @@ export function WorkspaceBrowser({
+   )
+   const pickWorkspace = useCallback((workspaceId: WorkspaceId): void => {
+     closeAddWorkspace()
++    relay?.openWorkspace()
+     startSession(workspaceId, { clearPreviousDraft: false })
+-  }, [closeAddWorkspace, startSession])
++  }, [closeAddWorkspace, startSession, relay?.openWorkspace])
+   const closePicker = useCallback((): void => { closeAddWorkspace() }, [closeAddWorkspace])
+-  return (
+-    <div className={clsx(css.root, !wide && css.rail)}>
+-      <div className={clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion)} data-sidebar-workspace-header="">
+-        {wide && (
+-          <span className={clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden)}>
+-            {groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}
+-          </span>
+-        )}
+-        {wide && (
+-          <div className={clsx(css.searchSlot, searchExpanded && css.searchSlotExpanded)}>
++
++  const russian = document.documentElement.lang.startsWith('ru')
++  const relaySearchLabel = russian ? 'Поиск по чатам' : 'Search chats'
++  const pinned = relay && wide && !normalizedQuery && archivedFilter !== 'only'
++    ? pinnedSessionIds.filter(id => {
++      const session = list.byId[id]
++      return session !== undefined && !session.blank && !archivedSessionIds.includes(id)
++    }) : []
++  const wideSearch = (
++          <div className={clsx(css.searchSlot, searchExpanded && css.searchSlotExpanded, relay && css.relaySearchSlot)}>
+             <div
+               ref={searchRoot}
+               className={clsx(css.search, searchExpanded && css.searchExpanded)}
+@@ -1283,24 +1289,28 @@ export function WorkspaceBrowser({
+                 <button
+                   type="button"
+                   className={css.searchButton}
++                  data-relay-search={relay !== undefined || undefined}
+                   aria-label={t('search.sessions.aria')}
+                   aria-keyshortcuts={searchShortcut?.aria}
+                   aria-expanded={searchExpanded}
+                   onClick={() => {
++                    relay?.openWorkspace()
+                     requestSearch()
+                   }}
+                 >
+-                  <IconSearchOutlineRegular size={searchExpanded ? 11 : 14} />
++                  <IconSearchOutlineRegular size={relay ? 17 : searchExpanded ? 11 : 14} />
+                 </button>
+               </Tooltip>
+               <input
+                 ref={searchInput}
+                 className={css.searchInput}
+                 type="text"
+-                placeholder={t('search.placeholder')}
++                aria-label={t('search.sessions.aria')}
++                placeholder={relay ? relaySearchLabel : t('search.placeholder')}
+                 maxLength={SEARCH_QUERY_MAX_CODE_UNITS}
+                 value={query}
+-                tabIndex={searchExpanded ? 0 : -1}
++                tabIndex={relay || searchExpanded ? 0 : -1}
++                onFocus={relay ? () => { relay.openWorkspace(); setSearchExpanded(true) } : undefined}
+                 onChange={(e) => { setQuery(sanitizeSearchQuery(e.target.value)) }}
+                 onKeyDown={(e) => {
+                   if (e.key !== 'Escape') return
+@@ -1324,8 +1334,36 @@ export function WorkspaceBrowser({
+               )}
+             </div>
+           </div>
++  )
++  const relaySearch = wide ? wideSearch : (
++    <button type="button" data-relay-search className={css.relayRailSearch}
++      aria-label={relaySearchLabel} title={relaySearchLabel} aria-keyshortcuts={searchShortcut?.aria}
++      onClick={() => { relay?.openWorkspace(); requestSearch() }}>
++      <IconSearchOutlineRegular size={18} />
++    </button>
++  )
++  return (
++    <div className={clsx(css.root, !wide && css.rail)} data-relay-workspaces={relay !== undefined || undefined}>
++      {relay?.searchSeat && Portal && <Portal target={relay.searchSeat}>{relaySearch}</Portal>}
++      {pinned.length > 0 && (
++        <section className={css.relayPinned} aria-label={russian ? 'Закреплённые чаты' : 'Pinned chats'}>
++          <h2>{russian ? 'Закреплённые' : 'Pinned'}</h2>
++          {pinned.map(id => {
++            const label = list.byId[id]?.title?.trim() || (russian ? 'Чат без названия' : 'Untitled chat')
++            return <button key={id} type="button" title={label} data-relay-pinned-chat
++              aria-current={currentRowId === id ? 'page' : undefined}
++              onClick={() => { guardedOpen(id) }}>{label}</button>
++          })}
++        </section>
++      )}
++      <div className={clsx(css.sectionHeader, wide && !relay && searchSpacingMotionEnabled && css.searchSpacingMotion)} data-sidebar-workspace-header="">
++        {wide && (
++          <span className={clsx(css.sectionLabel, css.wide, !relay && searchExpanded && css.sectionLabelHidden)}>
++            {relay ? (groupBy === 'flat' ? (russian ? 'Чаты' : 'Chats') : (russian ? 'Проекты' : 'Projects')) : groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}
++          </span>
+         )}
+-        <div className={clsx(css.headerActions, wide && searchExpanded && css.headerActionsHidden)}>
++        {wide && !relay && wideSearch}
++        <div className={clsx(css.headerActions, wide && !relay && searchExpanded && css.headerActionsHidden)}>
+           {wide && (
+             <ViewOptionsMenu
+               groupBy={groupBy}
+@@ -1361,7 +1399,7 @@ export function WorkspaceBrowser({
+             animates its width with the cluster before it, so it is told how many buttons it holds. */}
+         {headerActions > 0 && (
+           <div
+-            className={clsx(css.headerActions, css.headerActionList, searchExpanded && css.headerActionsHidden)}
++            className={clsx(css.headerActions, css.headerActionList, !relay && searchExpanded && css.headerActionsHidden)}
+             style={{ '--workspace-header-action-count': headerActions } as CSSProperties}
+           >
+             {renderSlot('sidebar.workspaces.header.action', { busy: shortcutState.directoryBusy, addWorkspace })}
+@@ -1386,7 +1424,7 @@ export function WorkspaceBrowser({
+       </div>
+ 
+       {/* The collapsed rail keeps search as its own 36px control. */}
+-      {!wide && <div className={css.search}>
++      {!wide && !relay && <div className={css.search}>
+         <Tooltip label={t('search')} shortcutKeys={searchShortcut?.keys} portal>
+           <button
+             type="button"
 diff --git a/packages/client/web/src/boot-page.ts b/packages/client/web/src/boot-page.ts
 index 23b27ad4..c1732644 100644
 --- a/packages/client/web/src/boot-page.ts
