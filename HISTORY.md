@@ -25,12 +25,16 @@ Git omits compiled helper executables and machine-local diagnostic outputs. Thir
 R10 (0.2.6) is a new development release on top of the recovered R9 history,
 not another reconstructed historical snapshot. The existing `snapshot/*` tags
 remain the original import records. The R10 release notes identify the
-verified source and test coverage for this new change.
+verified source and test coverage. R11 continues normal development.
 
 | Release | What changed | Verified source archive SHA-256 |
 | --- | --- | --- |
 | 0.2.6 | Compact DeskMate mascot overlay and contextual controls | `59414fc4619f88f3dc37e46fed04f306644283eddbf3deef8ffaab032fbb3fdc` |
+| 0.2.7 | Translucent desktop and DeskMate surfaces with locally bundled typography | `ddc7842795b5ada51324c706129c1ce5d77680c7a8ce595cbcfa62c7350b38db` |
 
 The independently checked local package `Relay-R10.exe` (11,011,072 bytes)
 had SHA-256 `3A6C5F609D769BA311AC52BC6DB4AAD568E95C8909E6595FF211BB6F2FC03F31`.
 The executable is not tracked in this repository.
+
+Local `Relay-R11.exe` (11,703,808 bytes) had SHA-256
+`39D171A42AD09C708B8652E76489DF5FC7232854AF8CB91A75D338178F2B4C09`. The executable is not tracked.

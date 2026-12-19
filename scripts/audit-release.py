@@ -3,6 +3,7 @@
 from pathlib import PurePosixPath
 from subprocess import run
 from collections import defaultdict
+import hashlib
 import os
 import re
 import sys
@@ -30,7 +31,13 @@ USER_PATH = re.compile(
     rb"(?i)(?:[A-Z]:[\\/]{1,4}Users[\\/]{1,4}|/home/|/mnt/[A-Z]/users/)"
     rb"(?!example\b|public\b|username\b|user\b)[A-Za-z0-9_.-]{3,}"
 )
-ASSET_EXT = {".png", ".ico", ".svg"}
+FONT_SHA256 = {
+    "ui-r11/fonts/InterVariable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
+    "ui-r11/fonts/InterVariable-Italic.woff2": "e564f652916db6c139570fefb9524a77c4d48f30c92928de9db19b6b5c7a262a",
+}
+FONT_LICENSE = "ui-r11/fonts/Inter-LICENSE.txt"
+FONT_LICENSE_SHA256 = "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+
 MAX_BLOB = 2 * 1024 * 1024
 
 env = {k:v for k,v in os.environ.items() if not k.startswith("GIT_")}
@@ -67,6 +74,8 @@ for ref in refs:
             problems.add((name,"private state or build output")); continue
         paths.add(name)
         seen_blobs[oid].add(name)
+    if paths.intersection(FONT_SHA256) and not (set(FONT_SHA256) | {FONT_LICENSE, 'ui-r11/fonts/README.md'}).issubset(paths):
+        problems.add((ref[:12], 'incomplete licensed font bundle'))
     if not REQUIRED.issubset(paths):
         problems.add((ref[:12],"missing history metadata"))
 # Batch read exactly the blobs referenced by the trees; never display a matched value.
@@ -90,7 +99,13 @@ for oid in items:
     pos = end + 1
     for name in seen_blobs[oid]:
         ext = PurePosixPath(name).suffix.lower()
-        if ext == ".png":
+        if ext == ".woff2":
+            if name not in FONT_SHA256 or hashlib.sha256(data).hexdigest() != FONT_SHA256[name] or not data.startswith(b"wOF2"):
+                problems.add((name, "unapproved or modified WOFF2 font"))
+        elif name == FONT_LICENSE:
+            if hashlib.sha256(data).hexdigest() != FONT_LICENSE_SHA256:
+                problems.add((name, "modified font license"))
+        elif ext == ".png":
             if not data.startswith(b"\x89PNG\r\n\x1a\n"):
                 problems.add((name,"invalid image"))
             else:

@@ -1,7 +1,7 @@
 # Build user-owned helpers from the checked-in source, then pin the new local binaries.
 [CmdletBinding()]
 param(
-    [ValidateSet('r7','r8','r9','r10')][string]$Revision = 'r10',
+    [ValidateSet('r7','r8','r9','r10','r11')][string]$Revision = 'r11',
     [string]$Msvc,
     [string]$SdkRoot,
     [string]$SdkVersion
