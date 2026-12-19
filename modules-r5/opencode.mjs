@@ -205,11 +205,30 @@ async function* events(response) {
     }
   } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
 }
+// OpenCode V2 reports these values in /api/session/{id} and each completed
+// assistant message. They are engine estimates, not provider bills or limits.
+function observedUsage(x) {
+  const tokens = x?.tokens;
+  const counters = {
+    inputTokens: tokens?.input,
+    outputTokens: tokens?.output,
+    reasoningTokens: tokens?.reasoning,
+    cacheReadTokens: tokens?.cache?.read,
+    cacheWriteTokens: tokens?.cache?.write,
+  };
+  const fields = Object.fromEntries(Object.entries(counters)
+    .filter(([, value]) => Number.isSafeInteger(value) && value >= 0));
+  if (typeof x?.cost === "number" && Number.isFinite(x.cost) && x.cost >= 0) fields.costUsd = x.cost;
+  // Empty/new sessions report all-zero counters even without any provider usage.
+  // A zero estimate is meaningful alongside nonzero observed counters.
+  return Object.values(fields).some(value => value > 0) ? { source: "opencode", ...fields } : undefined;
+}
 function messageFrom(x) {
   if (!ACTIVE_ID.test(x?.id ?? "") || !["user", "assistant"].includes(x.type)) return null;
   const text = x.type === "user" ? short(x.text, 50000)
     : list(x.content).filter(c => c?.type === "text").map(c => short(c.text, 50000)).join("\n").slice(0, 100000);
-  return { id: x.id, role: x.type, text, createdAt: Number(x.time?.created) || 0 };
+  const usage = x.type === "assistant" ? observedUsage(x) : undefined;
+  return { id: x.id, role: x.type, text, createdAt: Number(x.time?.created) || 0, ...(usage ? { usage } : {}) };
 }
 function sessionFrom(x) {
   if (!ACTIVE_ID.test(x?.id ?? "")) return null;
@@ -509,6 +528,19 @@ export class OpenCodeEngine {
     this.#sessions.add(id);
     return id;
   }
+  async #usage(live, sessionID) {
+    const id = asID(sessionID, "session ID");
+    const result = await this.#request(live, "/api/session/" + id, { timeout: 5000 });
+    const data = result?.data;
+    if (data?.id !== id || pathKey(data?.location?.directory) !== pathKey(live.workspace))
+      throw new EngineError("This session is not in the chosen workspace.");
+    const { busy, idle } = data.time ?? {};
+    const partial = this.#work.has(id) || (typeof busy === "number" && Number.isFinite(busy) &&
+      (!(typeof idle === "number" && Number.isFinite(idle)) || busy > idle));
+    const metrics = observedUsage(data);
+    return { source: "opencode", scope: "session",
+      state: partial ? "partial" : metrics ? "reported" : "unavailable", ...metrics };
+  }
   async #messages(live, id) {
     const result = await this.#request(live, "/api/session/" + id + "/message", { query: { order: "desc", limit: 150 } });
     return list(result?.data).map(messageFrom).filter(Boolean).reverse();
@@ -625,6 +657,7 @@ export class OpenCodeEngine {
       case "sessions": return this.#listSessions(live);
       case "newSession": return this.#newSession(live, params);
       case "messages": return this.#messages(live, await this.#session(live, params.sessionID));
+      case "usage": return this.#usage(live, params.sessionID);
       case "prompt": return this.#prompt(live, params);
       case "abort": return this.#abort(live, params);
       case "permission": return this.#reply(live, params);

@@ -42,7 +42,7 @@ async function engine(name){
       const stateDir=path.join(actualRoot,name)
       await mkdir(stateDir,{recursive:true,mode:0o700})
       if((await lstat(stateDir)).isSymbolicLink()||(await realpath(stateDir)).toLowerCase()!==stateDir.toLowerCase()) throw Error('Invalid engine state directory.')
-      const module=await import(new URL('./modules/'+name+'.mjs',import.meta.url))
+      const module=await import(new URL('./modules-r5/'+name+'.mjs',import.meta.url))
       const ctor=module[engineNames[name]]
       if(typeof ctor!=='function') throw Error('Engine module unavailable.')
       return new ctor({stateDir,baseDir,emit(event){
@@ -80,4 +80,5 @@ async function close(){
 rl.on('close',()=>void close())
 process.on('SIGINT',()=>void close())
 process.on('SIGTERM',()=>void close())
+
 

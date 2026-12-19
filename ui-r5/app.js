@@ -10,7 +10,9 @@ const map=Object.fromEntries(chatRoutes.map(k=>[k,{
   draft:'',workspace:'',workspaceChoice:'',version:'',error:'',readyJob:null,startup:false,creating:false,
   sessionLoads:0,scroll:0,notice:'',bad:false
 }]));
-let route='opencode', lastChat=route, scrollRAF=0, followScroll=true;
+let route='opencode', lastChat=route, scrollRAF=0, followScroll=true, logoPlayed=false;
+let paintedKey='', painted=new Map();
+const usageBySession=new Map(), usageSequence=new Map();
 const shell=$('shell'), log=$('log'), prompt=$('prompt'), palette=$('palette');
 const localFiles={executable:null,modelPath:null};
 const ff=initFreefall();
@@ -60,18 +62,18 @@ function setRail(open) {
 function setTheme(theme) {
   const mode=theme==='light'?'light':'dark';
   document.documentElement.dataset.theme=mode;
-  $('theme-text').textContent=mode==='light'?'Тёмная тема':'Светлая тема';
+  $('theme-text').textContent=mode==='light'?'тёмная тема':'светлая тема';
   try{localStorage.setItem('relay-theme',mode);}catch{}
 }
 function flipTheme(){setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');}
 
 function renderSessions(){
-  const x=active(),parent=$('session-list');
+  const r=active()?route:lastChat,x=map[r],parent=$('session-list');
   if(!x)return;
   const items=x.sessions.slice().sort((a,b)=>sessionTime(b.updatedAt)-sessionTime(a.updatedAt)).slice(0,100);
   if(!items.length){parent.replaceChildren(node('div','session-empty','пока нет сессий'));return;}
   const els=items.map(s=>{
-    const item=btn('',()=>void selectSession(route,s.id),'session-row');
+    const item=btn('',async()=>{if(route!==r)await switchRoute(r);await selectSession(r,s.id);},'session-row');
     item.append(node('span','session-dot','▪'),node('span','session-name',s.title));
     item.title=s.title;
     if(s.id===x.sessionID)item.setAttribute('aria-current','true');
@@ -83,24 +85,31 @@ function renderState(){
   const x=active(), isChat=!!x;
   $('trail-engine').textContent=engines[route].title;
   $('trail-title').textContent=x?.sessions.find(s=>s.id===x.sessionID)?.title||(isChat?'рабочая область':'предпросмотр экрана');
+  const section=route==='opencode'||route==='dsh'?'chat':route;
   for(const item of document.querySelectorAll('[data-route]')){
-    if(item.dataset.route===route)item.setAttribute('aria-current','page');
+    if(item.dataset.route===section)item.setAttribute('aria-current','page');
     else item.removeAttribute('aria-current');
   }
-  toggle($('workspace'),route==='opencode');
   toggle($('chat'),isChat);toggle($('freefall'),!isChat);
-  toggle($('session-section'),isChat);toggle($('accounts'),isChat);
+  $('main').dataset.screen=isChat&&$('chat').classList.contains('home')?'home':isChat?'session':'freefall';
+  const workspace=map.opencode.workspace;
+  $('workspace-text').textContent=workspace?filename(workspace):'открыть папку';
+  $('workspace').title=workspace||'Выбрать рабочую папку для OpenCode';
+  $('new-session').disabled=(x??map[lastChat]).creating;
+  renderUsage();
+  renderSettings();
   if(!x)return;
-  $('workspace-text').textContent=x.workspace?filename(x.workspace):'рабочая папка';
-  $('workspace').title=x.workspace||'Выбрать рабочую папку';
+  $('engine-select').textContent=route==='local'?'llama.cpp':x.title;
+  $('engine-select').title=route==='local'?'Выбрать локальную модель':'Выбрать движок чата';
+  $('engine-select').setAttribute('aria-label',$('engine-select').title);
   $('model-text').textContent=x.selected?.name||'выбрать модель';
+  $('model').dataset.empty=String(!x.selected);
   $('model').title=x.selected ? x.selected.providerID+'/'+x.selected.id:'Выбрать модель (Ctrl+M)';
-  $('new-session').disabled=x.creating;
   const currentPending=x.sessionID&&x.pending.get(x.sessionID);
   const isPending=!!currentPending || x.startup;
   toggle($('send'),!isPending);toggle($('abort'),!!currentPending);
   toggle($('running'),isPending);
-  $('running').textContent=x.startup?'запускается':'в работе';
+  $('running-text').textContent=x.startup?'запускается':'в работе';
   $('send').disabled=!prompt.value.trim()||isPending||x.submitting===true;
   $('abort').disabled=!!currentPending?.aborting;
   renderStatus(x.status,x.status==='ready'&&route==='local'&&x.label?'локально · '+x.label:'',x.version);
@@ -108,25 +117,53 @@ function renderState(){
 }
 function renderWelcome(){
   const x=active();if(!x)return;
-  const labels=engines[route];
-  $('welcome-index').textContent=labels.index;
-  $('headline').replaceChildren(document.createTextNode(labels.home),node('span','accent',route==='local'?'.':'?'));
-  $('welcome-text').textContent=labels.copy;
-  const parent=$('welcome-actions');
-  if(route==='opencode'){
-    parent.replaceChildren(
-      btn(x.workspace?'сменить папку':'выбрать папку',()=>void pickWorkspace()),
-      btn('модели и аккаунты',()=>void catalog.show('accounts',route))
-    );
-  }else if(route==='dsh'){
-    parent.replaceChildren(btn('войти в DeepSeek',()=>void catalog.show('accounts','dsh')),btn('выбрать модель',()=>void catalog.show('models','dsh')));
-  }else{
-    parent.replaceChildren(btn(x.status==='ready'?'сменить GGUF':'открыть GGUF',()=>openLocal()));
+  const local=route==='local';
+  toggle($('relay-mark'),!local);
+  toggle($('local-welcome'),local);
+  $('welcome-text').textContent=x.status==='ready'
+    ? 'Модель загружена. Запросы остаются на этом компьютере.'
+    : 'Выбери llama-server и файл GGUF. Для чата сеть не нужна.';
+  if(!local&&!logoPlayed){
+    logoPlayed=true;$('welcome').classList.add('logo-enter');
   }
+}
+function renderSettings(){
+  const r=active()?route:lastChat,x=map[r];
+  $('motion-text').textContent=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'минимум / система':'включены / система';
+  $('state-engine-text').textContent=x.status==='ready'?'остановить '+x.title:r==='local'?'загрузить GGUF':'запустить '+x.title;
+  $('state-engine').disabled=['starting','stopping'].includes(x.status);
+}
+function openSettings(){renderSettings();modal($('settings-box'));}
+function usageLabel(result){
+  if(result?.source!=='opencode'||result.scope!=='session'||result.state==='unavailable')return '';
+  const tokens=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0?new Intl.NumberFormat('ru-RU').format(n):'';
+  const money=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0?(n>0&&n<1e-8?n.toExponential(2):n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:n>=.01?4:8,useGrouping:false})):'';
+  const cost=money(result.costUsd),input=tokens(result.inputTokens),output=tokens(result.outputTokens);
+  const items=[];
+  if(cost)items.push('≈ $'+cost);
+  if(input)items.push('вход '+input);
+  if(output)items.push('выход '+output);
+  return items.length?'сессия'+(result.state==='partial'?' / частично':'')+' · '+items.join(' · '):'';
+}
+function renderUsage(){
+  const id=route==='opencode'?map.opencode.sessionID:null;
+  const line=$('usage-line');
+  line.textContent=(id?usageLabel(usageBySession.get(id)):'')||'расходы API · нет данных';
+  line.title=id?'Только выбранная сессия OpenCode. Оценка провайдера — не счёт.':'Общие расходы аккаунта недоступны.';
+}
+async function refreshUsage(r,id){
+  if(r!=='opencode'||!id)return;
+  const version=(usageSequence.get(id)||0)+1;usageSequence.set(id,version);
+  try{
+    const result=await call(r,'usage',{sessionID:id});
+    if(usageSequence.get(id)!==version)return;
+    usageBySession.set(id,result);
+    if(route===r&&map[r].sessionID===id)renderUsage();
+  }catch{}
 }
 function resizeInput(){
   prompt.style.height='auto';
-  const h=Math.min(Math.max(50,prompt.scrollHeight),182);
+  const h=Math.min(Math.max(42,prompt.scrollHeight),182);
   prompt.style.height=h+'px';
   prompt.style.overflowY=prompt.scrollHeight>h?'auto':'hidden';
 }
@@ -177,7 +214,21 @@ function renderMessages(){
       all.push({m,streamed:true});
     }
   }
-  p.replaceChildren(...all.map(x=>renderMessage(x.m,x.streamed)));
+  const paintKey=route+'|'+(sid??'');
+  if(paintedKey!==paintKey){paintedKey=paintKey;painted=new Map();p.replaceChildren();}
+  const now=new Map();
+  all.forEach(({m,streamed},index)=>{
+    const key=m.role+'|'+(m.id||index);
+    const previous=painted.get(key);
+    const same=previous&&previous.text===m.text&&previous.createdAt===m.createdAt&&previous.state===m.state&&previous.streamed===streamed;
+    const element=same?previous.element:renderMessage(m,streamed);
+    now.set(key,{text:m.text,createdAt:m.createdAt,state:m.state,streamed,element});
+    const resident=p.children[index];
+    if(resident!==element)p.insertBefore(element,resident??null);
+  });
+  const retained=new Set([...now.values()].map(x=>x.element));
+  for(const child of [...p.children])if(!retained.has(child))child.remove();
+  painted=now;
   const empty=!all.length&&!state;
   toggle($('welcome'),empty);
   $('chat').classList.toggle('home',empty);
@@ -239,7 +290,7 @@ async function selectSession(r,id){
   const x=map[r];if(!x)return;
   x.sessionID=id;followScroll=true;notify(r,'');
   if(r===route){renderSessions();renderMessages();}
-  await refreshMessages(r,id,false);
+  await Promise.all([refreshMessages(r,id,false),refreshUsage(r,id)]);
 }
 async function newSession(r=route){
   if(!map[r])return null;
@@ -313,7 +364,7 @@ async function pickWorkspace(){
   }catch(e){notify('opencode',errorText(e),true);}
 }
 function openLocal(){
-  modal($('local-config'));updateLocalPicker();
+  modal($('local-config'));updateLocalPicker();renderLocalSummary();
 }
 function updateLocalPicker(){
   $('local-exe-name').textContent=filename(localFiles.executable)||'выбрать .exe';
@@ -322,8 +373,9 @@ function updateLocalPicker(){
   $('local-gguf').title=localFiles.modelPath||'';
   $('local-start').disabled=!localFiles.executable||!localFiles.modelPath||map.local.startup;
 }
+function renderLocalSummary(){const ready=!!localFiles.executable&&!!localFiles.modelPath;$('local-status').textContent=ready?'llama-server и модель выбраны':'требуются сервер и файл модели';}
 async function pickLocal(pathKey,kind){
-  try{const p=await native('pick_path',{kind});if(typeof p==='string'&&p){localFiles[pathKey]=p;updateLocalPicker();}}
+  try{const p=await native('pick_path',{kind});if(typeof p==='string'&&p){localFiles[pathKey]=p;updateLocalPicker();renderLocalSummary();}}
   catch(e){$('local-status').textContent=errorText(e);}
 }
 async function startLocal(){
@@ -393,6 +445,7 @@ function finish(r,id,job){
   if(r===route&&x.sessionID===id)scheduleRender();
   void refreshMessages(r,id);
   void refreshSessions(r);
+  void refreshUsage(r,id);
 }
 async function abort(){
   const r=route,x=active(),id=x?.sessionID;
@@ -440,43 +493,68 @@ function handleEvent(evt){
     if(route===r)renderPermissions();
   }
 }
-async function switchRoute(next){
+async function switchRoute(requested){
+  const next=requested==='chat'?lastChat:requested;
   if(!(next in engines))return;
-  if(next===route){
-    setRail(false);
-    return;
-  }
-  if(active()){active().draft=prompt.value;active().scroll=log.scrollTop;lastChat=route;}
-  if(route==='freefall'&&$('ff-stop').hidden===false) {
-    try{await ff.stop();}catch{}
-  }
-  route=next;setRail(false);followScroll=true;
+  if(next===route){setRail(false);return;}
+  if(active()){active().draft=prompt.value;active().scroll=log.scrollTop;}
+  if(route==='freefall'&&$('ff-stop').hidden===false)void ff.stop().catch(()=>{});
+  route=next;if(next==='opencode'||next==='dsh')lastChat=next;
+  setRail(false);followScroll=true;
+  renderSessions();
   if(active()){
-    prompt.value=active().draft;resizeInput();renderSessions();renderMessages();
+    prompt.value=active().draft;resizeInput();renderMessages();
     if(active().scroll>0)log.scrollTop=active().scroll;
     if(active().status!=='starting')void refreshStatus(route);
   }else{renderState();await ff.refresh();}
 }
+async function workspaceCommand(){
+  if(route!=='opencode')await switchRoute('opencode');
+  await pickWorkspace();
+}
+function openEngine(){
+  if(route==='local'){openLocal();return;}
+  const picks=['opencode','dsh'].map(r=>{
+    const row=btn(engines[r].title,()=>{
+      $('engine-picker').close();void switchRoute(r);
+    },'pick-row');
+    row.append(node('small','',r==='dsh'?'чат DeepSeek':'работа с проектом'));
+    if(r===route)row.setAttribute('aria-current','true');
+    return row;
+  });
+  $('engine-options').replaceChildren(...picks);
+  modal($('engine-picker'));
+  (picks.find(x=>x.hasAttribute('aria-current'))??picks[0]).focus();
+}
+$('engine-picker').addEventListener('keydown',e=>{
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+  const rows=[...$('engine-options').querySelectorAll('button')];
+  if(!rows.length)return;
+  e.preventDefault();const step=e.key==='ArrowDown'?1:-1;
+  rows[(rows.indexOf(document.activeElement)+step+rows.length)%rows.length].focus();
+});
 
 const actions=()=>[
   ...(route==='freefall'?[]:[
-    ['Новая сессия','Ctrl N',()=>newSession()],
-    ['Выбрать модель','Ctrl M',()=>catalog.show('models',route)],
-    ...(route==='local'?[['Открыть файл GGUF','',()=>openLocal()]]:
-      [['Модели и аккаунты','',()=>catalog.show('accounts',route)],['Запустить движок','',()=>setup()]]),
-    ...(active()?.status==='ready'?[['Остановить движок','',()=>stopEngine()]]:[]),
-    ...(route==='opencode'?[['Выбрать рабочую папку','',()=>pickWorkspace()]]:[])
+    ['Новая сессия','ctrl+n',()=>newSession(),'/new'],
+    ['Выбрать модель','ctrl+m',()=>catalog.show('models',route),'/models'],
+    ...(route==='local'?[['Открыть файл GGUF','',()=>openLocal(),'/gguf']]:
+      [['Движок чата','',()=>openEngine(),'/engine'],['Аккаунты','',()=>catalog.show('accounts',route),'/accounts'],['Запустить движок','',()=>setup(),'/start']]),
+    ...(active()?.status==='ready'?[['Остановить движок','',()=>stopEngine(),'/stop']]:[])
   ]),
-  ['Перейти в OpenCode','Ctrl 1',()=>switchRoute('opencode')],
-  ['Перейти в DeepSeek','Ctrl 2',()=>switchRoute('dsh')],
-  ['Перейти в локальные модели','Ctrl 3',()=>switchRoute('local')],
-  ['Перейти в Freefall','Ctrl 4',()=>switchRoute('freefall')],
-  ['Сменить тему','',()=>flipTheme()]
+  ['Открыть рабочую папку','',()=>workspaceCommand(),'/folder'],
+  ['Перейти в чат','ctrl+1',()=>switchRoute('chat'),'/chat'],
+  ['Перейти в Freefall','ctrl+2',()=>switchRoute('freefall'),'/freefall'],
+  ['Перейти в локальные модели','ctrl+3',()=>switchRoute('local'),'/local'],
+  ['Использовать OpenCode','',()=>switchRoute('opencode'),'/opencode'],
+  ['Использовать DeepSeek','',()=>switchRoute('dsh'),'/deepseek'],
+  ['Настройки','ctrl+,',()=>openSettings(),'/settings'],
+  ['Сменить тему','',()=>flipTheme(),'/theme']
 ];
 let commands=[], commandIndex=0;
 function renderPalette(){
   const search=$('palette-search').value.toLocaleLowerCase().trim();
-  commands=actions().filter(x=>x[0].toLocaleLowerCase().includes(search));
+  commands=actions().filter(x=>(x[0]+' '+x[3]).toLocaleLowerCase().includes(search));
   commandIndex=Math.max(0,Math.min(commandIndex,commands.length-1));
   const rows=commands.map((a,i)=>{
     const row=btn(a[0],()=>runCommand(i),'palette-row'+(i===commandIndex?' selected':''));
@@ -520,19 +598,30 @@ document.addEventListener('keydown',e=>{
   if(!withCtrl||e.altKey||e.shiftKey)return;
   if(k==='n'&&active()){e.preventDefault();void newSession();}
   if(k==='m'&&active()){e.preventDefault();void catalog.show('models',route);}
+  if(k===','){e.preventDefault();openSettings();return;}
   const num=Number(k);
-  if(num>=1&&num<=4){e.preventDefault();void switchRoute([...chatRoutes,'freefall'][num-1]);}
+  if(num>=1&&num<=3){e.preventDefault();void switchRoute(['chat','freefall','local'][num-1]);}
 });
 for(const button of document.querySelectorAll('[data-route]'))button.addEventListener('click',()=>void switchRoute(button.dataset.route));
 for(const button of document.querySelectorAll('[data-dismiss]'))button.addEventListener('click',()=>$(button.dataset.dismiss)?.close());
 $('rail-toggle').addEventListener('click',()=>setRail(!shell.classList.contains('rail-open')));
 $('rail-close').addEventListener('click',()=>{setRail(false);$('rail-toggle').focus();});
 $('theme').addEventListener('click',flipTheme);
-$('accounts').addEventListener('click',()=>void catalog.show('accounts',active()?route:lastChat));
+$('settings').addEventListener('click',openSettings);
+$('state-engine').addEventListener('click',async()=>{
+  const r=active()?route:lastChat;
+  $('settings-box').close();
+  if(map[r].status==='ready')await stopEngine(r);
+  else await setup(r);
+});
+$('engine-select').addEventListener('click',openEngine);
+$('relay-mark').addEventListener('animationend',e=>{if(e.animationName==='relay-glyph'&&e.target.classList.contains('g5'))$('welcome').classList.remove('logo-enter');});
+$('accounts').addEventListener('click',()=>void catalog.show('accounts',route==='opencode'||route==='dsh'?route:lastChat));
 $('model').addEventListener('click',()=>void catalog.show('models',route));
-$('workspace').addEventListener('click',()=>void pickWorkspace());
-$('new-session').addEventListener('click',()=>void newSession());
+$('workspace').addEventListener('click',()=>void workspaceCommand());
+$('new-session').addEventListener('click',async()=>{if(!active())await switchRoute('chat');await newSession();});
 $('open-palette').addEventListener('click',openPalette);
+$('commands-inline').addEventListener('click',openPalette);
 $('abort').addEventListener('click',()=>void abort());
 $('local-exe').addEventListener('click',()=>void pickLocal('executable','executable'));
 $('local-gguf').addEventListener('click',()=>void pickLocal('modelPath','gguf'));

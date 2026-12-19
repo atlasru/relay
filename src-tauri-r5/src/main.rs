@@ -89,7 +89,7 @@ impl Sidecar {
             .join("tools")
             .join("node-v24.24.0-win-x64")
             .join("node.exe");
-        let bridge = root.join("bridge.mjs");
+        let bridge = root.join("bridge-r5.mjs");
         let data = data.to_owned();
         let temp = data.join("temp");
         fs::create_dir_all(&temp).map_err(|_| "Cannot prepare Relay data directory.")?;
@@ -365,31 +365,34 @@ impl Relay {
 }
 fn allowed(engine: &str, method: &str) -> bool {
     match engine {
-        "opencode" => matches!(
-            method,
-            "status"
-                | "start"
-                | "stop"
-                | "providers"
-                | "authMethods"
-                | "authorize"
-                | "completeAuth"
-                | "sessions"
-                | "newSession"
-                | "messages"
-                | "prompt"
-                | "abort"
-                | "permission"
-                | "replyPermission"
-                | "question"
-                | "replyQuestion"
-                | "setProvider"
-                | "configure"
-                | "disconnect"
-                | "cancelAuth"
-                | "signOut"
-                | "saveProvider"
-        ),
+        "opencode" => {
+            method == "usage"
+                || matches!(
+                    method,
+                    "status"
+                        | "start"
+                        | "stop"
+                        | "providers"
+                        | "authMethods"
+                        | "authorize"
+                        | "completeAuth"
+                        | "sessions"
+                        | "newSession"
+                        | "messages"
+                        | "prompt"
+                        | "abort"
+                        | "permission"
+                        | "replyPermission"
+                        | "question"
+                        | "replyQuestion"
+                        | "setProvider"
+                        | "configure"
+                        | "disconnect"
+                        | "cancelAuth"
+                        | "signOut"
+                        | "saveProvider"
+                )
+        }
         "dsh" => matches!(
             method,
             "status"
@@ -758,13 +761,13 @@ fn root_dir() -> Result<PathBuf> {
         .parent()
         .ok_or("Relay folder unavailable.")?
         .to_owned();
-    if dir.join("bridge.mjs").is_file() {
+    if dir.join("bridge-r5.mjs").is_file() {
         return Ok(dir);
     }
     // Development build only, when the same repository's native target is run.
     if dir.ends_with("release") || dir.ends_with("debug") {
         for parent in dir.ancestors().take(5) {
-            if parent.join("bridge.mjs").is_file() {
+            if parent.join("bridge-r5.mjs").is_file() {
                 return Ok(parent.to_owned());
             }
         }
@@ -791,13 +794,16 @@ fn ui_ready(window: tauri::WebviewWindow, state: State<'_, Arc<Relay>>) -> Resul
 fn main() {
     let startup = Instant::now();
     let qa = std::env::args().skip(1).any(|a| a == "--qa-hidden");
-    let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+    let mut builder = tauri::Builder::default();
+    if !qa {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
                 let _ = window.set_focus();
             }
-        }))
+        }));
+    }
+    let app = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
@@ -901,4 +907,3 @@ mod tests {
         assert_eq!(results, vec!["https://github.com/login/device"]);
     }
 }
-
