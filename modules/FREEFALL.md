@@ -1,0 +1,16 @@
+# Freefall preview for Relay Desktop R4
+
+This route uses the real upstream [Freefall 0.3.0 Windows runtime](https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0), not an Electron view or a simulated agent. Windows x64 only for real app previews. The release is MIT; see LICENSE.freefall. The official MSI is unsigned; do not disable Windows security if it blocks the executable.
+
+- **Try sample** starts the real client and private brain with upstream synthetic input and the upstream test model. No real app, mic, input, model credentials, or external connection is involved. It is not a test of a user's vision model.
+- **Preview one app** lists only executable names of visible supported apps, with no window titles; requires one instance, an OpenAI-compatible local vision server at http://127.0.0.1:PORT/v1 and a vision-capable model ID. Check model lists IDs only. Choose the app, enter a task and approve the native disclosure for that exact run. The upstream client can read windows from the selected app's process and visible app text. It never falls back to the full desktop. Close sensitive views first. The endpoint provider controls what it does with requests it receives.
+- Freefall suggests actions only. This integration does not click, type, record audio, or emit a model-callable computer-control tool. Stop ends the owned processes. The included sample and the model-selection network check do not invoke external services. Real target-app capture was not tested on the user's desktop.
+- An optional model key is passed only in memory to the selected local endpoint. The app persists only an explicitly selected runtime folder and no key. App output/diagnostics aren't published.
+
+The bridge must never allow freefall.run via its generic renderer RPC. Rust obtains the exact one-shot disclosure from prepare, asks the user in a native modal, and calls the Node module with {consentId,nativeApproved:true} only after acceptance. Preparation expires after two minutes. prepare, stop and runtime changes invalidate previous consent. The on-disk bundle's official client and key brain files are verified before launching. The selected app's process identity is checked before starting and again immediately before the upstream client performs app capture; the underlying client selects by executable name.
+
+## Reproduce the portable runtime
+
+Download Freefall-windows-x64.msi from the pinned release above and put it in runtime/. The exact release digest is SHA-256 3d8e58fe9de50db96f83176f8855cac56ed002b3a0c885660820832f03c96da9, also published beside the asset. Run tests/freefall-extract.ps1 in PowerShell; it reads the MSI database, extracts the embedded CAB and reconstructs the official file paths under runtime/freefall without executing the MSI, launching its installer or changing PATH. No runtime is downloaded automatically during app use. The portable runtime may be present already. An installed official v0.3.0 copy under Program Files/Freefall can be used if the portable one is absent; the runtime folder picker selects an alternative verified local copy.
+
+Run Node 24 with --test tests/freefall.test.mjs. Set RELAY_FREEFALL_RUN_REAL_TEST=1 to run the real upstream offline Windows sample as well; the other checks use deterministic test fixtures and a local HTTP server.
