@@ -19,3 +19,18 @@ local test outputs are deliberately not in Git.
 | `snapshot/r9` | Unified DeskMate and Freefall; local dictation and original ASCII orca | `7dac20eb6c800b3dc6f52704dbdb065ae41d39281de2468f2c48ddd17b294a90` |
 
 Git omits compiled helper executables and machine-local diagnostic outputs. Third-party license texts are retained even where a later archive omitted a duplicate.
+
+## Current development
+
+R10 (0.2.6) is a new development release on top of the recovered R9 history,
+not another reconstructed historical snapshot. The existing `snapshot/*` tags
+remain the original import records. The R10 release notes identify the
+verified source and test coverage for this new change.
+
+| Release | What changed | Verified source archive SHA-256 |
+| --- | --- | --- |
+| 0.2.6 | Compact DeskMate mascot overlay and contextual controls | `59414fc4619f88f3dc37e46fed04f306644283eddbf3deef8ffaab032fbb3fdc` |
+
+The independently checked local package `Relay-R10.exe` (11,011,072 bytes)
+had SHA-256 `3A6C5F609D769BA311AC52BC6DB4AAD568E95C8909E6595FF211BB6F2FC03F31`.
+The executable is not tracked in this repository.

@@ -8,9 +8,9 @@ Use a new, short, non-synchronized directory for the build. Run all PowerShell f
 
 ```text
 RelayStage/
-  client/                         # Git checkout and built Relay-R9.exe
-    bridge-r9.mjs
-    modules-r9/                   # includes helpers built from source below
+  client/                         # Git checkout and built Relay-R10.exe
+    bridge-r10.mjs
+    modules-r10/                   # includes helpers built from source below
     runtime/opencode/opencode.exe
   source/                         # pinned, patched DeepSeek Harness checkout
     apps/desktop/.desktop-build/
@@ -94,27 +94,27 @@ The helper generates the workspace-linked Host project from already built artifa
 
 ```powershell
 Set-Location -LiteralPath $client
-$revision = 'r9'
+$revision = 'r10'
 .\scripts\Build-RelayHelpers.ps1 -Revision $revision
 $env:CARGO_TARGET_DIR = Join-Path $client 'relay-build'
 cargo build --locked --release --manifest-path "src-tauri-$revision\Cargo.toml"
 if ($LASTEXITCODE) { throw 'Relay build failed.' }
 Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\relay-native.exe') -Destination "Relay-$($revision.ToUpperInvariant()).exe"
-.\Verify-R9.ps1
+.\Verify-R10.ps1
 ```
 
 The helper builder runs the checked-in C# and C++ build scripts and pins the hashes of the locally built results. Different toolchains/build paths can produce different binaries; a hash in the source is a consistency pin, not a publisher signature. The scripts default to the MSVC/SDK paths used for the reference build; pass `-Msvc`, `-SdkRoot` or `-SdkVersion` to `Build-RelayHelpers.ps1` when needed. After Rust dependencies are cached, you can add `--offline` to the Cargo build.
 
-`Verify-R9.ps1` launches the native WebView and DSH with a disposable hidden profile. It does not open a sign-in page or query a provider. Launch the EXE from this folder after closing another Relay instance; do not uninstall your older version merely to test. On a clean build, Node + app can still host a local GGUF model even when upstream provider logins have not been configured. GGUF requires a trusted external `llama-server.exe` and model file; neither is included.
+`Verify-R10.ps1` launches the native WebView and DSH with a disposable hidden profile. It does not open a sign-in page or query a provider. Launch the EXE from this folder after closing another Relay instance; do not uninstall your older version merely to test. On a clean build, Node + app can still host a local GGUF model even when upstream provider logins have not been configured. GGUF requires a trusted external `llama-server.exe` and model file; neither is included.
 
 Source-only/loopback tests after building helpers:
 
 ```powershell
-& $node --test tests-r9/dsh-weather.test.mjs tests-r9/freefall-vision.test.mjs tests-r9/local-engine.test.mjs
-cargo metadata --locked --offline --no-deps --manifest-path src-tauri-r9/Cargo.toml
+& $node --test tests-r10/dsh-weather.test.mjs tests-r10/freefall-vision.test.mjs tests-r10/local-engine.test.mjs
+cargo metadata --locked --offline --no-deps --manifest-path src-tauri-r10/Cargo.toml
 python scripts/audit-release.py
 ```
 
-Git history is reconstructed from saved release source snapshots, not original commit timing. See [HISTORY.md](HISTORY.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
+History through R9 includes imported release snapshots with honest import dates. R10 is a new development release, not a recreation of prior commits. See [HISTORY.md](HISTORY.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Local dictation is optional and not part of the required dependencies above. See [R9-OPTIONAL.md](R9-OPTIONAL.md).
+Local dictation is optional and not part of the required dependencies above. R10 reuses the verified R9 speech runtime at `runtime/speech-r9`; do not rename it. See [R10-OPTIONAL.md](R10-OPTIONAL.md).

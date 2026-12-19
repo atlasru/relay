@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>DeskMate · Relay</title>
+  <link rel="stylesheet" href="deskmate.css">
+  <link rel="stylesheet" href="desk-voice.css">
+  <script type="module" src="deskmate.mjs"></script>
+</head>
+<body>
+  <main id="desk-main" class="desk" aria-label="DeskMate" data-stage="quick">
+    <section id="desk-result" class="result glass" hidden aria-labelledby="desk-response-label">
+      <header class="reply-head">
+        <strong id="desk-response-label"></strong>
+        <button id="desk-result-close" class="tool" type="button" aria-label="Скрыть ответ" title="Скрыть ответ"><span data-icon="x" aria-hidden="true"></span></button>
+      </header>
+      <div id="desk-response"></div>
+      <button id="desk-open-chat" class="reply-link" type="button">Открыть чат <span data-icon="angle" aria-hidden="true"></span></button>
+    </section>
+    <section id="desk-choice" class="route-choice glass" aria-labelledby="desk-choice-title" hidden>
+      <h2 id="desk-choice-title">Подсказать по окну или ответить текстом?</h2>
+      <div class="route-actions">
+        <button id="desk-choice-visual" type="button"><span data-icon="window" aria-hidden="true"></span>Выбрать окно</button>
+        <button id="desk-choice-text" type="button">Ответить текстом</button>
+      </div>
+    </section>
+    <aside id="desk-menu" class="desk-menu glass" aria-label="Действия DeskMate" hidden>
+      <button id="desk-model" class="menu-row" type="button"><span data-icon="sliders" aria-hidden="true"></span><span id="desk-model-name">Выбрать модель</span><span data-icon="angle" aria-hidden="true"></span></button>
+      <button id="desk-window" class="menu-row" type="button" aria-pressed="false"><span data-icon="window" aria-hidden="true"></span>По окну</button>
+      <button id="desk-project" class="menu-row" type="button"><span data-icon="folder" aria-hidden="true"></span>В проект</button>
+      <button id="desk-full" class="menu-row" type="button"><span id="desk-full-label">Открыть Relay</span><span data-icon="angle" aria-hidden="true"></span></button>
+      <button id="desk-close" class="menu-row" type="button"><span data-icon="x" aria-hidden="true"></span>Закрыть<span class="menu-kbd">Esc</span></button>
+    </aside>
+    <div id="desk-shelf" class="mascot-shelf">
+      <p id="desk-notice" class="mascot-status glass" role="status" hidden></p>
+      <button id="pet" class="pet" type="button" aria-expanded="false" aria-controls="desk-menu" title="Меню DeskMate" aria-label="Меню DeskMate">
+        <span class="pet-body" aria-hidden="true"><i class="eye left"></i><i class="eye right"></i></span>
+      </button>
+    </div>
+    <form id="desk-form" aria-label="Быстрый вопрос">
+      <div class="input-shell glass" id="desk-capsule">
+        <div class="entry">
+          <textarea id="desk-input" rows="1" maxlength="6000" placeholder="Спроси или скажи…" aria-label="Сообщение" spellcheck="false"></textarea>
+          <button id="desk-screen-active" class="tool screen-active" type="button" aria-label="Отключить режим по окну" title="По окну: включено" hidden><span data-icon="window" aria-hidden="true"></span></button>
+          <button id="desk-mic" class="tool" type="button" aria-label="Голосовой ввод" hidden></button>
+          <button id="desk-stop" class="tool stop" type="button" hidden aria-label="Остановить ответ" title="Остановить ответ"><span data-icon="stop" aria-hidden="true"></span></button>
+          <button id="desk-send" class="primary" type="submit" disabled aria-label="Отправить вопрос" title="Отправить (Enter)"><span data-icon="up" aria-hidden="true"></span></button>
+        </div>
+        <div id="desk-voice" hidden></div>
+      </div>
+    </form>
+
+    <section id="desk-screen" class="visual glass" aria-labelledby="desk-screen-title" hidden>
+      <div class="visual-heading">
+        <h2 id="desk-screen-title">Помощь по окну</h2>
+        <button id="ds-back" type="button">Назад</button>
+      </div>
+      <p id="ds-task" class="visual-task"></p>
+      <form id="ds-setup" class="visual-setup">
+        <label for="ds-window" id="ds-window-label">Окно</label>
+        <div class="visual-row" id="ds-window-row">
+          <select id="ds-window"><option value="">Выбрать окно</option></select>
+          <button id="ds-refresh" type="button">Обновить</button>
+        </div>
+        <div id="ds-file-label" class="visual-file" hidden></div>
+        <div class="visual-source-actions">
+          <button id="ds-pick" type="button">Выбрать PNG или JPEG</button>
+          <button id="ds-use-window" type="button" hidden>Использовать окно</button>
+        </div>
+        <label for="ds-model">Модель для изображений</label>
+        <select id="ds-model"><option value="">Выбрать модель</option></select>
+        <p id="ds-model-note" class="visual-note"></p>
+        <div id="ds-custom" class="visual-custom" hidden>
+          <label for="ds-endpoint">Адрес API</label>
+          <input id="ds-endpoint" type="url" autocomplete="off" spellcheck="false" placeholder="https://provider.example/v1">
+          <label for="ds-custom-model">ID модели</label>
+          <div class="visual-row">
+            <input id="ds-custom-model" list="ds-models" autocomplete="off" spellcheck="false">
+            <button id="ds-check-model" type="button" title="Запросить список моделей. Кадр не отправится.">Проверить</button>
+          </div>
+          <datalist id="ds-models"></datalist>
+          <label for="ds-key">Ключ API, если нужен</label>
+          <input id="ds-key" type="password" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="visual-controls">
+          <button id="ds-preview" class="primary" type="submit" disabled>Показать снимок</button>
+          <button id="ds-stop-setup" type="button" hidden>Остановить</button>
+        </div>
+      </form>
+      <section id="ds-review" class="visual-review" hidden aria-labelledby="ds-review-title">
+        <h3 id="ds-review-title">Проверь кадр</h3>
+        <div class="visual-frame"><img id="ds-preview-image" alt="Локальный предварительный просмотр" draggable="false"></div>
+        <p class="visual-note">Модель получит только этот кадр и задачу.</p>
+        <p id="ds-recipient" class="visual-recipient"></p>
+        <div class="visual-controls">
+          <button id="ds-send" class="primary" type="button">Отправить модели</button>
+          <button id="ds-discard" type="button">Не отправлять</button>
+        </div>
+      </section>
+      <section id="ds-guide" class="visual-guide" hidden aria-labelledby="ds-guide-title">
+        <h3 id="ds-guide-title">Подсказки</h3>
+        <div class="visual-frame"><span class="visual-image"><img id="ds-guide-image" alt="Кадр, который увидела модель" draggable="false"><span id="ds-marker" class="visual-marker" aria-hidden="true" hidden></span></span></div>
+        <ol id="ds-steps"></ol>
+        <div id="ds-summary"></div>
+        <div class="visual-controls"><button id="ds-next" type="button">Новый кадр</button></div>
+      </section>
+      <p id="ds-note" class="visual-note" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
+
