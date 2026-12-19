@@ -31,3 +31,22 @@ fixture data. No user chats, live model keys or microphone recordings were read.
   real OpenCode four private/project requests confirmed no project disclosure.
 - No real external vision or provider OAuth request, paid inference, or actual
   global keyboard shortcut invocation was performed during isolated QA.
+
+## Verified Windows x64 package
+
+The hidden native smoke used the real WebView2 renderer and same-process
+DeskMate IPC on a fresh disposable profile. This run reached native
+renderer/bridge readiness in 1.760 s, DeskMate IPC readiness in
+2.778 s, and asynchronous pinned DeepSeek Harness startup in
+20.186 s. These are measurements from one test, not a performance
+guarantee. No physical microphone, actual desktop-window frame, external
+model request or account sign-in was used by this smoke.
+
+The compiled Windows native suite passed 13/13. Separate real speech fixtures went
+through the native process and same-PID
+local pipe: an English phrase in 1.12 s and a Russian phrase with auto
+detection in 1.93 s. The optional installer verified all 15 runtime/model
+files (42,152,087 bytes). A physical microphone was not tested.
+
+The tested `Relay-R9.exe` was 10,970,624 bytes, SHA-256
+`F766C5FBCA880A7F2A8B9E30DBEDF111990F8BA62E1643F0AC5DAC722E549839`.
