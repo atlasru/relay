@@ -1,0 +1,71 @@
+{
+  "version": "1.9.2",
+  "directory": "speech-r9",
+  "model": "ggml-tiny-q5_1.bin",
+  "archiveUrl": "https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.2/whisper-bin-x64.zip",
+  "archiveSha256": "49dcc16de826f20bd53d44f947a1ae49dfa81f86cad67a64d80820cb192d674a",
+  "modelUrl": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin",
+  "licenseUrl": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/v1.9.2/LICENSE",
+  "files": {
+    "ggml-base.dll": {
+      "bytes": 666624,
+      "sha256": "1482359d921b4c1b183d49db1d770f9b5e90d86a618b8b648d4845c2471ad6b0"
+    },
+    "ggml-cpu-alderlake.dll": {
+      "bytes": 809984,
+      "sha256": "d1c5411561361f7ce71ff8455ecf01f666f581b0608fa91a1dfe7d3fd6a25bd1"
+    },
+    "ggml-cpu-cannonlake.dll": {
+      "bytes": 853504,
+      "sha256": "2ef36f05fa252ff4fdcb8d42ebce1ceba4f3d3de12b93bed15bdee6237dccd63"
+    },
+    "ggml-cpu-cascadelake.dll": {
+      "bytes": 850944,
+      "sha256": "505899aaf3f99c5d714361640f561458ea97f8a09eb0614568a66bead2115cb0"
+    },
+    "ggml-cpu-haswell.dll": {
+      "bytes": 811008,
+      "sha256": "f8cf2f35a06498d783d77fde42004dd54d2f8236b0d42ac323b94bba65a603c4"
+    },
+    "ggml-cpu-icelake.dll": {
+      "bytes": 850944,
+      "sha256": "78ad143ee2e674d037b4840ef33b5748a0659762a26e0ae2b621c4f9451cbde8"
+    },
+    "ggml-cpu-sandybridge.dll": {
+      "bytes": 803328,
+      "sha256": "ee47db7dc40fb30eca73e62a05306059c2c3c42aecddf2e8d6ad7e530069b815"
+    },
+    "ggml-cpu-skylakex.dll": {
+      "bytes": 852992,
+      "sha256": "164e2793897944a43ee071ce6c0b09018088bdf4dd8b14ac0755c58849cf8c50"
+    },
+    "ggml-cpu-sse42.dll": {
+      "bytes": 790016,
+      "sha256": "7318a9a3b95a85b2453c437b274412bbbae89e5ecdf5babb19b99edc06ded063"
+    },
+    "ggml-cpu-x64.dll": {
+      "bytes": 794112,
+      "sha256": "af0f1c2f28ff9e3f472481dd969907bda85fa39d4fde17617d4bb0b389301b60"
+    },
+    "ggml-tiny-q5_1.bin": {
+      "bytes": 32152673,
+      "sha256": "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7"
+    },
+    "ggml.dll": {
+      "bytes": 67584,
+      "sha256": "894c6237ee7849843213906a2b6a0b371aaa6234048d465f206d910ae846fafb"
+    },
+    "whisper-cli.exe": {
+      "bytes": 479232,
+      "sha256": "95e3c0b0e778ad9499eb0125f97c1dcf437dd9eb4ea77050b043574f93c2631d"
+    },
+    "whisper-LICENSE.txt": {
+      "bytes": 1078,
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    "whisper.dll": {
+      "bytes": 1368064,
+      "sha256": "792fc523c7ad16e6b9c348e30ad5e5f591165cbcf6a80ca8d0db02a38ce3eea2"
+    }
+  }
+}

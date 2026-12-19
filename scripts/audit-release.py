@@ -15,7 +15,7 @@ BAD_PATH = re.compile(
 )
 BAD_EXT = re.compile(
     r"(?i)\.(?:exe|dll|pdb|obj|msi|appx|node|gguf|db(?:-wal|-shm)?|"
-    r"sqlite\w*|pem|key|pfx|p12|zip|7z|bundle|log|har)$"
+    r"sqlite\w*|pem|key|pfx|p12|zip|7z|bundle|log|har|ggml|onnx|safetensors|bin|wav|flac|opus|pcm)$"
 )
 # Public trademark notices and explicitly dummy fixture paths are not private state.
 CREDENTIAL = re.compile(

@@ -66,3 +66,18 @@ credentials.*
 permissions-*-state-*/
 permissions-*-workspace-*/
 relay-dsh-prep-*/
+
+# Optional local speech runtimes, weights, and recordings
+runtime/whisper*/
+runtime/speech-r*/
+speech-download-r*/
+speech-runtime/
+voice-runtime/
+*.ggml
+*.onnx
+*.safetensors
+*.bin
+*.wav
+*.flac
+*.opus
+*.pcm
