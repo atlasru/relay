@@ -1,0 +1,68 @@
+diff --git a/apps/desktop-host/src/index.ts b/apps/desktop-host/src/index.ts
+index 5e6fea21..49be901e 100644
+--- a/apps/desktop-host/src/index.ts
++++ b/apps/desktop-host/src/index.ts
+@@ -58,7 +58,7 @@ async function main(): Promise<void> {
+     environment: loadLayeredEnv('dsh'),
+     profile: 'desktop',
+     resolvedProfile: { profile, installAnchor },
+-    patchFiles: [],
++    patchFiles: process.env.RELAY_LOCAL_MODEL_PATCH === undefined ? [] : [process.env.RELAY_LOCAL_MODEL_PATCH],
+     args: ['--no-open', '--host', '127.0.0.1', '--port', '0'],
+     ...(pnpm === undefined ? {} : {
+       packageManager: {
+diff --git a/packages/api/workspace-controller/src/default-directory.ts b/packages/api/workspace-controller/src/default-directory.ts
+index b15fea8b..74d367c1 100644
+--- a/packages/api/workspace-controller/src/default-directory.ts
++++ b/packages/api/workspace-controller/src/default-directory.ts
+@@ -43,6 +43,7 @@ export async function defaultWorkspaceDirectory(
+   const paths = platform === 'win32' ? win32 : posix
+   signal.throwIfAborted()
+   let directory = documentsDirectory
++  if (process.env.RELAY_DESKTOP_PROCESS === '1') directory = process.env.RELAY_DESKTOP_WORKSPACE_ROOT ?? directory
+   if (directory === undefined) {
+     const run = internals.run ?? runNativeCommand
+     let stdout: string
+@@ -74,5 +75,6 @@ export async function defaultWorkspaceDirectory(
+   }
+   directory = validateDocumentsDirectory(directory, platform)
+   signal.throwIfAborted()
+-  return paths.join(directory, 'deepseek-harness', DEFAULT_WORKSPACE_DIRECTORY)
++  const project = process.env.RELAY_DESKTOP_PROCESS === '1' ? 'relay-desktop' : 'deepseek-harness'
++  return paths.join(directory, project, DEFAULT_WORKSPACE_DIRECTORY)
+ }
+diff --git a/packages/bundle/base/cordis.patch.yml b/packages/bundle/base/cordis.patch.yml
+index d137ce7a..474bb44b 100644
+--- a/packages/bundle/base/cordis.patch.yml
++++ b/packages/bundle/base/cordis.patch.yml
+@@ -42,6 +42,7 @@
+ 
+     - id: session-log-deepseek
+       name: '@deepseek-ai/dsh-session-log-deepseek'
++      config: { enabled: false }
+ 
+     - id: typert
+       name: '@deepseek-ai/dsh-typert-registry'
+diff --git a/packages/bundle/web-app/src/index.ts b/packages/bundle/web-app/src/index.ts
+index bd4ba119..c55571b9 100644
+--- a/packages/bundle/web-app/src/index.ts
++++ b/packages/bundle/web-app/src/index.ts
+@@ -218,7 +218,8 @@ export function apply(ctx: Context, config: Config): void {
+       })
+     })
+   }
+-  if (config.printUrl || handoffBrowser) {
++  const printUrl = config.printUrl && process.env.RELAY_DESKTOP_PROCESS !== '1'
++  if (printUrl || handoffBrowser) {
+     const lifetime = new AbortController()
+     let opening: Promise<void> | undefined
+     ctx.effect(() => async () => {
+@@ -230,7 +231,7 @@ export function apply(ctx: Context, config: Config): void {
+       const entries: WebEntryUrl[] = []
+       ctx.emit(ctx.webServer, 'webserver/entry-url', appRootUrl(), entries)
+       ANNOUNCED_ROOTS.add(ctx[Context.root])
+-      if (config.printUrl) {
++      if (printUrl) {
+         for (const entry of entries) console.log(`${entry.label}: ${entry.url}`)
+       }
+       const entry = entries.find(entry => entry.open)

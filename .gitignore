@@ -63,3 +63,6 @@ credentials.*
 *.zip
 *.bundle
 *.7z
+permissions-*-state-*/
+permissions-*-workspace-*/
+relay-dsh-prep-*/
