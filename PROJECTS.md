@@ -1,4 +1,4 @@
-# Projects in Relay 0.2.8
+# Projects in Relay 0.2.9
 
 A project groups explicitly bound conversations and gives them their own saved
 instructions and shared note. These are separate projects even if two use the
@@ -28,7 +28,7 @@ The folder is optional.
   projects or move existing chats between projects.
 
 An upgrade keeps the existing profile, preferences and conversations. Older
-builds don't understand project membership or instructions; don't continue R12
+builds don't understand project membership or instructions; don't continue R13
 project conversations from an older executable.
 
 The registry is stored with the app's existing local profile data, not in the

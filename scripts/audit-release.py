@@ -34,10 +34,12 @@ USER_PATH = re.compile(
 FONT_SHA256 = {
     "ui-r11/fonts/InterVariable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
     "ui-r12/fonts/InterVariable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
+    "ui-r13/fonts/InterVariable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
     "ui-r11/fonts/InterVariable-Italic.woff2": "e564f652916db6c139570fefb9524a77c4d48f30c92928de9db19b6b5c7a262a",
     "ui-r12/fonts/InterVariable-Italic.woff2": "e564f652916db6c139570fefb9524a77c4d48f30c92928de9db19b6b5c7a262a",
+    "ui-r13/fonts/InterVariable-Italic.woff2": "e564f652916db6c139570fefb9524a77c4d48f30c92928de9db19b6b5c7a262a",
 }
-FONT_LICENSES = {"ui-r11/fonts/Inter-LICENSE.txt", "ui-r12/fonts/Inter-LICENSE.txt"}
+FONT_LICENSES = {"ui-r11/fonts/Inter-LICENSE.txt", "ui-r12/fonts/Inter-LICENSE.txt", "ui-r13/fonts/Inter-LICENSE.txt"}
 FONT_LICENSE_SHA256 = "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
 
 MAX_BLOB = 2 * 1024 * 1024
@@ -76,7 +78,7 @@ for ref in refs:
             problems.add((name,"private state or build output")); continue
         paths.add(name)
         seen_blobs[oid].add(name)
-    for revision in ("r11", "r12"):
+    for revision in ("r11", "r12", "r13"):
         prefix = f"ui-{revision}/fonts/"
         expected = {name for name in FONT_SHA256 if name.startswith(prefix)}
         if paths.intersection(expected) and not (expected | {prefix + "Inter-LICENSE.txt", prefix + "README.md"}).issubset(paths):

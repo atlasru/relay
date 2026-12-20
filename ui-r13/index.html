@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+  <title>Relay</title>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="project.css">
+  <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="deskmate-freefall.css">
+  <script type="module" src="app.js"></script>
+  <script type="module" src="orca-intro.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#composer">Перейти к сообщению</a>
+  <div id="shell" class="shell">
+    <aside id="rail" class="rail" aria-label="Навигация">
+      <div class="rail-head">
+        <div class="brand">
+          <span class="brand-mark" data-icon="relay" aria-hidden="true"></span>
+          <span class="wordmark">Relay</span>
+        </div>
+        <button id="rail-close" class="icon rail-close" type="button" aria-label="Скрыть панель" title="Скрыть панель"><span data-icon="panel" aria-hidden="true"></span></button>
+      </div>
+      <nav class="engines" aria-label="Разделы">
+        <button id="new-session" class="navrow new-chat" type="button" title="Новый чат (Ctrl+N)"><span data-icon="edit" aria-hidden="true"></span>Новый чат</button>
+        <button id="open-history" class="navrow" type="button" title="Поиск чатов (Ctrl+K)"><span data-icon="search" aria-hidden="true"></span>Поиск чатов</button>
+        <button id="open-deskmate" class="navrow" type="button" title="DeskMate (Ctrl+Shift+Пробел)"><span data-icon="deskmate" aria-hidden="true"></span>DeskMate</button>
+        <button class="navrow" type="button" data-route="local"><span data-icon="chip" aria-hidden="true"></span>Локальные модели</button>
+      </nav>
+      <div id="session-section" class="session-section">
+        <div class="section-label project-heading"><span>Проекты</span><button id="project-create" class="icon project-add" type="button" aria-label="Новый проект" title="Новый проект"><span data-icon="plus" aria-hidden="true"></span></button></div>
+        <div id="project-list" class="project-list" aria-label="Проекты"></div>
+        <p id="project-load-status" class="session-empty" role="status" hidden></p>
+        <div class="section-label workspace-label"><span>Рабочая папка</span></div>
+        <button id="workspace" class="navrow workspace" type="button" title="Выбрать рабочую папку"><span data-icon="folder" aria-hidden="true"></span><span id="workspace-text">Выбрать папку</span></button>
+        <div class="section-label session-label"><span id="session-label">Личные чаты</span></div>
+        <div id="session-list" class="sessions"></div>
+      </div>
+      <div class="rail-bottom">
+        <div class="usage-line" id="usage-line" hidden></div>
+        <div class="account-row">
+          <button id="settings" class="account-button" type="button" aria-label="Settings" title="Settings (Ctrl+,)" data-ru-label="Настройки"><span class="account-mark" data-icon="gear" aria-hidden="true"></span><span class="account-copy"><strong data-ru="Настройки">Settings</strong></span></button>
+        </div>
+      </div>
+    </aside>
+    <div id="rail-shade" class="rail-shade" aria-hidden="true" hidden></div>
+    <main id="main" class="main" data-screen="home">
+      <header class="topbar">
+        <button id="rail-toggle" class="icon rail-toggle" type="button" aria-label="Показать панель" title="Показать панель" aria-controls="rail" aria-expanded="false"><span data-icon="panel" aria-hidden="true"></span></button>
+        <div id="engine-label" class="engine-select"><span id="engine-text">Relay</span></div>
+        <div id="project-crumb" class="project-crumb" hidden>
+          <span data-icon="folder" aria-hidden="true"></span><span id="project-label"></span>
+          <button id="project-edit" class="icon top-button" type="button" aria-label="Настройки проекта" title="Настройки проекта"><span data-icon="gear" aria-hidden="true"></span></button>
+        </div>
+        <div id="trail" class="crumb"><span id="trail-title"></span></div>
+        <div class="top-actions">
+          <button id="open-palette" class="icon top-button" type="button" aria-label="Команды" title="Команды (Ctrl+P)"><span data-icon="command" aria-hidden="true"></span></button>
+          <button id="top-settings" class="icon top-button" type="button" aria-label="Настройки" title="Настройки" hidden><span data-icon="gear" aria-hidden="true"></span></button>
+        </div>
+      </header>
+      <section id="chat" class="chat" aria-label="Чат">
+        <div id="log" class="scroll" tabindex="0" role="region" aria-label="Сообщения">
+          <div class="lane">
+            <section id="welcome" class="welcome" aria-label="Новый чат">
+              <pre id="orca-intro" class="orca-intro" aria-hidden="true" hidden></pre>
+              <h1 id="welcome-title">Чем займёмся?</h1>
+              <p id="welcome-text" hidden></p>
+            </section>
+            <div id="messages" class="messages"></div>
+          </div>
+        </div>
+        <div class="chat-input">
+          <button id="jump-latest" type="button" class="jump-latest" aria-label="К последнему сообщению" title="К последнему сообщению" hidden><span data-icon="down" aria-hidden="true"></span></button>
+          <div id="notice" class="notice" role="status" hidden></div>
+          <div id="tool-state" class="tool-state" role="status" hidden></div>
+          <div id="running" class="running" data-active="false" role="status" hidden><span class="busy-symbol" data-icon="relay" aria-hidden="true"></span><span id="running-text" class="active-label">Готовлю ответ</span></div>
+          <div id="permissions" class="permissions" data-resize-surface aria-label="Запросы доступа"></div>
+          <form id="composer" class="composer">
+            <label class="sr" for="prompt">Сообщение</label>
+            <div class="input-line">
+              <textarea id="prompt" data-resize-surface rows="1" placeholder="Напиши сообщение" spellcheck="false"></textarea>
+            </div>
+            <div class="composer-tools">
+              <div class="composer-left">
+                <button id="compose-more" type="button" class="icon compose-more" title="Действия чата" aria-label="Действия чата" aria-haspopup="true" aria-controls="compose-menu" aria-expanded="false"><span data-icon="plus" aria-hidden="true"></span></button>
+                <div id="compose-menu" class="compose-menu" hidden></div>
+                <button id="mode-select" type="button" class="control-pill mode-select" aria-haspopup="dialog" title="Режим DeepSeek" hidden><span id="mode-select-text">Чат</span><span data-icon="chevron-down" aria-hidden="true"></span></button>
+                <button id="permission-mode" type="button" class="control-pill mode-select" aria-haspopup="dialog" title="Доступ к рабочей папке" hidden><span data-icon="shield" aria-hidden="true"></span><span id="permission-mode-text">С подтверждением</span></button>
+              </div>
+              <div class="send-line">
+                <button id="model" type="button" class="control-pill model-button" aria-haspopup="dialog"><span id="model-text">Выбрать модель</span><span data-icon="chevron-down" aria-hidden="true"></span></button>
+                <button id="send" class="send send-round" type="submit" disabled aria-label="Отправить" title="Отправить (Enter)"><span data-icon="up" aria-hidden="true"></span></button>
+                <button id="abort" class="send send-round abort" type="button" aria-label="Остановить ответ" title="Остановить ответ (Esc)" hidden><span data-icon="stop" aria-hidden="true"></span></button>
+              </div>
+            </div>
+          </form>
+          <div class="compose-helper" aria-live="polite">
+            <button id="local-setup" type="button" class="inline-button" hidden><span data-icon="chip" aria-hidden="true"></span>Загрузить модель</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="freefall" class="freefall" aria-labelledby="freefall-title" hidden>
+        <div class="freefall-lane">
+          <div class="ff-heading">
+            <h1 id="freefall-title">Freefall</h1>
+            <p class="ff-intro">Выбери окно, проверь кадр, получи подсказки от модели. Relay ничего не нажимает сам.</p>
+          </div>
+          <div id="ff-runtime" class="ff-runtime" hidden></div>
+          <form id="ff-form" class="ff-form">
+            <div class="ff-source">
+              <div id="ff-window-field" class="ff-field">
+                <label for="ff-target">Окно приложения</label>
+                <div class="ff-inline"><select id="ff-target" required><option value="">Выбрать окно</option></select><button id="ff-refresh" class="inline-button" type="button">Обновить</button></div>
+              </div>
+              <div id="ff-image-field" class="ff-field" hidden>
+                <span id="ff-file-label">Снимок экрана</span>
+                <div id="ff-file-name" class="ff-filename" aria-labelledby="ff-file-label"></div>
+              </div>
+              <div class="ff-source-actions">
+                <button id="ff-pick-image" class="inline-button" type="button" title="PNG или JPEG до 5 МиБ">Выбрать снимок вместо окна</button>
+                <button id="ff-use-window" class="inline-button" type="button" hidden>Использовать окно</button>
+              </div>
+            </div>
+            <div class="ff-field"><label for="ff-prompt">Что нужно сделать</label><textarea id="ff-prompt" maxlength="2000" rows="2" placeholder="Например: помоги найти настройки шрифта" required></textarea></div>
+            <fieldset class="ff-provider">
+              <legend>Модель с поддержкой изображений</legend>
+              <div class="ff-field"><label for="ff-preset">Подключение</label>
+                <select id="ff-preset"><option value="custom">Свой адрес</option><option value="openrouter">OpenRouter</option><option value="openai">OpenAI API</option><option value="ollama">Ollama на этом ПК</option><option value="lmstudio">LM Studio на этом ПК</option></select>
+              </div>
+              <div class="ff-field"><label for="ff-endpoint">Адрес API</label><input id="ff-endpoint" type="url" autocomplete="off" spellcheck="false" placeholder="https://provider.example/v1" aria-describedby="ff-destination" required></div>
+              <p id="ff-destination" class="ff-destination">Локальный сервер или OpenAI-совместимый API по HTTPS.</p>
+              <div class="ff-provider-grid">
+                <div class="ff-field"><label for="ff-model">ID модели</label><div class="ff-inline ff-model-line"><input id="ff-model" type="text" autocomplete="off" spellcheck="false" list="ff-models" required><button id="ff-check" class="inline-button" type="button" title="Запросить список у указанного API. Ключ отправится в API, снимок не отправляется.">Проверить модели</button></div><datalist id="ff-models"></datalist></div>
+                <div class="ff-field"><label for="ff-key">API-ключ <span class="dim">(если нужен)</span></label><input id="ff-key" type="password" autocomplete="off" spellcheck="false"></div>
+              </div>
+            </fieldset>
+            <div class="ff-actions"><button id="ff-run" class="primary-button" type="submit" disabled>Разобрать окно</button><button id="ff-stop" class="inline-button" type="button" hidden>Остановить</button></div>
+            <p class="ff-privacy">Снимок сначала остаётся в Relay. Только после подтверждения модель получит кадр и задачу. Ключ не сохраняется.</p>
+          </form>
+          <section id="ff-review" class="ff-review" aria-labelledby="ff-review-title" hidden>
+            <div class="ff-review-head"><h2 id="ff-review-title">Проверь, что видно</h2><p>Модель получит именно этот кадр. Если в нём есть личное, не отправляй.</p></div>
+            <div class="ff-frame"><img id="ff-review-image" alt="Локальный предварительный просмотр кадра" draggable="false"></div>
+            <div class="ff-review-head"><p>Получатель</p><strong id="ff-review-recipient"></strong></div>
+            <div class="ff-actions"><button id="ff-send-reviewed" type="button" class="primary-button">Отправить модели</button><button id="ff-discard-review" type="button" class="inline-button">Не отправлять</button></div>
+          </section>
+          <p id="ff-progress" class="ff-progress" role="status"></p>
+          <section id="ff-result" class="ff-result" aria-live="polite" hidden>
+            <h2 id="ff-result-title">Результат</h2>
+            <p id="ff-result-detail" hidden></p>
+            <div id="ff-result-grid" class="ff-result-grid">
+              <figure id="ff-preview" class="ff-preview" hidden>
+                <div class="ff-frame"><img id="ff-preview-image" alt="Подтверждённый снимок" draggable="false"><span id="ff-marker" class="ff-marker" aria-hidden="true" hidden></span></div>
+                <figcaption>Снимок, по которому модель дала подсказки</figcaption>
+              </figure>
+              <div><ol id="ff-result-steps" class="ff-steps" hidden></ol><div id="ff-result-output" class="ff-output" hidden></div></div>
+            </div>
+            <button id="ff-next" class="inline-button" type="button" hidden>Разобрать новый снимок</button>
+          </section>
+        </div>
+      </section>
+      <footer class="statusline" aria-label="Состояние Relay">
+        <div class="status-meta"><span id="signal" class="signal" aria-hidden="true"></span><span id="engine-status" role="status">Проверяю движок…</span></div>
+        <span id="engine-version" class="version"></span>
+      </footer>
+    </main>
+  </div>
+  <dialog id="project-dialog" class="overlay project-dialog" aria-labelledby="project-dialog-title">
+    <div class="dialog-head"><h2 id="project-dialog-title">Новый проект</h2><button class="icon" type="button" data-dismiss="project-dialog" aria-label="Закрыть"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <form id="project-form" class="project-form">
+      <label for="project-name">Название</label>
+      <input id="project-name" type="text" maxlength="100" placeholder="Например, Relay" required>
+      <label for="project-instructions">Системные инструкции</label>
+      <textarea id="project-instructions" rows="3" maxlength="12000" placeholder="Как модели работать в этом проекте"></textarea>
+      <label for="project-context">Общий контекст</label>
+      <textarea id="project-context" rows="3" maxlength="16000" placeholder="Что модели нужно знать об этом проекте"></textarea>
+      <p class="project-note">Инструкции и контекст передаются выбранной модели. История остаётся в своём чате: она не копируется в другие чаты проекта.</p>
+      <div class="project-folder-label">Рабочая папка <span>необязательно</span></div>
+      <p id="project-folder-path" class="project-folder-path"></p>
+      <div class="project-folder-actions"><button id="project-pick-workspace" type="button" class="inline-button">Выбрать папку</button><button id="project-clear-workspace" type="button" class="inline-button" hidden>Убрать</button></div>
+      <p id="project-folder-note" class="project-note">Путь в настройках не даёт модели доступ к файлам.</p>
+      <p id="project-status" class="project-status" role="status" hidden></p>
+      <div class="project-dialog-actions"><button id="project-cancel" class="inline-button" type="button" data-dismiss="project-dialog">Отмена</button><button id="project-save" class="primary-button" type="submit">Создать</button></div>
+    </form>
+  </dialog>
+  <dialog id="history-box" class="overlay search-dialog" aria-labelledby="history-title">
+    <div class="dialog-head"><h2 id="history-title">Поиск чатов</h2><button class="icon" type="button" data-dismiss="history-box" aria-label="Закрыть поиск"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div class="search-wrap"><span data-icon="search" aria-hidden="true"></span><input id="history-search" class="dialog-search" type="search" placeholder="Поиск по названию" aria-label="Поиск по названию" autocomplete="off"></div>
+    <div id="history-list" class="history-list"></div>
+  </dialog>
+  <dialog id="palette" class="overlay search-dialog" aria-labelledby="palette-title">
+    <div class="dialog-head"><h2 id="palette-title">Команды</h2><button class="icon" type="button" data-dismiss="palette" aria-label="Закрыть команды"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div class="search-wrap"><span data-icon="search" aria-hidden="true"></span><input id="palette-search" class="dialog-search" placeholder="Найти команду" aria-label="Поиск команды" autocomplete="off"></div>
+    <div id="palette-list" class="palette-list"></div>
+    <p class="dial-foot"><kbd>↑ ↓</kbd> выбор <kbd>Enter</kbd> открыть <kbd>Esc</kbd> закрыть</p>
+  </dialog>
+  <dialog id="catalog" data-resize-surface class="overlay catalog" aria-labelledby="catalog-title">
+    <div class="dialog-head"><h2 id="catalog-title">Модели</h2><button class="icon" type="button" data-dismiss="catalog" aria-label="Закрыть каталог"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div id="catalog-body" class="catalog-body"></div>
+    <div id="catalog-status" class="dial-foot" role="status" hidden></div>
+  </dialog>
+  <dialog id="mode-picker" class="overlay" aria-labelledby="mode-title">
+    <div class="dialog-head"><h2 id="mode-title">Режим DeepSeek</h2><button class="icon" type="button" data-dismiss="mode-picker" aria-label="Закрыть режим DeepSeek"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div class="catalog-body" id="mode-options"></div>
+  </dialog>
+  <dialog id="permission-mode-box" class="overlay" aria-labelledby="permission-mode-title">
+    <div class="dialog-head"><h2 id="permission-mode-title">Доступ к рабочей папке</h2><button class="icon" type="button" data-dismiss="permission-mode-box" aria-label="Закрыть доступ к рабочей папке"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div class="catalog-body" id="permission-mode-options"></div>
+    <div id="permission-mode-status" class="dial-foot" role="status" hidden></div>
+  </dialog>
+  <dialog id="settings-box" class="settings-screen" aria-labelledby="settings-title">
+    <div class="settings-layout">
+      <aside class="settings-nav" aria-label="Settings">
+        <button id="settings-back" class="settings-back" type="button" data-dismiss="settings-box"><span aria-hidden="true">←</span><span data-ru="В приложение">Back to app</span></button>
+        <h1 id="settings-title"><span data-ru="Настройки">Settings</span></h1>
+        <label class="settings-search"><span data-icon="search" aria-hidden="true"></span><input id="settings-search" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off"></label>
+        <nav class="settings-tabs"><button type="button" data-settings-tab="general"><span data-icon="gear" aria-hidden="true"></span><span data-ru="Основные">General</span></button><button type="button" data-settings-tab="appearance"><span data-icon="sliders" aria-hidden="true"></span><span data-ru="Оформление">Appearance</span></button><button type="button" data-settings-tab="providers"><span data-icon="chip" aria-hidden="true"></span><span data-ru="Провайдеры">Providers</span></button><button type="button" data-settings-tab="deskmate"><span data-icon="deskmate" aria-hidden="true"></span><span data-ru="DeskMate">DeskMate</span></button><button type="button" data-settings-tab="shortcuts"><span data-icon="command" aria-hidden="true"></span><span data-ru="Сочетания клавиш">Keyboard shortcuts</span></button></nav>
+        <p id="status-end" class="settings-version">Relay Desktop 0.2.9</p>
+      </aside>
+      <div id="settings-content" class="settings-content"><section class="settings-page" data-settings-page="general" hidden><h2><span data-ru="Основные">General</span></h2><p class="settings-subtitle"><span data-ru="Язык приложения и поведение движков.">Manage app preferences and engine behavior.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="settings-language-label"><span data-ru="Язык приложения">App language</span></strong><p><span data-ru="Язык меню и кнопок.">Language used for menus and controls.</span></p></div><div class="settings-value"><select id="settings-language" aria-labelledby="settings-language-label"><option value="en" data-ru="English">English</option><option value="ru" data-ru="Русский">Русский</option></select></div></div><p id="settings-language-status" class="settings-helper" role="status"></p><div class="settings-row"><div><strong id="autostart-label"><span data-ru="Запускать DeepSeek вместе с Relay">Start DeepSeek with Relay</span></strong><p><span data-ru="Готовить движок в фоновом режиме.">Warm up the engine in the background.</span></p></div><div class="settings-value"><button type="button" class="settings-switch" role="switch" aria-checked="false" aria-labelledby="autostart-label" id="autostart"><span class="toggle-switch" aria-hidden="true"></span></button></div></div><div class="settings-row"><div><strong id="state-engine-label"><span data-ru="Текущий движок">Current engine</span></strong><p><span data-ru="Запустить или остановить движок текущего чата.">Start or stop the engine for your current chat.</span></p></div><div class="settings-value"><button id="state-engine" type="button" class="inline-button"><span id="state-engine-text">Start</span></button></div></div></div></section><section class="settings-page" data-settings-page="appearance" hidden><h2><span data-ru="Оформление">Appearance</span></h2><p class="settings-subtitle"><span data-ru="Цвета, анимации и размер текста.">Adjust colors, motion and reading size.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="theme-label"><span data-ru="Цветовой режим">Color mode</span></strong><p><span data-ru="Светлая, тёмная или системная тема.">Use light or dark colors, or follow Windows.</span></p></div><div class="settings-value"><select id="theme" aria-labelledby="theme-label"><option value="system" data-ru="Системная">System</option><option value="light" data-ru="Светлая">Light</option><option value="dark" data-ru="Тёмная">Dark</option></select></div></div><div class="settings-row"><div><strong id="settings-accent-label"><span data-ru="Цвет акцента">Accent color</span></strong><p><span data-ru="Цвет выделения кнопок и ссылок.">Choose the highlight color for controls and links.</span></p></div><div class="settings-value"><select id="settings-accent" aria-labelledby="settings-accent-label"><option value="blue" data-ru="Синий">Blue</option><option value="teal" data-ru="Бирюзовый">Teal</option><option value="amber" data-ru="Янтарный">Amber</option><option value="purple" data-ru="Фиолетовый">Purple</option></select></div></div><div class="settings-row"><div><strong id="settings-motion-label"><span data-ru="Уменьшить движение">Reduce motion</span></strong><p><span data-ru="Сокращает переходы и декоративные анимации. Системное ограничение Windows всегда действует.">Reduce transitions and decorative animations. Windows accessibility settings always apply.</span></p></div><div class="settings-value"><button type="button" class="settings-switch" role="switch" aria-checked="false" aria-labelledby="settings-motion-label" id="settings-motion"><span class="toggle-switch" aria-hidden="true"></span></button></div></div><h3 class="settings-group-title"><span data-ru="Размер текста">Text size</span></h3><div class="settings-row"><div><strong id="settings-ui-size-label"><span data-ru="Размер текста интерфейса">Interface text size</span></strong><p><span data-ru="Размер текста меню, навигации и настроек.">Adjust menus, navigation and settings labels.</span></p></div><div class="settings-value"><select id="settings-ui-size" aria-labelledby="settings-ui-size-label"><option value="small" data-ru="Мелкий">Small</option><option value="default" data-ru="Обычный">Default</option><option value="large" data-ru="Крупный">Large</option></select></div></div><div class="settings-row"><div><strong id="settings-text-size-label"><span data-ru="Размер текста в чате">Chat text size</span></strong><p><span data-ru="Размер текста сообщений и поля ввода.">Adjust the size of messages and the composer.</span></p></div><div class="settings-value"><select id="settings-text-size" aria-labelledby="settings-text-size-label"><option value="small" data-ru="Мелкий">Small</option><option value="default" data-ru="Обычный">Default</option><option value="large" data-ru="Крупный">Large</option></select></div></div><div class="settings-row"><div><strong id="settings-code-size-label"><span data-ru="Размер текста кода">Code text size</span></strong><p><span data-ru="Отдельный размер текста в блоках кода.">Adjust the size of code blocks independently.</span></p></div><div class="settings-value"><select id="settings-code-size" aria-labelledby="settings-code-size-label"><option value="small" data-ru="Мелкий">Small</option><option value="default" data-ru="Обычный">Default</option><option value="large" data-ru="Крупный">Large</option></select></div></div><div class="settings-row"><div><strong id="settings-reset-appearance-label"><span data-ru="Сбросить оформление">Reset appearance</span></strong><p><span data-ru="Вернуть стандартные цвета, размеры и анимации.">Restore the default colors, text sizes and motion.</span></p></div><div class="settings-value"><button type="button" class="inline-button" id="settings-reset-appearance"><span data-ru="Сбросить">Reset</span></button></div></div></div></section><section class="settings-page" data-settings-page="providers" hidden><h2><span data-ru="Провайдеры">Providers</span></h2><p class="settings-subtitle"><span data-ru="Подключение аккаунтов и управление провайдерами моделей.">Connect accounts and manage available model providers.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="settings-provider-label"><span data-ru="Подключения провайдеров">Provider connections</span></strong><p><span data-ru="Аккаунты, подключения API и движки.">Manage existing accounts, API connections and engines.</span></p></div><div class="settings-value"><button type="button" class="inline-button" id="settings-provider"><span data-ru="Управлять">Manage</span></button></div></div></div></section><section class="settings-page" data-settings-page="deskmate" hidden><h2><span data-ru="DeskMate">DeskMate</span></h2><p class="settings-subtitle"><span data-ru="Настройки компактного помощника.">Configure the compact companion.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="desk-shortcut-label"><span data-ru="Открывать DeskMate из любого окна">Open DeskMate from any app</span></strong><p><span data-ru="Ctrl+Shift+Пробел открывает помощника, даже если Relay в фоне.">Ctrl+Shift+Space opens the companion even when Relay is in the background.</span></p></div><div class="settings-value"><button type="button" class="settings-switch" role="switch" aria-checked="false" aria-labelledby="desk-shortcut-label" id="desk-shortcut"><span class="toggle-switch" aria-hidden="true"></span></button></div></div><p class="settings-helper" id="desk-shortcut-status" role="status"></p></div></section><section class="settings-page" data-settings-page="shortcuts" hidden><h2><span data-ru="Сочетания клавиш">Keyboard shortcuts</span></h2><p class="settings-subtitle"><span data-ru="Сочетания клавиш внутри Relay.">Shortcuts available inside Relay.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="shortcut-0-label"><span data-ru="Новый чат">New chat</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + N</kbd></div></div><div class="settings-row"><div><strong id="shortcut-1-label"><span data-ru="Поиск чатов">Search chats</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + K</kbd></div></div><div class="settings-row"><div><strong id="shortcut-2-label"><span data-ru="Меню команд">Command palette</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + P</kbd></div></div><div class="settings-row"><div><strong id="shortcut-3-label"><span data-ru="Настройки">Settings</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + ,</kbd></div></div><div class="settings-row"><div><strong id="shortcut-4-label"><span data-ru="Отправить сообщение">Send message</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Enter</kbd></div></div><div class="settings-row"><div><strong id="shortcut-5-label"><span data-ru="Новая строка">New line</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Shift + Enter</kbd></div></div></div></section><p id="settings-empty" hidden><span data-ru="Ничего не найдено.">No matching settings.</span></p></div>
+    </div>
+  </dialog>
+  <dialog id="desk-handoff" class="overlay" aria-labelledby="desk-handoff-title">
+    <div class="dialog-head"><h2 id="desk-handoff-title">В чате уже есть черновик</h2><button class="icon" type="button" data-dismiss="desk-handoff" aria-label="Закрыть"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div class="catalog-body local-body"><p>Добавить задачу из DeskMate после текущего текста?</p><p id="desk-handoff-text"></p><p id="desk-handoff-status" role="status"></p><button id="desk-handoff-apply" class="primary-button" type="button">Добавить в черновик</button></div>
+  </dialog>
+  <dialog id="local-config" class="overlay catalog" aria-labelledby="local-title">
+    <div class="dialog-head"><h2 id="local-title">Локальная модель</h2><button class="icon" type="button" data-dismiss="local-config" aria-label="Закрыть локальную модель"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div class="catalog-body local-body">
+      <p>Выбери llama-server и файл GGUF. Модель будет работать на этом компьютере.</p>
+      <button id="local-exe" class="file-row" type="button"><span data-icon="file" aria-hidden="true"></span><strong>llama-server</strong><span id="local-exe-name" class="file-name">Выбрать .exe</span></button>
+      <button id="local-gguf" class="file-row" type="button"><span data-icon="chip" aria-hidden="true"></span><strong>Модель GGUF</strong><span id="local-gguf-name" class="file-name">Выбрать файл</span></button>
+      <button id="local-mmproj" class="file-row" type="button" aria-describedby="local-vision-hint"><span data-icon="file" aria-hidden="true"></span><strong>Проектор mmproj</strong><span id="local-mmproj-name" class="file-name">необязательно</span></button>
+      <button id="local-mmproj-clear" class="inline-button" type="button" hidden>Убрать проектор</button>
+      <p id="local-vision-hint" class="mode-path">Для помощи по окну выбери модель с поддержкой изображений и её проектор.</p>
+      <button id="local-start" class="primary-button" type="button" disabled>Загрузить модель</button>
+    </div>
+    <div id="local-status" class="dial-foot" role="status" hidden></div>
+  </dialog>
+</body>
+</html>
