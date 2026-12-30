@@ -115,3 +115,12 @@ Neither the native EXE nor a live provider was rebuilt/tested with this patch.
 Local model tests previously observed the same semantic score (8/12) on
 Qwen2.5 1.5B in standard and four-pass modes, with the latter about 5.5x slower.
 That is an exploratory test, not a basis for a default change or speed claim.
+
+The pinned OpenCode 2.6.3 executable was also exercised on Windows against
+a synthetic local HTTP provider. The catalog advertised the fixture's deep
+variant; Relay selected it, verified the session readback and the actual
+provider request contained reasoning_effort: high exactly once. An
+unadvertised variant generated no model request. The same isolated runtime
+test passed the existing scoped project, permission, restart/history and
+private-chat checks. This verifies adapter propagation, not a paid provider
+account or an actual model's reasoning quality.

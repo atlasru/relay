@@ -40,7 +40,7 @@ const server=createServer(async(req,res)=>{
     const command=String(latest.content).match(/\bCASE:([A-Z_]+)\b/)?.[1];
     const toolResult=input.messages.slice(at+1).find(x=>x.role==="tool")?.content;
     const tools=input.tools?.map(x=>x.function.name)??[];
-    requests.push({command,tools,toolResult,messages:input.messages});
+    requests.push({command,tools,toolResult,messages:input.messages,reasoningEffort:input.reasoning_effort});
     const spec=cases[command];
     const chosen=tools.find(x=>x.endsWith("_"+spec?.[0]));
     res.writeHead(200,{"content-type":"text/event-stream; charset=utf-8"});
@@ -61,7 +61,7 @@ try {
   const port = server.address().port;
   const config={model:"fixture/alias",providers:{fixture:{
     env:["RELAY_FIXTURE_KEY"],name:"Local Fixture",package:"@opencode/ai/providers/openai-compatible",
-    settings:{baseURL:"http://127.0.0.1:"+port+"/v1"},models:{alias:{modelID:"fixture-model",name:"Relay Fixture"}},
+    settings:{baseURL:"http://127.0.0.1:"+port+"/v1"},models:{alias:{modelID:"fixture-model",name:"Relay Fixture",variants:[{id:"deep",body:{reasoning_effort:"high"}}]}},
   }}};
   const make=()=>openCodeEngineForTest({stateDir,baseDir,emit:e=>events.push(e)},{
     exe:runtime,config,env:{RELAY_FIXTURE_KEY:"fixture-key",OPENCODE_DISABLE_MODELS_FETCH:"1"},
@@ -195,6 +195,21 @@ try {
   assert.ok(requests.length>begin);
   assert.deepEqual(requests[begin].tools,[]);
   assert.doesNotMatch(JSON.stringify(requests.slice(begin)),/R12sys|R12notes|CASE:PROJECT_A/);
+  assert.notEqual(requests[begin].reasoningEffort,"high");
+  // Exercise the real pinned OpenCode runtime's variant catalog, selection, readback and HTTP body.
+  const offered=(await oc.call("providers")).find(p=>p.id==="fixture")?.models.find(m=>m.id==="alias");
+  assert.ok(offered?.variants?.some(v=>v.id==="deep"),"fixture variant not advertised");
+  const effortSession=await oc.call("newSession",{title:"Native effort fixture",mode:"chat"});
+  const beforeVariant=requests.length;
+  await assert.rejects(oc.call("prompt",{sessionID:effortSession.id,model:{...model,variant:"not-advertised"},text:"CASE:REJECTED"}),/advertis|variant/i);
+  assert.equal(requests.length,beforeVariant,"unadvertised variant reached local model");
+  await oc.call("prompt",{sessionID:effortSession.id,model:{...model,variant:"deep"},text:"CASE:VARIANT"});
+  await until(()=>events.some(e=>e.type==="idle"&&e.data.sessionID===effortSession.id));
+  const forwarded=requests.slice(beforeVariant).filter(x=>x.command==="VARIANT");
+  assert.equal(forwarded.length,1,"variant prompt must be sent exactly once");
+  assert.equal(forwarded[0].reasoningEffort,"high");
+  assert.deepEqual(forwarded[0].tools,[]);
+  console.log("Pinned OpenCode native effort: advertised variant selected, verified and forwarded high reasoning_effort; unsupported variant made no model request.");
   const namedWithoutFiles=await oc.call("newSession",{title:"Named chat (no folder)",mode:"chat"});
   assert.equal(namedWithoutFiles.mode,"chat");
   const namedRows=await turn("PROJECT_NOFILES",null,{projectSystem:"R12sysNoFiles",projectContext:"R12notesNoFiles",noProjectTools:true},namedWithoutFiles.id);
