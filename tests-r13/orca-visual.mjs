@@ -45,7 +45,7 @@ const pw=await import(pathToFileURL(process.argv[2]).href);
 const browser=await pw.chromium.launch({executablePath:process.argv[3],headless:true,args:['--disable-background-networking','--disable-sync','--disable-component-update','--no-default-browser-check']});
 const errors=[],outside=[];
 async function open(options={},light=false){
-  const ctx=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',...options});
+  const ctx=await browser.newContext({viewport:{width:1280,height:800},colorScheme:light?'light':'dark',serviceWorkers:'block',...options});
   await ctx.route('**/*',route=>{
     const url=route.request().url();
     if(url.startsWith(base+'/')||url.startsWith('data:'))return route.continue();
@@ -99,7 +99,7 @@ try{
     const css=getComputedStyle(x);
     return [css.backdropFilter,css.backgroundImage,css.color,document.querySelectorAll('canvas').length];
   });
-  assert.deepEqual(material.slice(2),['rgb(244, 244, 244)',0]);
+  assert.deepEqual(material.slice(2),['rgb(243, 243, 243)',0]);
   assert(material[0]==='none'||material[0].startsWith('blur(9px)'));
   assert(material[1]==='none'||material[1].startsWith('linear-gradient'));
   await p.screenshot({path:join(target,'relay-r12-glass-models-1440.png'),animations:'disabled'});

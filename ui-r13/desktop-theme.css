@@ -154,3 +154,30 @@ body {font-size:14px;letter-spacing:0;}
  .composer {border:1px solid ButtonText}
  .navrow[aria-current="page"],.session-row[aria-current="true"] {outline:1px solid Highlight;outline-offset:-1px}
 }
+
+/* Reviewed refinements: strong focus without a permanent bright accent,
+   clearly selected history tab, and room for full model names on compact desktop. */
+:root {--compose-focus:#a1a1a1}
+:root[data-theme="light"] {--compose-focus:#767676}
+.composer:has(#prompt:focus-visible),
+:root[data-theme="light"] .composer:has(#prompt:focus-visible) {
+  outline:2px solid var(--compose-focus); outline-offset:-1px;
+}
+.history-filter[aria-pressed="true"],.pick-row[aria-current="true"],.mode-row[aria-current="true"] {background:var(--select)}
+.history-filter[aria-pressed="true"] {font-weight:600}
+#chat-management-rename:not(:disabled) {background:var(--primary);color:var(--primary-ink);border-radius:8px}
+#chat-management-rename:hover:not(:disabled) {background:var(--primary-hover);color:var(--primary-ink)}
+#rail:has(.session-row[aria-current="true"]) .project-row[aria-current="page"] {
+  background:transparent;color:var(--muted);font-weight:500;
+}
+#rail:has(.session-row[aria-current="true"]) .project-row[aria-current="page"]:hover {background:var(--hover)}
+@media(min-width:551px) and (max-width:860px) {
+  .model-button {max-inline-size:min(42vw,260px)}
+  #model[data-effort="true"] {max-inline-size:min(48vw,298px)}
+  .composer:has(#permission-mode:not([hidden])) {grid-template-columns:minmax(180px,1fr) minmax(0,auto)}
+  .composer:has(#permission-mode:not([hidden])) .model-button {max-inline-size:min(36vw,240px)}
+  .composer:has(#permission-mode:not([hidden])) #model[data-effort="true"] {max-inline-size:min(39vw,270px)}
+}
+@media(forced-colors:active) {
+  .composer:has(#prompt:focus-visible),.history-filter[aria-pressed="true"] {outline:2px solid Highlight;outline-offset:1px}
+}

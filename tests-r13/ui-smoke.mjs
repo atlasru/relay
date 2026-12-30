@@ -88,6 +88,15 @@ async function assertDesktopTheme(page, theme) {
   const luminance = rgb => linear(rgb).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
   const contrast = (a,b) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
   assert(contrast(visual.body,visual.text)>=7);
+  await page.locator('#prompt').focus();
+  await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
+  const focus = await page.locator('#composer').evaluate(el=>{
+    const css=getComputedStyle(el);return {style:css.outlineStyle,width:css.outlineWidth,ring:css.outlineColor,focused:document.activeElement?.id};
+  });
+  assert.equal(focus.focused,'prompt');
+  assert.equal(focus.style,'solid');
+  assert.equal(focus.width,'2px');
+  assert(contrast(focus.ring,visual.composer)>=3,JSON.stringify(focus));
   await page.locator('#prompt').fill('theme check');
   await page.waitForFunction(()=>!document.querySelector('#send').disabled);
   await page.waitForFunction(()=>document.querySelector('#send').getAnimations().every(a=>a.playState!=='running'));
@@ -237,6 +246,28 @@ try{
   assert.equal((await last(p,'setPermissionMode')).engine,'opencode');
   assert.equal(await p.locator('#permission-mode-text').textContent(),'Запись в папке');
   assert((await p.locator('#usage-line').textContent()).includes('$0.0041'));
+  // Project controls must share the composer without overlapping, even at the
+  // lower desktop breakpoint with both mode and permission visible.
+  for(const viewportWidth of [551,640]){
+    await p.setViewportSize({width:viewportWidth,height:580});
+    if(await p.locator('#main').evaluate(el=>el.inert))await p.keyboard.press('Escape');
+    const flow=await p.evaluate(()=>{
+      const box=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width}};
+      const els=['#compose-more','#mode-select','#permission-mode','#model','#send','#abort'].map(s=>document.querySelector(s)).filter(el=>el&&!el.hidden&&el.getBoundingClientRect().width>0);
+      const b=box(document.querySelector('#composer'));
+      const r=els.map(el=>({id:el.id,...box(el)})).sort((a,b)=>a.left-b.left);
+      return {b,r,scrollWidth:document.documentElement.scrollWidth};
+    });
+    assert.equal(flow.scrollWidth,viewportWidth);
+    assert(flow.r.some(x=>x.id==='permission-mode'));
+    assert(flow.r.every((x,i)=>x.left>=flow.b.left-.5&&x.right<=flow.b.right+.5&&x.top>=flow.b.top-.5&&x.bottom<=flow.b.bottom+.5&&(!i||x.left>=flow.r[i-1].right-.5)),JSON.stringify(flow));
+  }
+  await p.setViewportSize({width:1280,height:800});
+  await p.waitForFunction(()=>window.innerWidth===1280&&(
+    document.querySelector('#rail').getBoundingClientRect().width>0||
+    document.querySelector('#rail-toggle').getBoundingClientRect().width>0));
+  if(!await p.locator('#shell').evaluate(el=>el.classList.contains('rail-open')))await click(p,'rail-toggle');
+  await p.locator('#rail').waitFor({state:'visible'});
   check('OpenCode project: workspace grant, permission routing, reported usage');
 
   await click(p,'settings');
@@ -280,7 +311,10 @@ try{
   await np.keyboard.press('Escape');assert(await np.locator('#rail').isHidden());
   await click(np,'open-palette');
   assert.equal(await np.evaluate(()=>document.getAnimations().length),0);
-  await np.keyboard.press('Escape');await shot(np,'home-narrow');
+  await np.keyboard.press('Escape');
+  await np.getByText('DeepSeek V4.1 Flash',{exact:true}).waitFor();
+  assert(await np.locator('#model-text').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Default model name should fit at 640px');
+  await shot(np,'home-narrow');
   const noHeightAnimation=await np.locator('#prompt').evaluate(el=>{
     el.value='Первая строка\nВторая строка\nТретья строка';
     el.dispatchEvent(new Event('input',{bubbles:true}));
