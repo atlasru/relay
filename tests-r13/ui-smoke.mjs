@@ -62,9 +62,44 @@ const role=(p,n)=>p.getByRole('button',{name:n,exact:true});
 const run=async(p,t)=>{await fill(p,'prompt',t);await p.locator('#prompt').press('Enter');};
 const last=(p,method)=>p.evaluate(m=>window.__fixture.calls.filter(([,a])=>a?.method===m).at(-1)?.[1],method);
 const check=(n)=>{checks.push(n);console.log('PASS '+n);};
+// Product-level theme contract: legible, centered, inverse-neutral action in either mode.
+async function assertDesktopTheme(page, theme) {
+  const visual = await page.evaluate(() => {
+    const css = (selector) => getComputedStyle(document.querySelector(selector));
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const compose=box('#composer'), lane=box('.welcome');
+    return {body:css('body').backgroundColor,text:css('body').color,
+      rail:css('.rail').backgroundColor,composer:css('#composer').backgroundColor,
+      radius:css('#composer').borderTopLeftRadius,sendRadius:css('#send').borderTopLeftRadius,
+      title:css('.welcome').textAlign,delta:Math.abs(compose.x+compose.width/2-lane.x-lane.width/2),
+      width:compose.width,height:compose.height,shadow:css('#composer').boxShadow,
+      topBorder:css('.topbar').borderBottomWidth};
+  });
+  assert.equal(visual.body, theme==='dark'?'rgb(33, 33, 33)':'rgb(255, 255, 255)');
+  assert.equal(visual.rail, theme==='dark'?'rgb(24, 24, 24)':'rgb(249, 249, 249)');
+  assert.equal(visual.composer, theme==='dark'?'rgb(48, 48, 48)':'rgb(255, 255, 255)');
+  assert.equal(visual.title,'center');
+  assert.equal(visual.radius,'26px');
+  assert.equal(visual.sendRadius,'50%');
+  assert.equal(visual.topBorder,'0px');
+  assert(visual.delta<1 && visual.width<=768.5 && visual.height>=80 && visual.height<=115, JSON.stringify(visual));
+  assert.equal(visual.shadow==='none',theme==='dark');
+  const linear = rgb => rgb.match(/\d+/g).slice(0,3).map(v=>Number(v)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  const luminance = rgb => linear(rgb).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const contrast = (a,b) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+  assert(contrast(visual.body,visual.text)>=7);
+  await page.locator('#prompt').fill('theme check');
+  await page.waitForFunction(()=>!document.querySelector('#send').disabled);
+  await page.waitForFunction(()=>document.querySelector('#send').getAnimations().every(a=>a.playState!=='running'));
+  const send = await page.locator('#send').evaluate(el=>({bg:getComputedStyle(el).backgroundColor,fg:getComputedStyle(el).color}));
+  assert(contrast(send.bg,send.fg)>=7, JSON.stringify(send));
+  assert.equal(send.bg,theme==='dark'?'rgb(243, 243, 243)':'rgb(24, 24, 24)');
+  await page.locator('#prompt').fill('');
+}
+
 const reply=async p=>{await p.getByText('черновик заметки',{exact:true}).waitFor();await p.locator('#abort').waitFor({state:'hidden'});};
 try{
-  const c=await makeContext(),p=await open(c);
+  const c=await makeContext({colorScheme:'dark'}),p=await open(c);
   await p.getByText('DeepSeek V4.1 Flash',{exact:true}).waitFor();
   assert.equal(await p.locator('#engine-label').getAttribute('title'),'DeepSeek');
   assert.equal(await p.locator('#welcome-title').textContent(),'Чем займёмся?');
@@ -93,6 +128,7 @@ try{
   }));
   assert(geom.rail>=244&&geom.rail<=310&&geom.composer>=630&&geom.noHorizontalOverflow);
   assert.match(geom.uiFont,/^"?Relay Sans"?,/);
+  await assertDesktopTheme(p,'dark');
   await shot(p,'home-1280');
   check('Home: Relay identity, prewarm request after readiness, model catalog, 165ms composer growth, no auth/prompt');
 
@@ -209,7 +245,8 @@ try{
   assert.equal(await p.locator('html').getAttribute('data-theme'),'light');
   await shot(p,'settings-light-1280');
   await p.keyboard.press('Escape');
-  await click(p,'new-session');await shot(p,'home-light-1280');
+  await click(p,'new-session');await assertDesktopTheme(p,'light');await shot(p,'home-light-1280');
+  check('Neutral dark/light theme, centered composer, inverse primary, contrast >= 7:1');
   await p.locator('[data-route=local]').click();
   await p.getByText('Локальный чат',{exact:true}).waitFor();
   await click(p,'local-setup');await click(p,'local-exe');await click(p,'local-gguf');

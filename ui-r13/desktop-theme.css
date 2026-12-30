@@ -1,0 +1,156 @@
+/* Relay's neutral desktop shell. Palette: Standard Theme reference.
+   Blue is retained for focus, links, provider/effort meaning and chosen accents;
+   primary actions are inverse-neutral. No external fonts or assets. */
+:root {
+  --bg:#212121; --rail:#181818; --console:#303030; --dialog:#303030;
+  --hover:#ffffff0d; --select:#393939; --text:#f3f3f3;
+  --muted:#b9b9b9; --dim:#a1a1a1; --edge:#ffffff1f; --subtle:#ffffff36;
+  --field:#282828; --reply:#303030; --code-bg:#181818;
+  --accent:#90caff; --accent-strong:#b5daff;
+  --accent-soft:#303030; --accent-soft-hover:#393939; --accent-inactive:#414141;
+  --pill:#393939;
+  --primary:#f3f3f3; --primary-ink:#181818; --primary-hover:#dcdcdc; --primary-pressed:#c5c5c5;
+  --primary-disabled:#494949; --primary-disabled-ink:#acacac;
+  --popup-shadow:0 6px 24px #0005,0 1px 5px #0003;
+  --dialog-shadow:0 14px 48px #0007;
+  --lane:768px; --top:54px; --foot:30px;
+  --rail-width:260px; --gutter:clamp(20px,4vw,48px);
+  --ui:"Relay Sans","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="light"] {
+  --bg:#fff; --rail:#f9f9f9; --console:#fff; --dialog:#fff;
+  --hover:#00000008; --select:#ededed; --text:#282828;
+  --muted:#5d5d5d; --dim:#6d6d6d; --edge:#0000001a; --subtle:#00000029;
+  --field:#f5f5f5; --reply:#f3f3f3; --code-bg:#f9f9f9;
+  --accent:#0169cc; --accent-strong:#005da9;
+  --accent-soft:#f3f3f3; --accent-soft-hover:#ededed; --accent-inactive:#dedede;
+  --pill:#f3f3f3;
+  --primary:#181818; --primary-ink:#fff; --primary-hover:#303030; --primary-pressed:#414141;
+  --primary-disabled:#e5e5e5; --primary-disabled-ink:#777;
+  --popup-shadow:0 5px 22px #0002,0 1px 4px #0001;
+  --dialog-shadow:0 14px 48px #0003;
+}
+body {font-size:14px;letter-spacing:0;}
+/* A single uninterrupted workspace, no dashboard dividers or accent stripes. */
+.rail {padding:0 10px 10px;border-inline-end:1px solid var(--edge)}
+.rail-head {padding:0 4px 0 8px}
+.brand {gap:9px}
+.brand-mark {color:var(--text);width:25px;height:25px}
+.brand-mark .glyph {width:23px;height:23px}
+.wordmark {font-size:17px;font-weight:650;letter-spacing:-.02em}
+.engines {gap:2px;padding:8px 0 18px}
+.navrow,.session-row {height:36px;border-radius:8px;padding:0 10px;gap:10px;font-weight:400}
+.navrow svg,.session-row svg {color:var(--text);opacity:.84}
+.new-chat {margin-bottom:0;background:transparent;box-shadow:none;font-weight:500}
+.new-chat svg {color:var(--text)}
+.new-chat:hover {background:var(--hover)!important}
+.navrow[aria-current="page"],.session-row[aria-current="true"] {background:var(--select);box-shadow:none;color:var(--text)}
+.navrow[aria-current="page"]:hover,.session-row[aria-current="true"]:hover {background:var(--select)}
+.navrow[aria-current="page"] svg,.session-row[aria-current="true"] svg {color:var(--text)}
+.session-section {border:0;padding:0 0 10px}
+.section-label {min-height:28px;padding:0 10px;font-size:12px;letter-spacing:0;font-weight:550;color:var(--dim)}
+.session-label {margin-top:16px}
+.session-row {height:35px;font-size:14px}
+.session-row[aria-current="true"] .session-name {font-weight:500}
+.session-actions.icon {border-radius:8px}
+.rail-bottom {border-top:0;padding-top:5px}
+.account-button {min-height:44px;border-radius:9px;padding:5px 8px}
+.account-mark {background:transparent;color:var(--text);border-radius:50%;width:30px;height:30px}
+.account-mark .glyph {width:19px;height:19px}
+.topbar {border:0;padding:0 20px;gap:6px}
+.engine-select:not(button) {font-size:17px;font-weight:600;letter-spacing:-.015em;padding:6px 8px}
+.top-actions {gap:5px}
+.icon,.top-button {width:36px;height:36px;border-radius:9px}
+.crumb,.project-crumb {border-inline-start:0;padding-inline-start:8px;font-size:13px}
+.statusline {border-top:0;font-size:11.5px;padding:0 20px;gap:8px}
+.status-meta {display:flex;align-items:center;gap:6px;min-width:0}
+.statusline .version {font-variant-numeric:tabular-nums}
+/* Center an empty conversation. Preserve the same lane width when it grows. */
+.chat.home {padding-bottom:clamp(30px,8vh,88px)}
+.welcome {padding:0 0 26px;text-align:center;justify-items:center}
+.welcome h1 {font:560 clamp(26px,3vw,32px)/1.2 var(--ui);letter-spacing:-.035em;text-wrap:balance}
+.welcome p {font-size:14px;margin-top:8px;max-width:48ch}
+.welcome-connect {margin-top:14px;min-height:36px;padding:6px 13px;border-radius:999px;background:var(--primary);color:var(--primary-ink);border:0}
+.welcome-connect:hover:not(:disabled) {background:var(--primary-hover);color:var(--primary-ink)}
+.welcome-connect .glyph {color:inherit}
+.orca-intro {inset:auto 0 calc(100% + 16px);text-align:center;max-width:100%;color:var(--muted)}
+.orca-intro[data-phase="visible"] {opacity:.55}
+:root[data-theme="light"] .orca-intro {color:var(--dim)}
+:root[data-theme="light"] .orca-light {color:var(--muted)}
+/* Comfortable conversation typography and quiet message tools. */
+.messages {gap:28px;padding:30px 0 27px}
+.msg {font:400 16px/1.65 var(--ui)}
+.msg.user {max-width:min(83%,620px)}
+.msg.user .msgbody {background:var(--reply);border:0;border-radius:22px;padding:11px 17px}
+.msg.assistant {padding-inline:0}
+.message-actions {margin-top:7px;gap:1px;min-height:30px}
+.message-action {border-radius:8px;min-width:32px;min-height:32px}
+.message-action svg {width:17px;height:17px}
+.markdown-body :is(h1,h2,h3,h4,h5,h6) {letter-spacing:-.012em;font-weight:650}
+.markdown-body .codeblock {border:1px solid var(--edge);border-radius:12px}
+.codehead {padding:7px 12px 7px 15px;background:var(--field)}
+.md-table {width:100%;min-width:46%}
+.md-table th {background:none}
+.md-table th,.md-table td {padding:10px 12px}
+/* ChatGPT-style two-row composer. Keep every existing action and permission control. */
+.chat-input {padding:8px 0 8px}
+.composer {border:1px solid var(--edge);border-radius:26px;padding:11px;gap:6px;background:var(--console);box-shadow:none}
+:root[data-theme="light"] .composer {border-color:var(--edge);box-shadow:0 2px 6px #0000000b,0 8px 26px #00000007}
+.composer:focus-within,:root[data-theme="light"] .composer:focus-within {border-color:var(--subtle)}
+.input-line {padding:3px 8px 1px}
+#prompt {font-size:16px;min-height:29px;padding-block:2px}
+.compose-more {border-radius:999px;width:36px;min-width:36px}
+.compose-more .glyph {width:20px;height:20px}
+.control-pill {border-radius:999px;min-height:34px;padding:5px 11px;font-weight:450}
+.model-button {background:transparent;border-radius:999px;font-weight:550}
+.model-button:hover:not(:disabled),.model-button[aria-expanded="true"] {background:var(--hover)}
+.model-button .glyph {color:var(--muted)}
+.send,.send-round.abort,.primary-button,.project-dialog-actions .primary-button {background:var(--primary);color:var(--primary-ink);border-radius:999px}
+.send:hover:not(:disabled),.primary-button:hover:not(:disabled),.project-dialog-actions .primary-button:hover:not(:disabled) {background:var(--primary-hover);color:var(--primary-ink)}
+.send:active:not(:disabled),.primary-button:active:not(:disabled) {background:var(--primary-pressed);color:var(--primary-ink)}
+.send:disabled,.send-round:disabled,.primary-button:disabled {background:var(--primary-disabled);color:var(--primary-disabled-ink)}
+.send-round {width:36px;height:36px;min-height:36px;padding:0;border-radius:50%}
+.primary-button {min-height:36px;padding:7px 15px}
+.compose-menu {padding:6px;border-radius:16px;box-shadow:var(--popup-shadow)}
+.compose-menu .navrow {height:auto;min-height:36px}
+.jump-latest {width:36px;height:36px;top:-42px}
+.notice,.tool-state,.permission {border-radius:12px}
+/* Menus and preference surfaces share the same neutral palette. */
+.overlay {border-radius:18px;border:1px solid var(--edge)}
+.dialog-head {padding:16px 16px 10px 20px;min-height:60px}
+.dialog-head h2 {font-size:18px;font-weight:600}
+.search-wrap {border-radius:12px;background:var(--field)}
+.history-filter,.palette-row,.history-row,.chat-manage-action,.pick-row {border-radius:9px}
+:root[data-theme="light"] .settings-screen,.settings-screen {--prefs-surface:var(--bg);--prefs-rail:var(--rail);--prefs-rule:var(--edge);--prefs-muted:var(--muted);--prefs-hover:var(--hover);color:var(--text)}
+.settings-nav {padding-block:19px;gap:14px}
+.settings-nav h1 {font-size:18px;font-weight:650}
+.settings-tabs button {min-height:37px;border-radius:9px}
+.settings-row strong {font-weight:550}
+.settings-row {padding:16px 0}
+#effort-box {border-radius:21px}
+#catalog:has(.catalog-models) {border-color:var(--edge);border-radius:16px}
+:root[data-accent]:not([data-accent=blue]) .brand-mark {color:var(--accent)}
+@media(max-width:860px) {
+  :root {--rail-width:min(80vw,270px);--gutter:20px;--top:51px}
+  .rail {border-inline-end:1px solid var(--edge)}
+}
+@media(max-width:550px) {
+  :root {--gutter:12px}
+  .topbar {padding-inline:8px;gap:3px}
+  .statusline {padding-inline:10px}
+  .composer {padding:8px;gap:3px;border-radius:23px}
+  .input-line {padding-inline:5px}
+  .control-pill {font-size:12px;padding-inline:7px}
+  .msg.user {max-width:90%}
+  .welcome h1 {font-size:27px}
+}
+@media(max-height:580px) {
+ .chat.home {padding-bottom:24px}
+ .welcome {padding-bottom:18px}
+ .engines {padding-bottom:7px}
+}
+@media(forced-colors:active) {
+ .send,.primary-button,.welcome-connect {border:1px solid ButtonText}
+ .composer {border:1px solid ButtonText}
+ .navrow[aria-current="page"],.session-row[aria-current="true"] {outline:1px solid Highlight;outline-offset:-1px}
+}
