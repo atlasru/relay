@@ -7,7 +7,7 @@ import { installFixture } from './ui-fixture.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const source=join(root,'ui-r13');
-const capture=join(root,'tests-r13','ui-capture');await mkdir(capture,{recursive:true});
+const capture=process.argv[4]?resolve(process.argv[4]):join(root,'tests-r13','ui-capture');await mkdir(capture,{recursive:true});
 const types={'.woff2':'font/woff2','.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript'};
 const files=new Set((await readdir(source)).filter(x=>/^[a-z0-9._-]+\.(?:mjs|js|css|html|png|svg)$/iu.test(x)));
 for(const name of await readdir(join(source,'fonts')))if(/^[a-z0-9._-]+\.woff2$/iu.test(name))files.add('fonts/'+name);

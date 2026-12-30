@@ -22,7 +22,7 @@ console.log('loopback renderer server listening');
 const base='http://127.0.0.1:'+server.address().port;
 const pw=await import(pathToFileURL(process.argv[2]).href);
 const release=process.argv[3];
-const screenshotDir=join(root,'tests-r13','ui-capture');
+const screenshotDir=process.argv[4]?resolve(process.argv[4]):join(root,'tests-r13','ui-capture');
 await mkdir(screenshotDir,{recursive:true});
 try{os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}
 console.log('launching Chromium');
@@ -261,6 +261,7 @@ try{
     assert.equal(flow.scrollWidth,viewportWidth);
     assert(flow.r.some(x=>x.id==='permission-mode'));
     assert(flow.r.every((x,i)=>x.left>=flow.b.left-.5&&x.right<=flow.b.right+.5&&x.top>=flow.b.top-.5&&x.bottom<=flow.b.bottom+.5&&(!i||x.left>=flow.r[i-1].right-.5)),JSON.stringify(flow));
+    await shot(p,`project-${viewportWidth}`);
   }
   await p.setViewportSize({width:1280,height:800});
   await p.waitForFunction(()=>window.innerWidth===1280&&(
@@ -349,7 +350,7 @@ try{
   check('Stop clears motion; no auto-restart after manual stop; saved startup toggle on reload');
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
   check('No app egress, JavaScript errors or CSP violations');
-  await writeFile(join(root,'tests-r13','ui-result.json'),JSON.stringify({pass:checks.length,checks,fixture:'Chromium renderer with mock IPC; no accounts or paid actions',hostFilterRequests:hostFilter.length},null,2));
+  await writeFile(process.argv[4]?join(screenshotDir,'ui-result.json'):join(root,'tests-r13','ui-result.json'),JSON.stringify({pass:checks.length,checks,fixture:'Chromium renderer with mock IPC; no accounts or paid actions',hostFilterRequests:hostFilter.length},null,2));
 } catch(e) {
   console.error(JSON.stringify({checks,errors,outside,problem:String(e),stack:e.stack},null,2));
   process.exitCode=1;

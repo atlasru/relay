@@ -90,8 +90,9 @@ R13 uses matte, clean surfaces in the main shell and leaves the glass material
 for the model picker and DeskMate only. DeskMate remains the 342 x 112 logical-pixel mascot
 and composer at rest. The native window has no whole-window system Acrylic
 backdrop or nonclient title bar; individual panels provide a restrained glass
-finish. The interface uses a locally bundled typeface with real
-Cyrillic and Latin support; no font CDN is required.
+finish. The interface uses full, locally bundled Google Sans variable Roman and Italic
+faces ([license and pins](ui-r13/fonts/README.md)), with Cyrillic and Latin
+support and no font CDN.
 
 
 Original orca launcher/menu artwork and a short, nonblocking ASCII animation,

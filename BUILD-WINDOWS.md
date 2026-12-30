@@ -121,6 +121,6 @@ python scripts/audit-release.py
 
 History through R9 includes imported release snapshots with honest import dates. R10 onward records new development. See [HISTORY.md](HISTORY.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
 
-The app embeds its licensed typeface from this checkout; the Windows build does not require a font download.
+The app embeds the licensed [Google Sans WOFF2 fonts](ui-r13/fonts/README.md) from this checkout; the Windows build needs no font download or conversion tool.
 
 Local dictation is optional and not part of the required dependencies above. R13 reuses the verified R9 speech runtime at `runtime/speech-r9`; do not rename it. See [R13-OPTIONAL.md](R13-OPTIONAL.md).

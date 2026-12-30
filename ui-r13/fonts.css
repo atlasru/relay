@@ -1,15 +1,15 @@
-/* Local CSS alias for the unmodified Inter 4.1 fonts in ./fonts/. */
+/* Local CSS alias for the full Google Sans v14.000 faces in ./fonts/. */
 @font-face {
   font-family: "Relay Sans";
-  src: url("fonts/InterVariable.woff2") format("woff2");
+  src: url("fonts/GoogleSans.woff2") format("woff2");
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400 700;
   font-display: swap;
 }
 @font-face {
   font-family: "Relay Sans";
-  src: url("fonts/InterVariable-Italic.woff2") format("woff2");
+  src: url("fonts/GoogleSans-Italic.woff2") format("woff2");
   font-style: italic;
-  font-weight: 100 900;
+  font-weight: 400 700;
   font-display: swap;
 }

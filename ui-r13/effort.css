@@ -1,6 +1,6 @@
 /* Compact, model-aware effort surface. The track is local CSS, no external assets. */
 #model[data-effort="true"] { max-inline-size:clamp(125px,34vw,298px) }
-#model-effort-text { flex:none; margin-inline-start:1px; color:var(--dim); font-size:.94em; font-weight:550; white-space:nowrap; max-inline-size:100px; overflow:hidden; text-overflow:ellipsis }
+#model-effort-text { flex:none; margin-inline-start:1px; color:var(--dim); font-size:.94em; font-weight:500; white-space:nowrap; max-inline-size:100px; overflow:hidden; text-overflow:ellipsis }
 #model-effort-text[data-tone="high"] { color:#91caff }
 #model-effort-text[data-tone="ultra"], #model-effort-text[data-tone="persistent"] { color:#c49bff }
 :root[data-theme="light"] #model-effort-text[data-tone="high"] { color:#075ab1 }
@@ -16,8 +16,8 @@
 .effort-heading .icon { width:30px; height:30px; color:var(--dim) }
 .effort-heading .glyph { width:20px; height:20px }
 .effort-headings { min-width:0; text-align:center }
-#effort-title { font-weight:650; font-size:21px; line-height:1.24; margin:0; color:var(--effort-color); overflow-wrap:anywhere }
-#effort-model { display:inline-flex; max-width:100%; align-items:center; justify-content:center; gap:4px; color:var(--muted); padding:4px 5px; border-radius:6px; font-size:15px; font-weight:550 }
+#effort-title { font-weight:600; font-size:21px; line-height:1.24; margin:0; color:var(--effort-color); overflow-wrap:anywhere }
+#effort-model { display:inline-flex; max-width:100%; align-items:center; justify-content:center; gap:4px; color:var(--muted); padding:4px 5px; border-radius:6px; font-size:15px; font-weight:500 }
 #effort-model:hover { color:var(--text); background:var(--hover) }
 #effort-model-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
 #effort-model .glyph { width:12px; height:12px; flex:none }

@@ -21,9 +21,9 @@ const srv=createServer(async(req,res)=>{
 });
 srv.listen(0,'127.0.0.1');await once(srv,'listening');
 const origin='http://127.0.0.1:'+srv.address().port;
-const out=join(root,'tests-r13','review-r13-desk-screens');await mkdir(out,{recursive:true});
+const out=process.env.RELAY_TEST_OUTPUT||join(root,'tests-r13','review-r13-desk-screens');await mkdir(out,{recursive:true});
 const {chromium}=await import(pathToFileURL(pw).href);
-const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,
+const browser=await chromium.launch({executablePath:process.env.RELAY_TEST_BROWSER||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,
  args:['--disable-background-networking','--disable-sync','--disable-component-update','--no-default-browser-check','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
 const checks=[],errors=[],outside=[];
 function check(test){checks.push(test);console.log('PASS '+test)}
@@ -371,7 +371,7 @@ try{
     reduced:matchMedia('(prefers-reduced-motion:reduce)').matches};
   });
   assert.match(layout.typeface,/Relay Sans/iu);
-  assert(fonts.some(f=>f.isCustomFont&&/Inter/iu.test(f.familyName)&&f.glyphCount>=22),JSON.stringify({fonts,layout}));
+  assert(fonts.some(f=>f.isCustomFont&&/^Google Sans(?:$| )/iu.test(f.familyName)&&f.glyphCount>=22),JSON.stringify({fonts,layout}));
   assert.equal(fonts.every(f=>f.isCustomFont),true,JSON.stringify(fonts));
   assert(layout.viewport===width&&layout.px>=13&&layout.fits&&!layout.scrolled&&layout.reduced,JSON.stringify(layout));
   assert.equal(layout.forced,forcedColors==='active');
@@ -386,7 +386,7 @@ try{
  }
 
  if(!process.argv.includes('--desk-only')) for(const [width,height,scale,theme,forcedColors] of [[1440,900,1,'dark','none'],[1024,720,1.25,'light','none'],[660,600,1,'dark','active']]){
-  const t=await browser.newContext({viewport:{width,height},deviceScaleFactor:scale,forcedColors,reducedMotion:'reduce',serviceWorkers:'block'});
+  const t=await browser.newContext({viewport:{width,height},deviceScaleFactor:scale,colorScheme:theme,forcedColors,reducedMotion:'reduce',serviceWorkers:'block'});
   await t.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.origin===origin||u.protocol==='data:')return r.continue();
@@ -394,12 +394,13 @@ try{
    return r.abort('blockedbyclient');
   });
   await t.addInitScript(installFixture);
+  await t.addInitScript(theme=>localStorage.setItem('relay-theme',theme),theme);
   const p=await t.newPage();
   p.on('pageerror',e=>errors.push(String(e)));
   p.on('console',m=>{if(/Content Security Policy|Refused to/i.test(m.text()))errors.push(m.text())});
   await p.goto(origin+'/index.html',{waitUntil:'domcontentloaded'});
   await p.locator('#welcome-title').waitFor();
-  if(theme==='light')await p.locator('#theme').evaluate(el=>el.click());
+  await p.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
   assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
   await p.evaluate(()=>document.fonts.ready);
   const home=await p.evaluate(()=>{
@@ -427,7 +428,7 @@ try{
   });
   assert(modal.physicalFit&&!modal.scroll,JSON.stringify(modal));
   assert.match(modal.font,/Relay Sans/iu);
-  if(forcedColors==='active')assert.equal(modal.filter,'none');else assert.match(modal.filter,/blur/);
+  assert.equal(modal.filter,'none'); // The current Standard Theme catalog is matte in both modes.
   await p.screenshot({path:join(out,'relay-r12-main-catalog-'+theme+'-'+width+'.png'),animations:'disabled'});
   await p.keyboard.press('Escape');
   await p.locator('#catalog').waitFor({state:'hidden'});

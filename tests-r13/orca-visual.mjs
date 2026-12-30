@@ -35,7 +35,7 @@ pass('Nine internally valid 32-bit Windows icon frames');
 const types={'.woff2':'font/woff2','.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript'};
 const server=createServer(async(req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
-  if(!['fonts/InterVariable.woff2','fonts/InterVariable-Italic.woff2'].includes(name)&&!/^[A-Za-z0-9_.-]+\.(?:html|css|m?js)$/.test(name)){res.writeHead(404).end();return;}
+  if(!['fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2'].includes(name)&&!/^[A-Za-z0-9_.-]+\.(?:html|css|m?js)$/.test(name)){res.writeHead(404).end();return;}
   try{res.writeHead(200,{'content-type':types[extname(name)]+'; charset=utf-8','cache-control':'no-store'}).end(await readFile(join(root,'ui-r13',name)));}
   catch{res.writeHead(404).end();}
 });
