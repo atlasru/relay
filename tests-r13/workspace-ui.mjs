@@ -104,8 +104,19 @@ try{
   await sel(p,'wb-activity').waitFor()
   assert.equal(await sel(p,'wb-activity-files').getAttribute('aria-pressed'),'true')
   assert.equal(await sel(p,'wb-agent-toggle').getAttribute('aria-pressed'),'true')
-  assert.equal(await sel(p,'wb-editor').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(31, 31, 31)')
-  assert.equal(await sel(p,'chat').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(24, 24, 24)')
+  assert.equal(await sel(p,'wb-editor').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(5, 7, 10)')
+  assert.equal(await sel(p,'chat').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(7, 10, 15)')
+  await p.waitForFunction(()=>getComputedStyle(document.querySelector('#composer')).backgroundColor==='rgb(17, 21, 27)')
+  const chrome=await p.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return {activity:q('#wb-activity').width,rail:q('#rail').width,title:q('.topbar').height,tab:q('.wb-editor-top').height,status:q('.statusline').height}})
+  assert.deepEqual(chrome,{activity:36,rail:192,title:31,tab:27,status:20})
+  const readable=await p.evaluate(()=>{
+    const rgb=s=>(s.match(/\d+/g)||[]).slice(0,3).map(v=>{const x=Number(v)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4})
+    const lum=s=>rgb(s).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0)
+    const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+    const css=s=>getComputedStyle(document.querySelector(s))
+    return {text:contrast(css('#wb-code').color,css('#wb-editor').backgroundColor),note:contrast(css('#wb-chat-note').color,css('#chat').backgroundColor),codeSize:css('#wb-code').fontSize,codeLine:css('#wb-code').lineHeight,uiFont:css('#prompt').fontFamily,ready:document.fonts.check('13px "Relay Sans"')}
+  })
+  assert.ok(readable.text>=7&&readable.note>=4.5&&readable.codeSize==='12.5px'&&readable.codeLine==='19px'&&readable.ready&&/^"?Relay Sans"?,/.test(readable.uiFont),JSON.stringify(readable))
   await sel(p,'wb-activity-history').click();await sel(p,'history-box').waitFor();await p.keyboard.press('Escape')
   await sel(p,'wb-activity-settings').click();await sel(p,'settings-box').waitFor();await sel(p,'settings-back').click()
   await p.screenshot({path:join(capture,'workspace-empty-dark.png'),animations:'disabled'})
@@ -153,7 +164,7 @@ try{
   await sel(p,'wb-mode-workspace').click()
   assert.equal(await sel(p,'wb-code').inputValue(),changed)
   const split=await fit(p)
-  assert.ok(split.chat>=309&&split.chat<=Math.round(split.width*.31),JSON.stringify(split))
+  assert.ok(split.chat>=299&&split.chat<=Math.round(split.width*.25)&&split.editor>=750,JSON.stringify(split))
   assert.match(await sel(p,'wb-window-title').textContent(),/workspace-demo.*Relay IDE.*main.ts/)
   assert.equal(await sel(p,'wb-editor-bottom').evaluate(el=>el.parentElement.classList.contains('statusline')),true)
   await sel(p,'wb-activity-files').click()
@@ -168,6 +179,8 @@ try{
   assert.equal(await sel(p,'wb-agent-toggle').getAttribute('aria-pressed'),'true')
   assert.equal(await sel(p,'prompt').inputValue(),'Review the architecture.')
   assert.equal(await sel(p,'wb-code').inputValue(),changed)
+  const defaultLabel=await p.evaluate(()=>{const model=document.querySelector('#model-text'),effort=document.querySelector('#model-effort-text');return {model:model.clientWidth,modelScroll:model.scrollWidth,effort:effort.clientWidth,effortScroll:effort.scrollWidth}})
+  assert.ok(defaultLabel.model>=defaultLabel.modelScroll-1&&defaultLabel.effort>=defaultLabel.effortScroll-1,JSON.stringify(defaultLabel))
   await p.screenshot({path:join(capture,'workspace-editor-dark.png'),animations:'disabled'})
   await sel(p,'model').click();await sel(p,'effort-box').waitFor()
   assert.equal(await sel(p,'effort-title').textContent(),'Default')
@@ -254,7 +267,8 @@ try{
       await p.locator('.wb-row[data-path="src/main.ts"]').click()
     }
     await p.waitForFunction(()=>document.querySelector('#wb-code').value.includes('createApp'))
-    await fit(p)
+    const layoutMetrics=await fit(p)
+    if(name==='wide-dark')assert.ok(layoutMetrics.editor>=1320&&layoutMetrics.chat<=368,JSON.stringify(layoutMetrics))
     if(opts.theme==='light')assert.equal(await sel(p,'wb-editor').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)')
     await p.screenshot({path:join(capture,'workspace-'+name+'.png'),animations:'disabled'})
     if(viewport.width<1051){
@@ -271,5 +285,5 @@ try{
     await ctx.close()
   }
   assert.deepEqual(errors,[]);assert.deepEqual(egress,[])
-  console.log('Workspace renderer: 6 contexts passed; activity/sidebar/agent controls, new/history reveals assistant, compact composer incl project permission/real effort selection, native picker, lazy explorer, real draft/undo/redo/diff, copy, failure/cancellation/revocation, guarded fallback, no editor data in chat, dark/light and responsive layout; no egress, CSP or page errors.')
+  console.log('Workspace renderer: 6 contexts passed; activity/sidebar/agent controls, new/history reveals assistant, compact composer incl project permission/real effort selection, native picker, lazy explorer, real draft/undo/redo/diff, copy, failure/cancellation/revocation, guarded fallback, no editor data in chat, pitch-black palette/contrast/compact geometry, dark/light and responsive layout; no egress, CSP or page errors.')
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
