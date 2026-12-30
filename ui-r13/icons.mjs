@@ -22,6 +22,8 @@ const glyphs=Object.freeze({
   chat:'M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.4-3.2a7.5 7.5 0 1 1 13.6-4.3Z',
   more:'M5 12h.01M12 12h.01M19 12h.01',
   archive:'M4 5h16v4H4zM5 9v10h14V9M9 13h6',
+  code:'m9 6-6 6 6 6m6-12 6 6-6 6m-2-14-2 16',
+  repeat:'M20 6v5h-5m5 0A8 8 0 1 0 19 18',
   check:'m5 12 4 4 10-10'
 });
 export function icon(name){

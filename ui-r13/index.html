@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="settings.css">
   <link rel="stylesheet" href="deskmate-freefall.css">
   <link rel="stylesheet" href="desktop-theme.css">
+  <link rel="stylesheet" href="workspace.css">
   <script type="module" src="app.js"></script>
   <script type="module" src="orca-intro.mjs"></script>
 </head>
@@ -42,6 +43,19 @@
         <div class="section-label session-label"><span id="session-label">Личные чаты</span></div>
         <div id="session-list" class="sessions"></div>
       </div>
+      <section id="wb-explorer" class="wb-explorer" aria-label="Explorer" hidden>
+        <div class="wb-explorer-title"><h2 data-ru="Проводник">Explorer</h2><button id="wb-refresh" class="icon wb-small-icon" type="button" aria-label="Refresh file names" title="Refresh file names" hidden><span data-icon="repeat" aria-hidden="true"></span></button><button id="wb-close-scope" class="icon wb-small-icon" type="button" aria-label="Close selected workspace" title="Close selected workspace" hidden><span data-icon="x" aria-hidden="true"></span></button></div>
+        <div class="wb-open-actions">
+          <button id="wb-open-folder" class="wb-action" type="button"><span data-icon="folder" aria-hidden="true"></span><span data-ru="Открыть папку">Open folder</span></button>
+          <button id="wb-open-file" class="wb-action" type="button"><span data-icon="file" aria-hidden="true"></span><span data-ru="Открыть файл">Open file</span></button>
+          <button id="wb-import" class="wb-action" type="button" hidden><span data-icon="file" aria-hidden="true"></span><span data-ru="Выбрать локальные файлы">Choose local files</span></button>
+          <input id="wb-picker" type="file" multiple hidden>
+        </div>
+        <div id="wb-scope" class="wb-scope" hidden><span data-icon="folder" aria-hidden="true"></span><div><strong id="wb-scope-label"></strong><small id="wb-scope-path"></small></div></div>
+        <div id="wb-tree" class="wb-tree" role="tree" aria-label="Files"></div>
+        <p id="wb-explorer-status" class="wb-note" role="status"></p>
+        <div id="wb-local-note" class="wb-note" data-ru="Просмотр текста. Изменения хранятся в черновике, исходные файлы не перезаписываются.">Text preview. Edits stay in a draft; originals are not overwritten.</div>
+      </section>
       <div class="rail-bottom">
         <div class="usage-line" id="usage-line" hidden></div>
         <div class="account-row">
@@ -53,6 +67,14 @@
     <main id="main" class="main" data-screen="home">
       <header class="topbar">
         <button id="rail-toggle" class="icon rail-toggle" type="button" aria-label="Показать панель" title="Показать панель" aria-controls="rail" aria-expanded="false"><span data-icon="panel" aria-hidden="true"></span></button>
+        <div class="wb-view-switch" role="group" aria-label="Workspace layout">
+          <button id="wb-mode-chat" type="button" aria-label="Conversation view" aria-pressed="true"><span data-icon="chat" aria-hidden="true"></span><span data-ru="Чат">Chat</span></button>
+          <button id="wb-mode-workspace" type="button" aria-label="Workspace view" aria-pressed="false"><span data-icon="code" aria-hidden="true"></span><span class="wb-mode-label" data-ru="Рабочая область">Workspace</span><span class="wb-mode-short" aria-hidden="true">IDE</span></button>
+        </div>
+        <div id="wb-compact-switch" class="wb-view-switch wb-compact-switch" role="group" aria-label="Workspace panel" hidden>
+          <button id="wb-panel-editor" type="button" aria-pressed="true"><span data-ru="Редактор">Editor</span></button>
+          <button id="wb-panel-chat" type="button" aria-pressed="false"><span data-ru="Ассистент">Assistant</span></button>
+        </div>
         <div id="engine-label" class="engine-select"><span id="engine-text">Relay</span></div>
         <div id="project-crumb" class="project-crumb" hidden>
           <span data-icon="folder" aria-hidden="true"></span><span id="project-label"></span>
@@ -64,7 +86,41 @@
           <button id="top-settings" class="icon top-button" type="button" aria-label="Настройки" title="Настройки" hidden><span data-icon="gear" aria-hidden="true"></span></button>
         </div>
       </header>
+      <section id="wb-editor" class="wb-editor" aria-label="Code editor" hidden>
+        <div class="wb-editor-top">
+          <div id="wb-tabs" class="wb-tabs" role="tablist" aria-label="Open editors"></div>
+          <button id="wb-editor-open" type="button" class="icon wb-small-icon" aria-label="Open file" title="Open file"><span data-icon="plus" aria-hidden="true"></span></button>
+        </div>
+        <div id="wb-toolbar" class="wb-toolbar" hidden>
+          <div class="wb-breadcrumb" id="wb-file-path"></div>
+          <div class="wb-toolbar-actions">
+            <button type="button" id="wb-reload" class="wb-tool" hidden data-ru="Перечитать">Reload</button>
+            <button type="button" id="wb-revert" class="wb-tool" data-ru="Отменить правки">Revert</button>
+            <button type="button" id="wb-diff-toggle" class="wb-tool" aria-pressed="false" data-ru="Изменения">Changes</button>
+            <button type="button" id="wb-copy" class="wb-tool" data-ru="Копировать">Copy</button>
+            <button type="button" id="wb-save-as" class="wb-tool wb-primary" hidden data-ru="Сохранить как…">Save as…</button>
+          </div>
+        </div>
+        <div id="wb-empty" class="wb-empty">
+          <span class="wb-empty-icon" data-icon="file" aria-hidden="true"></span>
+          <h1 data-ru="Нет открытого файла">No file open</h1>
+          <p data-ru="Выбери текстовый файл или открой папку, чтобы просмотреть исходники.">Choose a text file or open a folder to browse source files.</p>
+          <div class="wb-empty-actions">
+            <button id="wb-empty-folder" type="button" class="wb-action wb-primary"><span data-icon="folder" aria-hidden="true"></span><span data-ru="Открыть папку">Open folder</span></button>
+            <button id="wb-empty-file" type="button" class="wb-action"><span data-icon="file" aria-hidden="true"></span><span data-ru="Открыть файл">Open file</span></button>
+          </div>
+          <small data-ru="Файлы не добавляются в сообщения модели автоматически.">Files are never automatically included in model messages.</small>
+        </div>
+        <div id="wb-code-panel" class="wb-code-panel" hidden>
+          <pre id="wb-gutter" class="wb-gutter" aria-hidden="true"></pre>
+          <label for="wb-code" class="sr" data-ru="Редактируемый черновик файла">Editable file draft</label>
+          <textarea id="wb-code" class="wb-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Editable file draft"></textarea>
+        </div>
+        <section id="wb-diff" class="wb-diff" aria-label="Draft changes" hidden><div class="wb-diff-head"><strong data-ru="Исходник → локальный черновик">Original → local draft</strong><span id="wb-diff-summary"></span></div><p id="wb-diff-note" class="wb-note"></p><div id="wb-diff-lines" class="wb-diff-lines"></div></section>
+        <div class="wb-editor-bottom"><span id="wb-editor-message" role="status"></span><span id="wb-position"></span><span id="wb-language"></span><span id="wb-encoding"></span><span id="wb-dirty"></span></div>
+      </section>
       <section id="chat" class="chat" aria-label="Чат">
+        <div id="wb-chat-head" class="wb-chat-head" hidden><div><strong data-ru="Ассистент">Assistant</strong><small data-ru="Файлы редактора не передаются модели автоматически.">Editor files are not included in prompts automatically.</small></div><button id="wb-chat-new" class="icon wb-small-icon" type="button" aria-label="New assistant chat" title="New assistant chat"><span data-icon="edit" aria-hidden="true"></span></button><button id="wb-chat-history" class="icon wb-small-icon" type="button" aria-label="Assistant chat history" title="Assistant chat history"><span data-icon="search" aria-hidden="true"></span></button></div>
         <div id="log" class="scroll" tabindex="0" role="region" aria-label="Сообщения">
           <div class="lane">
             <section id="welcome" class="welcome" aria-label="Новый чат">
@@ -172,6 +228,11 @@
       </footer>
     </main>
   </div>
+  <dialog id="wb-confirm" class="overlay wb-confirm" aria-labelledby="wb-confirm-title">
+    <div class="dialog-head"><h2 id="wb-confirm-title"></h2><button class="icon" type="button" id="wb-confirm-close" aria-label="Cancel"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <p id="wb-confirm-text"></p>
+    <div class="wb-confirm-actions"><button type="button" id="wb-confirm-cancel" class="inline-button" data-ru="Отмена">Cancel</button><button type="button" id="wb-confirm-apply" class="primary-button"></button></div>
+  </dialog>
   <dialog id="project-dialog" class="overlay project-dialog" aria-labelledby="project-dialog-title">
     <div class="dialog-head"><h2 id="project-dialog-title">Новый проект</h2><button class="icon" type="button" data-dismiss="project-dialog" aria-label="Закрыть"><span data-icon="x" aria-hidden="true"></span></button></div>
     <form id="project-form" class="project-form">

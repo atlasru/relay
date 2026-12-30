@@ -1,5 +1,6 @@
 import { $,node,btn,toggle,modal,native,call } from './dom.mjs';
 import { initSettings } from './settings.mjs';
+import { initWorkspace } from './workspace.mjs';
 import { t, getLanguage, localizeStatic } from './i18n.mjs';
 import { engines,listOf,asStatus,asSession,asMessage,asProviders,sessionTime,filename,errorText } from './model.mjs';
 import { initProjects } from './projects.mjs';
@@ -60,6 +61,13 @@ const projects=initProjects({
   onChange:()=>{renderSessions();renderState();if($('history-box').open)renderHistoryResults();}
 });
 const active=()=>map[route];
+const workspaceView=initWorkspace({
+  ensureChat:async()=>{if(!active())await switchRoute(lastChat);return !!active();},
+  onLayout:value=>setRail(desktop.matches&&(value==='workspace'||railPreference)),
+  onFileOpen:closeRailOverlay,
+  onAssistant:()=>{if(active())prompt.focus({preventScroll:true});},
+  newChat:()=>void freshChat(),history:openHistory,copyText
+});
 const sessionOf=x=>x?.sessions.find(s=>s.id===x.sessionID);
 const directApi=x=>x?.mode==='direct-api';
 const directChat=(r,s)=>r==='dsh'&&directApi(map.dsh)&&typeof s?.id==='string'&&s.id.startsWith('direct-');
@@ -117,7 +125,7 @@ ff.onStatus((status,running)=>{
 });
 
 function setRail(open,{persist=false}={}) {
-  if(desktop.matches&&persist){
+  if(desktop.matches&&persist&&shell.dataset.layout!=='workspace'){
     railPreference=open;
     savePref('relay-r12-rail',open?'open':'closed');
   }
@@ -132,7 +140,7 @@ function setRail(open,{persist=false}={}) {
 function closeRailOverlay(){
   if(!desktop.matches)setRail(false);
 }
-desktop.addEventListener('change',()=>setRail(desktop.matches&&railPreference));
+desktop.addEventListener('change',()=>setRail(desktop.matches&&(shell.dataset.layout==='workspace'||railPreference)));
 function setTheme(theme) {
   const preference=['system','light','dark'].includes(theme)?theme:'system';
   const mode=preference==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):preference;
@@ -232,6 +240,7 @@ function renderState(){
     else item.removeAttribute('aria-current');
   }
   toggle($('chat'),isChat);toggle($('freefall'),!isChat);
+  workspaceView.routeAvailable(isChat);
   $('main').dataset.screen=isChat&&$('chat').classList.contains('home')?'home':isChat?'session':'freefall';
   const railRoute=section==='chat'?route:lastChat,railState=map[railRoute];
   const workspace=railRoute==='dsh'
@@ -1515,6 +1524,8 @@ $('jump-latest').addEventListener('click',()=>{
 const settingsUI=initSettings({
   openProviders:()=>catalog.show('accounts','',{origin:'settings'}),
   canReload:()=>{
+    if(workspaceView.busy())return 'busy';
+    if(workspaceView.hasDirty())return 'draft';
     if(Object.entries(map).some(([r,x])=>x.pending.size||x.submitting||x.backendBusy||
       x.creating||x.startup||x.choosingFolder||x.permissionUpdating||
       ['starting','stopping'].includes(x.status)||desk?.busy(r)))return 'busy';
@@ -1537,7 +1548,7 @@ $('local-mmproj-clear').addEventListener('click',()=>{
   localFiles.mmprojPath=null;updateLocalPicker();renderLocalSummary();$('local-mmproj').focus();
 });
 $('local-start').addEventListener('click',()=>void startLocal());
-document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();if(active())prompt.focus();else $('open-palette').focus();});
+document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();if(active()){workspaceView.showAssistant();prompt.focus();}else $('open-palette').focus();});
 $('composer').addEventListener('submit',e=>{e.preventDefault();void sendPrompt();});
 prompt.addEventListener('input',()=>{
   if(active())active().draft=prompt.value;

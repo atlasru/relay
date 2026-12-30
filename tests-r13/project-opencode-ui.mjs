@@ -6,7 +6,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {installFixture} from './ui-fixture.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const files=new Set(['index.html','i18n.mjs','settings.mjs','settings.css','desktop-theme.css','effort.css','effort.mjs','styles.css','project.css','projects.mjs','app.js','dom.mjs','live.mjs','catalog.mjs','desk-workflow.mjs','freefall.mjs','model.mjs','icons.mjs','orca-shape.mjs','orca-intro.mjs','orca-art.mjs','markdown.mjs','markdown-marked.vendor.mjs','markdown-entities.vendor.mjs','deskmate-freefall.css','fonts.css','fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2']);
+const files=new Set(['index.html','i18n.mjs','settings.mjs','settings.css','desktop-theme.css','workspace.css','workspace.mjs','workspace-core.mjs','effort.css','effort.mjs','styles.css','project.css','projects.mjs','app.js','dom.mjs','live.mjs','catalog.mjs','desk-workflow.mjs','freefall.mjs','model.mjs','icons.mjs','orca-shape.mjs','orca-intro.mjs','orca-art.mjs','markdown.mjs','markdown-marked.vendor.mjs','markdown-entities.vendor.mjs','deskmate-freefall.css','fonts.css','fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2']);
 const types={'.woff2':'font/woff2','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8'};
 const server=createServer(async(req,res)=>{
   const p=req.url==='/'?'index.html':req.url.slice(1);

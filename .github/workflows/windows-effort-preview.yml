@@ -64,7 +64,7 @@ jobs:
 
       - name: Test effort and local transport
         run: |
-          & $env:RELAY_TEST_NODE --test tests-r13/deepseek-direct.test.mjs tests-r13/effort.test.mjs tests-r13/inference-profiles.test.mjs tests-r13/inference-opencode.test.mjs tests-r13/persistent.test.mjs tests-r13/local-engine.test.mjs tests-r13/directory-broker.test.mjs tests-r13/directory-guard.test.mjs
+          & $env:RELAY_TEST_NODE --test tests-r13/deepseek-direct.test.mjs tests-r13/effort.test.mjs tests-r13/inference-profiles.test.mjs tests-r13/inference-opencode.test.mjs tests-r13/persistent.test.mjs tests-r13/local-engine.test.mjs tests-r13/directory-broker.test.mjs tests-r13/directory-guard.test.mjs tests-r13/workspace-browser.test.mjs tests-r13/workspace-core.test.mjs
           if ($LASTEXITCODE) { throw 'regression tests failed' }
           & $env:RELAY_TEST_NODE tests-r13/direct-bridge-smoke.mjs
           if ($LASTEXITCODE) { throw 'clean bridge check failed' }

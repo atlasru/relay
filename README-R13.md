@@ -40,6 +40,26 @@ light and dark modes, four accent presets, separate UI/chat/code sizing, reduced
 motion and resetting appearance without touching chat or provider data. Language
 changes reload the renderer only when no draft or active operation would be lost.
 
+## Workspace (IDE view)
+
+The Workspace switch keeps the current conversation and adds a local file
+explorer and draft editor. Select a folder or individual text file in the
+native picker. Directory names are listed lazily; each file is read only when
+opened. Browse up to 160 entries per directory, edit up to 32 distinct file snapshots per selected workspace
+(128 KiB UTF-8/10,000 lines each), use tabs, undo/redo and compare draft
+lines against the opened snapshot. Save as creates only a new file under the
+selected root, never overwriting the original. Drafts are held in memory;
+close/reload operations confirm changes before discarding them. Mixed line
+endings are normalized to LF in a changed copy; BOM and uniform line endings
+are retained.
+
+The explorer does not grant model tools, include file contents in messages,
+or automatically restore a folder after restart/project switching. No
+terminal, language server, autocomplete, Git staging or model-driven file
+writes are included. In an older unsupported native shell, an explicit
+individual-file picker can import supported text files into local drafts
+without disk writes; file-policy refusals never enable this fallback.
+
 ## Projects
 
 Projects group separate conversations with their own system instructions and

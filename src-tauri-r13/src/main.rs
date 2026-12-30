@@ -6,6 +6,7 @@ mod visual;
 mod credential;
 mod installed_profile;
 mod chat_export;
+mod workspace_browser;
 
 use serde_json::{json, Value};
 use std::{
@@ -226,6 +227,7 @@ fn remember_dsh_approval(map: &DshApprovals, event: &Value) {
 }
 struct Sidecar {
     generation: u64,
+    workspace_grant: String,
     job: Mutex<Option<Job>>,
     child: Mutex<Child>,
     writer: Mutex<Option<ChildStdin>>,
@@ -259,6 +261,14 @@ impl Sidecar {
                 );
             }
         }
+        // Ephemeral native-only capability for the separate workspace picker channel.
+        let mut workspace_nonce=[0u8;32];
+        if unsafe {windows_sys::Win32::Security::Cryptography::BCryptGenRandom(
+            std::ptr::null_mut(),workspace_nonce.as_mut_ptr(),workspace_nonce.len() as u32,
+            windows_sys::Win32::Security::Cryptography::BCRYPT_USE_SYSTEM_PREFERRED_RNG)} != 0 {
+            return Err("Cannot initialize the workspace picker capability.".into());
+        }
+        let workspace_grant=workspace_nonce.iter().map(|b|format!("{b:02x}")).collect::<String>();
         let mut cmd = Command::new(&node);
         cmd.arg("--experimental-transform-types")
             .arg("--disable-warning=ExperimentalWarning")
@@ -268,6 +278,7 @@ impl Sidecar {
             .arg(if legacy { "--legacy-dsh" } else { "--direct-api" })
             .current_dir(root)
             .env_clear()
+            .env("RELAY_WORKSPACE_NATIVE_GRANT",&workspace_grant)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -404,6 +415,7 @@ impl Sidecar {
         });
         Ok(Arc::new(Self {
             generation,
+            workspace_grant,
             job: Mutex::new(Some(job)),
             child: Mutex::new(child),
             writer: Mutex::new(Some(writer)),
@@ -412,6 +424,11 @@ impl Sidecar {
             dead,
             next: AtomicU64::new(1),
         }))
+    }
+    fn workspace_request(&self,method:&str,mut params:Value,timeout:Duration)->Result<Value>{
+        params.as_object_mut().ok_or("Invalid workspace request.")?
+            .insert("nativeGrant".into(),json!(&self.workspace_grant));
+        self.request("workspace",method,params,timeout)
     }
     fn request(
         &self,
@@ -1229,6 +1246,11 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             engine_call,
             pick_path,
+            workspace_browser::workspace_open,
+            workspace_browser::workspace_list,
+            workspace_browser::workspace_read,
+            workspace_browser::workspace_save_as,
+            workspace_browser::workspace_close,
             export_direct_chat,
             open_authorization,
             visual::review_freefall,
