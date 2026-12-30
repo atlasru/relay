@@ -20,6 +20,8 @@ const glyphs=Object.freeze({
   file:'M6 3.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V3.5Zm8 0V8h4m-9 5h6m-6 3h6',
   shield:'M12 3.5 5 6v5.3c0 3.8 3.3 7 7 9.2 3.7-2.2 7-5.4 7-9.2V6l-7-2.5Zm-2.8 8.6 1.8 1.8 3.7-3.7',
   chat:'M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.4-3.2a7.5 7.5 0 1 1 13.6-4.3Z',
+  more:'M5 12h.01M12 12h.01M19 12h.01',
+  archive:'M4 5h16v4H4zM5 9v10h14V9M9 13h6',
   check:'m5 12 4 4 10-10'
 });
 export function icon(name){

@@ -5,6 +5,9 @@ on:
     branches: [inference/effort-preview]
     paths:
       - 'ui-r13/**'
+      - 'bridge-r13.mjs'
+      - 'installer/**'
+      - '.github/workflows/windows-installer.yml'
       - 'modules-r13/**'
       - 'src-tauri-r13/**'
       - 'tests-r13/**'
@@ -74,8 +77,8 @@ jobs:
           rustc --version
           cargo --version
           $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'relay-target'
-          cargo test --locked --release --manifest-path src-tauri-r13/Cargo.toml credential::tests::protected_key_roundtrip
-          if ($LASTEXITCODE) { throw 'native credential test failed' }
+          cargo test --locked --release --manifest-path src-tauri-r13/Cargo.toml
+          if ($LASTEXITCODE) { throw 'native unit tests failed' }
           cargo build --locked --release --manifest-path src-tauri-r13/Cargo.toml
           if ($LASTEXITCODE) { throw 'native build failed' }
           $out = Join-Path $env:RUNNER_TEMP 'relay-effort-client'

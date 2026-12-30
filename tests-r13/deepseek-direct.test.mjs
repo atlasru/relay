@@ -313,3 +313,115 @@ test('unnamed conversations acquire readable local titles without extra requests
   assert.equal((await engine.call('sessions')).find(s=>s.id===id).title,row.title)
   assert.equal(calls.length,2)
 })
+
+const legacyId='direct-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+const historyMessage=(n,role,text,state)=>({id:'direct-message-aaaaaaaa-bbbb-cccc-dddd-'+n.toString(16).padStart(12,'0'),role,text,createdAt:n,state})
+
+test('legacy history remains intact across offline rename, archive, restart and restore; export is read-only',async t=>{
+  const {engine,stateDir,calls}=await fixture(t,()=>{throw Error('must not fetch')})
+  const path=join(stateDir,'direct-chat-v1.json')
+  const rows=[historyMessage(1,'user','Hello\nworld','complete'),{...historyMessage(2,'assistant','partial answer','error'),usage:{inputTokens:12}},
+    historyMessage(3,'user','Next','complete'),historyMessage(4,'assistant','stopped answer','stopped')]
+  const snapshot={version:1,sessions:[{id:legacyId,title:'Legacy title',updatedAt:1,messages:rows,model:{modelID:'deepseek-v4-pro',reasoningEffort:'high'}}]}
+  const before=JSON.stringify(snapshot)
+  await writeFile(path,before)
+  assert.equal((await engine.call('sessions'))[0].archived,false)
+  assert.deepEqual(await engine.call('sessions',{archived:true}),[])
+  const original=await engine.call('exportSession',{sessionID:legacyId,format:'json'})
+  assert.equal(original.filename,legacyId+'.json');assert.equal(original.mimeType,'application/json')
+  assert.deepEqual(JSON.parse(original.content).messages,rows)
+  assert.equal(await readFile(path,'utf8'),before)
+  const renamed=await engine.call('renameSession',{sessionID:legacyId,title:'Renamed chat'})
+  assert.equal(renamed.title,'Renamed chat');assert.equal(renamed.archived,false)
+  const archived=await engine.call('archiveSession',{sessionID:legacyId,archived:true})
+  assert.equal(archived.archived,true);assert.deepEqual(await engine.call('sessions'),[])
+  assert.deepEqual(await engine.call('sessions',{archived:true}),[archived])
+  assert.deepEqual(await engine.call('messages',{sessionID:legacyId}),rows)
+  const persisted=await readFile(path,'utf8')
+  assert.equal(JSON.parse(persisted).sessions.length,1)
+  assert.deepEqual(JSON.parse(persisted).sessions[0].messages,rows)
+  const plain=await engine.call('exportSession',{sessionID:legacyId,format:'text'})
+  assert.equal(plain.filename,legacyId+'.txt');assert.equal(plain.mimeType,'text/plain')
+  assert.match(plain.content,/Renamed chat\n/);assert.match(plain.content,/Archived: yes/)
+  assert.match(plain.content,/\[assistant \| error \| 2\]\npartial answer/)
+  assert.match(plain.content,/\[assistant \| stopped \| 4\]\nstopped answer/)
+  assert.equal(await readFile(path,'utf8'),persisted)
+  await engine.close()
+  const reopened=new DeepSeekDirectEngine({stateDir,fetchImpl:()=>{throw Error('must not fetch')}})
+  t.after(()=>reopened.close())
+  assert.deepEqual(await reopened.call('sessions',{archived:true}),[archived])
+  await reopened.call('authorize',auth)
+  await assert.rejects(send(reopened,legacyId,'not until restored'),/Unarchive/)
+  const restored=await reopened.call('archiveSession',{sessionId:legacyId,archived:false})
+  assert.equal(restored.archived,false);assert.equal(restored.title,'Renamed chat')
+  assert.deepEqual(await reopened.call('sessions'),[restored]);assert.deepEqual(await reopened.call('sessions',{archived:true}),[])
+  assert.deepEqual(await reopened.call('messages',{sessionID:legacyId}),rows)
+  assert.equal(calls.length,0)
+})
+
+test('history methods strictly validate IDs, titles, options and archives; manual default title survives first prompt',async t=>{
+  const {engine,stateDir,calls,events}=await fixture(t,()=>successful('ok'))
+  const {id}=await engine.call('newSession')
+  await engine.call('authorize',auth)
+  const path=join(stateDir,'direct-chat-v1.json'),saved=await readFile(path,'utf8')
+  const malformed=[
+    ['renameSession',{sessionID:id}],['renameSession',{sessionID:id,title:''}],['renameSession',{sessionID:id,title:'bad\nname'}],
+    ['renameSession',{sessionID:id,title:'x'.repeat(161)}],['renameSession',{sessionID:id,title:KEY}],
+    ['renameSession',{sessionID:id+'\n',title:'bad'}],['renameSession',{sessionID:'../file',title:'bad'}],
+    ['archiveSession',{sessionID:id}],['archiveSession',{sessionID:id,archived:'true'}],
+    ['archiveSession',{sessionID:id,archived:true,sessionId:legacyId}],['archiveSession',{sessionID:legacyId,archived:true}],
+    ['sessions',{archived:null}],['sessions',{archived:1}],['sessions',{all:true}],
+    ['exportSession',{sessionID:id,format:'html'}],['exportSession',{sessionID:id,format:'text',path:'anywhere'}],
+    ['exportSession',{sessionID:legacyId,format:'json'}],['deleteSession',{sessionID:id}],
+  ]
+  for(const [method,params] of malformed)await assert.rejects(engine.call(method,params))
+  assert.equal(await readFile(path,'utf8'),saved);assert.equal(calls.length,0)
+  await engine.call('renameSession',{sessionID:id,title:'New session'})
+  await send(engine,id,'Do not auto-rename me')
+  await waitFor(()=>isIdle(events,id))
+  assert.equal((await engine.call('sessions'))[0].title,'New session')
+  assert.equal(calls.length,1)
+})
+
+test('active chat cannot be changed or exported, stop enables export and other chat stays independently editable',async t=>{
+  const {engine,events,calls}=await fixture(t,()=>new Response(new ReadableStream({start(c){
+    c.enqueue(new TextEncoder().encode(frame(textChunk('partial'))))
+  }}),{headers:{'content-type':'text/event-stream'}}))
+  await engine.call('authorize',auth)
+  const id=await session(engine),other=await session(engine)
+  await send(engine,id,'stay active')
+  await waitFor(()=>events.some(e=>e.type==='text'&&e.data.sessionID===id))
+  await assert.rejects(engine.call('renameSession',{sessionID:id,title:'bad'}),/Stop the active/)
+  await assert.rejects(engine.call('archiveSession',{sessionID:id,archived:true}),/Stop the active/)
+  await assert.rejects(engine.call('exportSession',{sessionID:id,format:'json'}),/Stop the active/)
+  await engine.call('renameSession',{sessionID:other,title:'Independent'})
+  await engine.call('archiveSession',{sessionID:other,archived:true})
+  assert.equal((await engine.call('sessions',{archived:true}))[0].id,other)
+  await engine.call('abort',{sessionID:id})
+  await waitFor(()=>isIdle(events,id))
+  const snapshot=JSON.parse((await engine.call('exportSession',{sessionID:id,format:'json'})).content)
+  assert.equal(snapshot.messages[1].state,'stopped');assert.equal(snapshot.messages[1].text,'partial')
+  assert.equal((await engine.call('archiveSession',{sessionID:id,archived:true})).archived,true)
+  assert.equal(calls.length,1)
+})
+
+test('export redacts current exact key without rewriting history, removes text control escapes and rejects oversize snapshot',async t=>{
+  const {engine,stateDir,calls}=await fixture(t,()=>{throw Error('must not fetch')})
+  const path=join(stateDir,'direct-chat-v1.json')
+  const largeId='direct-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeee1'
+  const large=Array.from({length:18},(_,i)=>[historyMessage(i*2+10,'user','x'.repeat(64_000),'complete'),historyMessage(i*2+11,'assistant','','error')]).flat()
+  const before=JSON.stringify({version:1,sessions:[
+    {id:legacyId,title:'Title '+KEY,updatedAt:1,messages:[historyMessage(1,'user','line '+KEY+'\n\u001b[33mcolored','complete'),historyMessage(2,'assistant','partial','error')]},
+    {id:largeId,title:'Large',updatedAt:2,messages:large}]})
+  await writeFile(path,before)
+  await engine.call('authorize',auth)
+  const out=await engine.call('exportSession',{sessionID:legacyId,format:'json'})
+  assert.equal(JSON.stringify(out).includes(KEY),false)
+  const doc=JSON.parse(out.content)
+  assert.equal(doc.session.title,'Title [redacted]');assert.equal(doc.messages[0].text,'line [redacted]\n\u001b[33mcolored')
+  const txt=await engine.call('exportSession',{sessionID:legacyId,format:'text'})
+  assert.equal(txt.content.includes(KEY),false);assert.equal(txt.content.includes('\u001b'),false)
+  await assert.rejects(engine.call('exportSession',{sessionID:largeId,format:'json'}),/1 MiB/)
+  await assert.rejects(engine.call('exportSession',{sessionID:largeId,format:'text'}),/1 MiB/)
+  assert.equal(await readFile(path,'utf8'),before);assert.equal(calls.length,0)
+})

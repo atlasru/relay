@@ -11,12 +11,25 @@ DeepSeek API key in the first-run UI. It is not sent until you submit a chat
 request. The key can optionally be saved using Windows-user DPAPI; otherwise
 it stays in process memory. API billing applies. The direct adapter supports
 text chat only, with persistent local history and native low/high/max effort.
+The chat actions menu can rename a conversation, archive/restore it, or save
+a text/JSON export through the native Windows save dialog. Existing files are
+never overwritten; archived chats remain searchable in the Archived tab.
 
 The older DSH account/runtime integration is preserved only through the explicit
 developer launch option `--legacy-dsh` and the exact older prepared layout.
 Do not overwrite existing installations or import account secrets. Direct API
 history is separate. OpenCode and GGUF are optional; no model weights are
 bundled. See [product quality gates](PRODUCT-QUALITY.md).
+
+## Installer candidate
+
+The unsigned per-user setup installs a verified version folder and Start Menu
+shortcuts. Installed versions share their own `%LOCALAPPDATA%\Relay\DesktopData`
+profile; portable profiles are not migrated or overwritten. Running setup for
+an explicit newer revision changes the launch shortcut without deleting the
+previous payload. Uninstall removes only known application files and preserves
+user data. See [installer documentation](installer/README.md). Optional OpenCode,
+voice and local weights are not embedded in the base installer.
 
 ## Settings
 

@@ -48,6 +48,16 @@ try{
  assert.equal((await call('providers'))[0].connected,true)
  assert.equal((await call('usage',{sessionID:session.id})).state,'unavailable')
  assert.deepEqual(await call('messages',{sessionID:session.id}),[])
+ const renamed=await call('renameSession',{sessionID:session.id,title:'Offline archived chat'})
+ assert.equal(renamed.title,'Offline archived chat')
+ assert.equal((await call('archiveSession',{sessionID:session.id,archived:true})).archived,true)
+ assert.equal((await call('sessions')).length,0)
+ const archived=await call('sessions',{archived:true});assert.equal(archived[0].id,session.id)
+ const exported=await call('exportSession',{sessionID:session.id,format:'json'})
+ assert.equal(JSON.parse(exported.content).session.archived,true)
+ assert(!exported.content.includes('synthetic-fixture-key'))
+ assert.equal((await call('archiveSession',{sessionID:session.id,archived:false})).archived,false)
+ assert.equal((await call('sessions'))[0].title,'Offline archived chat')
  await close()
  const history=await readFile(join(data,'deepseek-direct','direct-chat-v1.json'),'utf8')
  assert(!history.includes('synthetic-fixture-key')); assert(history.includes(session.id))
@@ -57,7 +67,7 @@ try{
  assert.equal((await call('sessions'))[0].id,session.id)
  assert.equal((await call('providers'))[0].connected,false)
  await close()
- console.log('PASS direct bridge: clean offline start, auth in-memory, project rejection, history restart, no legacy runtime/profile')
+ console.log('PASS direct bridge: clean offline start, auth in-memory, project rejection, history management and restart, no legacy runtime/profile')
 }finally{
  if(child){try{await close()}catch{}}
  // This exact temporary directory was created above; no application or user profile is modified.

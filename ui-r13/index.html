@@ -192,7 +192,26 @@
   <dialog id="history-box" class="overlay search-dialog" aria-labelledby="history-title">
     <div class="dialog-head"><h2 id="history-title">Поиск чатов</h2><button class="icon" type="button" data-dismiss="history-box" aria-label="Закрыть поиск"><span data-icon="x" aria-hidden="true"></span></button></div>
     <div class="search-wrap"><span data-icon="search" aria-hidden="true"></span><input id="history-search" class="dialog-search" type="search" placeholder="Поиск по названию" aria-label="Поиск по названию" autocomplete="off"></div>
+    <div id="history-filters" class="history-filters" hidden>
+      <button id="history-active" class="history-filter" type="button" aria-pressed="true"></button>
+      <button id="history-archived" class="history-filter" type="button" aria-pressed="false"></button>
+    </div>
     <div id="history-list" class="history-list"></div>
+  </dialog>
+  <dialog id="chat-management" class="overlay chat-management" aria-labelledby="chat-management-title">
+    <div class="dialog-head"><h2 id="chat-management-title"></h2><button class="icon" type="button" data-dismiss="chat-management" aria-label="Close"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div class="chat-management-body">
+      <form id="chat-management-form">
+        <label id="chat-management-label" for="chat-management-name"></label>
+        <div class="chat-rename-row"><input id="chat-management-name" type="text" maxlength="160" autocomplete="off" required><button id="chat-management-rename" class="inline-button" type="submit"></button></div>
+      </form>
+      <div class="chat-management-actions">
+        <button id="chat-management-archive" class="chat-manage-action" type="button"><span data-icon="archive"></span><span id="chat-management-archive-label"></span></button>
+        <button id="chat-management-text" class="chat-manage-action" type="button"><span data-icon="file"></span><span id="chat-management-text-label"></span></button>
+        <button id="chat-management-json" class="chat-manage-action" type="button"><span data-icon="file"></span><span id="chat-management-json-label"></span></button>
+      </div>
+      <p id="chat-management-status" role="status" class="chat-management-status" hidden></p>
+    </div>
   </dialog>
   <dialog id="palette" class="overlay search-dialog" aria-labelledby="palette-title">
     <div class="dialog-head"><h2 id="palette-title">Команды</h2><button class="icon" type="button" data-dismiss="palette" aria-label="Закрыть команды"><span data-icon="x" aria-hidden="true"></span></button></div>

@@ -24,6 +24,7 @@ const MAX_FRAME = 256*1024
 const MAX_SESSIONS = 128
 const MAX_MESSAGES = 256
 const MAX_CONTEXT_MESSAGES = 128
+const MAX_EXPORT_BYTES = 1024*1024
 const DEADLINE = 10*60_000
 const FILE = 'direct-chat-v1.json'
 const MODE_CAPABILITIES = Object.freeze({project:false,customProvider:false,oauth:false,credentialPersistence:false})
@@ -32,8 +33,8 @@ const USAGE_FIELDS = ['inputTokens','outputTokens','reasoningTokens','cacheReadT
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const only = (v, keys) => object(v) && Object.keys(v).every(k=>keys.includes(k))
 const uuid = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'
-const SESSION_ID = new RegExp('^direct-'+uuid+'$','u')
-const MESSAGE_ID = new RegExp('^direct-message-'+uuid+'$','u')
+const SESSION_ID = new RegExp('^direct-'+uuid+'$(?![\\s\\S])','u')
+const MESSAGE_ID = new RegExp('^direct-message-'+uuid+'$(?![\\s\\S])','u')
 const modelID = value => MODEL_ROWS.some(row=>row.id === value)
 const validTime = n=>Number.isSafeInteger(n)&&n>=0
 const validCount = n=>Number.isSafeInteger(n)&&n>=0&&n<=2_000_000_000
@@ -41,7 +42,7 @@ const now = () => Date.now()
 const samePath = (a,b) => process.platform==='win32'?a.toLowerCase()===b.toLowerCase():a===b
 const fail = message=>{throw new Error(message)}
 const failHistory = ()=>fail('Direct DeepSeek chat history is invalid; it was not overwritten.')
-const historyFull = ()=>fail('Direct DeepSeek chat history is full. Start a fresh profile or archive old chats before sending.')
+const historyFull = ()=>fail('Direct DeepSeek chat history is full. Export your chats before starting a fresh profile; archiving does not remove data.')
 const abortError = ()=>new Error('Direct DeepSeek request cancelled.')
 const assertKey = key => {
   if(typeof key!=='string'||key.length<8||key.length>512||!/^[\x21-\x7e]+$/u.test(key))fail('Enter a valid DeepSeek API key.')
@@ -72,8 +73,8 @@ function titleFromPrompt(text) {
   // Avoid a paid naming request. Keep this local and deterministic.
   return chars.length>72?chars.slice(0,69).join('')+'...':clean||'New session';
 }
-function viewSession({id,title,updatedAt,model}) {
-  return {id,title,updatedAt,mode:'chat',workspaceGranted:false,permissionMode:'read-only',providerID:DIRECT_PROVIDER_ID,
+function viewSession({id,title,updatedAt,model,archived}) {
+  return {id,title,updatedAt,archived:archived===true,mode:'chat',workspaceGranted:false,permissionMode:'read-only',providerID:DIRECT_PROVIDER_ID,
     ...(model?{model:{providerID:DIRECT_PROVIDER_ID,modelID:model.modelID,reasoningEffort:model.reasoningEffort}}:{})}
 }
 function selectModel(model) {
@@ -99,7 +100,8 @@ function validateHistory(value) {
   if(!only(value,['version','sessions'])||value.version!==1||!Array.isArray(value.sessions)||value.sessions.length>MAX_SESSIONS)failHistory()
   const ids=new Set()
   return value.sessions.map(s=>{
-    if(!only(s,['id','title','updatedAt','messages','model'])||!SESSION_ID.test(s.id??'')||ids.has(s.id)||!validTime(s.updatedAt)||
+    if(!only(s,['id','title','updatedAt','messages','model','archived','titleCustomized'])||!SESSION_ID.test(s.id??'')||ids.has(s.id)||!validTime(s.updatedAt)||
+      s.archived!==undefined&&typeof s.archived!=='boolean'||s.titleCustomized!==undefined&&typeof s.titleCustomized!=='boolean'||
       !Array.isArray(s.messages)||s.messages.length>MAX_MESSAGES||s.messages.length%2!==0)failHistory()
     try { if(validateTitle(s.title)!==s.title)failHistory() } catch { failHistory() }
     ids.add(s.id)
@@ -119,7 +121,8 @@ function validateHistory(value) {
       return {id:m.id,role:m.role,text:m.text,createdAt:m.createdAt,state:m.state==='streaming'?'stopped':m.state,
         ...(m.usage===undefined?{}:{usage:storedUsage(m.usage)})}
     })
-    return {id:s.id,title:s.title,updatedAt:s.updatedAt,messages,...(model?{model}:{})}
+    return {id:s.id,title:s.title,updatedAt:s.updatedAt,messages,...(model?{model}:{}),
+      ...(s.archived!==undefined?{archived:s.archived}:{}),...(s.titleCustomized!==undefined?{titleCustomized:s.titleCustomized}:{})}
   })
 }
 
@@ -398,6 +401,43 @@ export class DeepSeekDirectEngine {
       return viewSession(session)
     })
   }
+  async #changeSession(method,params){
+    const renaming=method==='renameSession'
+    requirePlainChat(params,['sessionID','sessionId',renaming?'title':'archived'])
+    const id=sessionOf(params)
+    if(renaming&&params.title===undefined||!renaming&&typeof params.archived!=='boolean')fail('Invalid Direct DeepSeek chat update.')
+    const title=renaming?validateTitle(params.title):undefined
+    return this.#order(async()=>{
+      if(this.#job?.sessionID===id)fail('Stop the active Direct DeepSeek request before changing this chat.')
+      const session=this.#find(this.#history,id)
+      if(this.#key&&title?.includes(this.#key))fail('The Direct DeepSeek API key cannot be included in chat text.')
+      if(renaming?session.title===title&&session.titleCustomized===true:!!session.archived===params.archived)return viewSession(session)
+      const updated={...session,...(renaming?{title,titleCustomized:true}:{archived:params.archived}),updatedAt:now()}
+      await this.#save(this.#replace(this.#history,updated))
+      return viewSession(updated)
+    })
+  }
+  async #exportSession(params){
+    requirePlainChat(params,['sessionID','sessionId','format'])
+    const id=sessionOf(params),format=params.format
+    if(format!=='text'&&format!=='json')fail('Choose text or JSON for Direct DeepSeek export.')
+    return this.#order(()=>{
+      if(this.#job?.sessionID===id)fail('Stop the active Direct DeepSeek request before exporting this chat.')
+      const session=this.#find(this.#history,id)
+      const safe=value=>this.#key?outputFilter(this.#key)(value,true):value
+      const title=safe(session.title)
+      const messages=session.messages.map(m=>({...m,text:safe(m.text)}))
+      const metadata={...viewSession(session),title}
+      // Text is a human-readable snapshot; JSON keeps exact multiline content and message states.
+      const plain=value=>value.replace(/[^\P{Cc}\r\n\t]/gu,'')
+      const content=format==='json'?JSON.stringify({version:1,session:metadata,messages},null,2)+'\n':
+        [plain(title),'Session: '+id,'Archived: '+(metadata.archived?'yes':'no'),
+          ...(metadata.model?['Model: '+metadata.model.modelID+' ('+metadata.model.reasoningEffort+')']:[]),
+          ...messages.map(m=>'\n['+m.role+' | '+m.state+' | '+m.createdAt+']\n'+plain(m.text))].join('\n')+'\n'
+      if(Buffer.byteLength(content)>MAX_EXPORT_BYTES)fail('This Direct DeepSeek export exceeds the 1 MiB export limit.')
+      return {format,filename:id+(format==='json'?'.json':'.txt'),mimeType:format==='json'?'application/json':'text/plain',content}
+    })
+  }
   async #prompt(params){
     requirePlainChat(params,['sessionID','sessionId','text','model','inferenceProfile'])
     if(params.inferenceProfile!==undefined&&params.inferenceProfile!=='standard')
@@ -415,11 +455,12 @@ export class DeepSeekDirectEngine {
     try{
       await this.#order(async()=>{
         const s=this.#find(this.#history,id)
+        if(s.archived)fail('Unarchive this Direct DeepSeek chat before sending.')
         if(s.messages.length+2>MAX_MESSAGES)historyFull()
         messages=conversation(s,text,key)
         const user={id:'direct-message-'+randomUUID(),role:'user',text,createdAt:now(),state:'complete'}
         const assistant={id:job.messageID,role:'assistant',text:'',createdAt:now(),state:'streaming'}
-        const title=s.title==='New session'&&!s.messages.length?titleFromPrompt(text):s.title
+        const title=s.title==='New session'&&!s.titleCustomized&&!s.messages.length?titleFromPrompt(text):s.title
         const next=this.#replace(this.#history,{...s,title,model,updatedAt:now(),messages:[...s.messages,user,assistant]})
         // Reserve worst-case escaped output bytes before transmitting any user data.
         if(this.#data(next).length+MAX_REPLY_BYTES*6+4096>MAX_HISTORY_BYTES)historyFull()
@@ -517,9 +558,12 @@ export class DeepSeekDirectEngine {
         await this.#stop(false);return {connected:false}
       case 'cancelAuth':return {cancelled:false}
       case 'newSession':return this.#newSession(params)
+      case 'renameSession':case 'archiveSession':return this.#changeSession(method,params)
+      case 'exportSession':return this.#exportSession(params)
       case 'sessions':
-        requirePlainChat(params,[])
-        return this.#order(()=>this.#history.slice().sort((a,b)=>b.updatedAt-a.updatedAt).map(viewSession))
+        requirePlainChat(params,['archived'])
+        if(params.archived!==undefined&&typeof params.archived!=='boolean')fail('Invalid Direct DeepSeek archive filter.')
+        return this.#order(()=>this.#history.filter(s=>!!s.archived===!!params.archived).sort((a,b)=>b.updatedAt-a.updatedAt).map(viewSession))
       case 'messages':{
         requirePlainChat(params,['sessionID','sessionId'])
         const id=sessionOf(params)

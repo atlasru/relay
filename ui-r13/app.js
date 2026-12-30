@@ -13,7 +13,7 @@ import { resizeFrom,settleResize,firstStreamReveal,patchStreamBody } from './liv
 
 const chatRoutes=['opencode','dsh','local'];
 const map=Object.fromEntries(chatRoutes.map(k=>[k,{
-  title:engines[k].title,status:'unknown',sessions:[],selected:null,providers:[],sessionID:null,
+  title:engines[k].title,status:'unknown',sessions:[],archivedSessions:[],selected:null,providers:[],sessionID:null,
   histories:new Map(),streams:new Map(),pending:new Map(),permissions:new Map(),messageLoads:new Map(),
   draft:'',drafts:new Map(),workspace:'',workspaceChoice:'',workspaceGrants:new Set(),nextMode:'chat',toolTrail:new Map(),version:'',error:'',readyJob:null,startup:false,creating:false,
   sessionLoads:0,scroll:0,notice:'',bad:false
@@ -62,6 +62,7 @@ const projects=initProjects({
 const active=()=>map[route];
 const sessionOf=x=>x?.sessions.find(s=>s.id===x.sessionID);
 const directApi=x=>x?.mode==='direct-api';
+const directChat=(r,s)=>r==='dsh'&&directApi(map.dsh)&&typeof s?.id==='string'&&s.id.startsWith('direct-');
 const dshMode=x=>directApi(x)?'chat':sessionOf(x)?.mode??x.nextMode;
 const namedMode=(r,x)=>r==='dsh'||r==='opencode'&&activeProject?dshMode(x):null;
 const engineLabel=r=>engines[r]?.title??'Relay';
@@ -195,7 +196,7 @@ function renderSessions(){
     item.append(icon(s.mode==='project'?'folder':'chat'),node('span','session-name',s.title));
     item.title=[s.title,engineLabel(r),filename(s.workspace)].filter(Boolean).join(' · ');
     if(r===route&&s.id===x.sessionID)item.setAttribute('aria-current','true');
-    return item;
+    return directChat(r,s)?sessionWithActions(item,r,s,'rail'):item;
   });
   if(hiddenOC){
     const access=btn(t("Подключить папку OpenCode","Connect OpenCode folder"),()=>void connectProjectFolder(),'navrow project-link');
@@ -285,6 +286,7 @@ function renderState(){
   renderStatus(x.status,route==='dsh'&&!['starting','error'].includes(x.status)?'':engineState(route,x));
   renderNotice(x);
   renderToolState();
+  if($('chat-management')?.open)manageButtons();
 }
 function renderWelcome(){
   const x=active();if(!x)return;
@@ -1297,26 +1299,129 @@ palette.addEventListener('keydown',e=>{
   if(e.key==='Enter')runCommand(commandIndex);
   else if(commands.length){commandIndex=(commandIndex+(e.key==='ArrowDown'?1:-1)+commands.length)%commands.length;renderPalette();$('cmd-'+commandIndex)?.scrollIntoView({block:'nearest'});}
 });
-let historyIndex=0,historyButtons=[];
+let historyIndex=0,historyButtons=[],historyArchive=false,archiveSeq=0,archiveLoading=false,archiveError='',managedChat=null,managementBusy=false;
+
+function sessionWithActions(row,r,session,origin){
+  const wrapper=node('div','session-item '+(origin==='history'?'history-item':''));
+  if(session.archived)wrapper.dataset.archived='true';
+  const actions=btn('',()=>openChatManagement(r,session,origin),'session-actions icon');
+  const label=t('Действия с чатом: ','Chat actions: ')+session.title;
+  actions.setAttribute('aria-label',label);actions.title=label;
+  actions.append(icon('more'));
+  row.addEventListener('contextmenu',ev=>{ev.preventDefault();openChatManagement(r,session,origin);});
+  wrapper.append(row,actions);return wrapper;
+}
+function currentManaged(){
+  const m=managedChat;if(!m)return null;
+  const x=map[m.r];
+  return [...x.sessions,...x.archivedSessions].find(s=>s.id===m.id)??m.session;
+}
+function manageStatus(text='',bad=false){
+  const el=$('chat-management-status');el.textContent=text;el.classList.toggle('error',bad);toggle(el,!!text);
+}
+function manageButtons(){
+  const s=currentManaged(),busy=managementBusy,blocked=!s||map.dsh.pending.size>0||map.dsh.backendBusy||map.dsh.submitting;
+  const input=$('chat-management-name');
+  $('chat-management-rename').disabled=busy||blocked||!input.value.trim()||input.value.trim()===s?.title;
+  $('chat-management-archive').disabled=busy||blocked;
+  $('chat-management-text').disabled=busy||blocked;
+  $('chat-management-json').disabled=busy||blocked;
+  input.disabled=busy||blocked;
+  $('chat-management').querySelector('[data-dismiss=chat-management]').disabled=busy;
+  if(s)$('chat-management-archive-label').textContent=s.archived?t('Восстановить чат','Restore chat'):t('Архивировать чат','Archive chat');
+}
+function openChatManagement(r,s,origin){
+  if(!directChat(r,s)||managementBusy)return;
+  managedChat={r,id:s.id,session:s,origin};
+  $('chat-management-title').textContent=t('Управление чатом','Manage chat');
+  $('chat-management').querySelector('[data-dismiss=chat-management]').setAttribute('aria-label',t('Закрыть','Close'));
+  $('chat-management-label').textContent=t('Название','Title');
+  $('chat-management-rename').textContent=t('Сохранить','Save');
+  $('chat-management-text-label').textContent=t('Экспорт в TXT','Export TXT');
+  $('chat-management-json-label').textContent=t('Экспорт в JSON','Export JSON');
+  $('chat-management-name').value=s.title;
+  manageStatus(map.dsh.pending.size||map.dsh.backendBusy?t('Дождись завершения ответа.','Wait for the current response to finish.'):'');
+  manageButtons();modal($('chat-management'));
+  $('chat-management-name').focus({preventScroll:true});
+}
+async function refreshArchived(){
+  if(!directApi(map.dsh)||activeProject)return;
+  const seq=++archiveSeq;archiveLoading=true;archiveError='';renderHistoryResults();
+  try{
+    const rows=listOf(await call('dsh','sessions',{archived:true}),'sessions').map(asSession).filter(s=>s&&s.archived);
+    if(seq===archiveSeq)map.dsh.archivedSessions=rows;
+  }catch(e){if(seq===archiveSeq)archiveError=errorText(e);}
+  finally{if(seq===archiveSeq){archiveLoading=false;renderHistoryResults();}}
+}
+async function updateManaged(method,args){
+  const m=managedChat,s=currentManaged(),x=map.dsh;
+  if(!m||!s||managementBusy||x.pending.size||x.backendBusy||x.submitting)return;
+  if(method==='archiveSession'&&args.archived&&((x.sessionID===s.id?route==='dsh'?prompt.value:x.draft:x.drafts.get(draftKey(s.id)))||'').trim()){
+    manageStatus(t('Отправь или очисти черновик перед архивированием.','Send or clear the draft before archiving.'),true);return;
+  }
+  managementBusy=true;manageButtons();manageStatus(t('Сохранение…','Saving…'));
+  try{
+    const result=asSession(await call('dsh',method,{sessionID:s.id,...args}));
+    if(!result||result.id!==s.id)throw Error(t('Не удалось подтвердить изменение.','Could not confirm the change.'));
+    ++x.sessionLoads;++archiveSeq;archiveLoading=false;
+    x.sessions=x.sessions.filter(v=>v.id!==s.id);
+    x.archivedSessions=x.archivedSessions.filter(v=>v.id!==s.id);
+    (result.archived?x.archivedSessions:x.sessions).unshift(result);managedChat.session=result;
+    if(result.archived&&x.sessionID===s.id){
+      changeDraft('dsh',null,{blank:true});if(route==='dsh')renderMessages();
+    }
+    $('chat-management-name').value=result.title;
+    renderSessions();renderState();renderHistoryResults();manageStatus(method==='renameSession'?t('Название сохранено.','Title saved.'):result.archived?t('Чат в архиве. Его можно восстановить.','Chat archived. You can restore it.'):t('Чат восстановлен.','Chat restored.'));
+  }catch(e){manageStatus(errorText(e),true);}
+  finally{managementBusy=false;manageButtons();}
+}
+async function exportManaged(format){
+  const s=currentManaged(),x=map.dsh;if(!s||managementBusy||x.pending.size||x.backendBusy||x.submitting)return;
+  managementBusy=true;manageButtons();manageStatus('');
+  try{
+    const r=await native('export_direct_chat',{sessionId:s.id,format});
+    if(r?.saved===true)manageStatus(t('Экспорт сохранён: ','Export saved: ')+String(r.filename??''));
+    else if(r?.cancelled!==true)throw Error(t('Не удалось подтвердить экспорт.','Could not confirm the export.'));
+  }catch(e){manageStatus(errorText(e),true);}
+  finally{managementBusy=false;manageButtons();}
+}
+$('chat-management-name').addEventListener('input',manageButtons);
+$('chat-management-form').addEventListener('submit',ev=>{ev.preventDefault();void updateManaged('renameSession',{title:$('chat-management-name').value.trim()});});
+$('chat-management-archive').addEventListener('click',()=>{const s=currentManaged();if(s)void updateManaged('archiveSession',{archived:!s.archived});});
+$('chat-management-text').addEventListener('click',()=>void exportManaged('text'));
+$('chat-management-json').addEventListener('click',()=>void exportManaged('json'));
+$('chat-management').addEventListener('cancel',e=>{if(managementBusy)e.preventDefault();});
+$('chat-management').addEventListener('close',()=>{if(managementBusy)return;const m=managedChat;managedChat=null;if(m?.origin==='history'){renderHistoryResults();modal($('history-box'));$('history-search').focus();}});
+$('history-active').textContent=t('Чаты','Chats');$('history-archived').textContent=t('Архив','Archived');
+$('history-active').addEventListener('click',()=>{historyArchive=false;historyIndex=0;renderHistoryResults();});
+$('history-archived').addEventListener('click',()=>{historyArchive=true;historyIndex=0;void refreshArchived();});
 function renderHistoryResults(){
   const input=$('history-search'),result=$('history-list'),q=input.value.trim().toLocaleLowerCase();
-  const matches=(projects.ready()?chatRoutes.flatMap(r=>map[r].sessions.map(session=>({r,session}))):[])
+  const canArchive=directApi(map.dsh)&&!activeProject;
+  if(!canArchive)historyArchive=false;
+  toggle($('history-filters'),canArchive);
+  $('history-active').setAttribute('aria-pressed',String(!historyArchive));
+  $('history-archived').setAttribute('aria-pressed',String(historyArchive));
+  const matches=(projects.ready()?(historyArchive?map.dsh.archivedSessions.map(session=>({r:'dsh',session})):chatRoutes.flatMap(r=>map[r].sessions.map(session=>({r,session})))):[])
     .filter(({r,session})=>projects.belongs(r,session.id)===activeProject)
     .filter(({r,session})=>!q||[session.title,engines[r].title,filename(session.workspace)].join(' ').toLocaleLowerCase().includes(q))
     .sort((a,b)=>sessionTime(b.session.updatedAt)-sessionTime(a.session.updatedAt)).slice(0,100);
   historyIndex=Math.max(0,Math.min(historyIndex,matches.length-1));
   historyButtons=matches.map(({r,session},i)=>{
     const row=btn('',async()=>{
+      if(session.archived&&directChat(r,session)){openChatManagement(r,session,'history');return;}
       $('history-box').close();
       await openScopedSession(r,session.id);
     },'history-row'+(i===historyIndex?' keyboard-active':''));
     row.append(icon(session.mode==='project'?'folder':'chat'),node('span','history-name',session.title),node('small','',engines[r].title));
     return row;
   });
-  result.replaceChildren(...(historyButtons.length?historyButtons:[node('p','session-empty',q?t("Ничего не найдено","No results"):t("Здесь появятся сохранённые чаты","Saved chats will appear here"))]));
+  const content=historyButtons.map((row,i)=>directChat(matches[i].r,matches[i].session)?sessionWithActions(row,matches[i].r,matches[i].session,'history'):row);
+  const empty=historyArchive&&(archiveLoading||archiveError)?archiveError||t('Загрузка архива…','Loading archive…'):q?t('Ничего не найдено','No results'):historyArchive?t('Нет архивных чатов','No archived chats'):t('Здесь появятся сохранённые чаты','Saved chats will appear here');
+  result.replaceChildren(...(content.length?content:[node('p','session-empty',empty)]));
 }
 function openHistory(){
-  closeRailOverlay();closeComposerMenu();$('history-search').value='';historyIndex=0;
+  closeRailOverlay();closeComposerMenu();$('history-search').value='';historyIndex=0;historyArchive=false;
   renderHistoryResults();modal($('history-box'));$('history-search').focus();
   for(const r of chatRoutes)if(map[r].status==='ready'||r==='local')void refreshSessions(r);
 }

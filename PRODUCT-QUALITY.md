@@ -8,9 +8,10 @@ Source remains open; "product quality" describes engineering and interaction qua
 - Windows x64, WebView2, native Tauri shell and pinned bundled Node.
 - DeepSeek official API text chat without a DSH Host. Flash and Pro with declared native effort.
 - DSH 0.3.0-rc.4 remains an explicit legacy developer option, not a required component.
-- Own local, bounded history. Incomplete answers are not represented as successful responses.
+- Own local, bounded history, rename/restore/archive and native no-overwrite TXT/JSON export. Incomplete answers are not represented as successful responses.
 - Optional current-Windows-user DPAPI credential storage; no key import, no credential returned to renderer.
 - Optional OpenCode, GGUF, voice and DeskMate remain separate capabilities. Missing optional runtimes must not block chat. Unsupported buttons/states must be explained, not disguised.
+- Unsigned per-user installer candidate for an exact verified source revision; stable installed data is separate from portable profiles. Explicit newer-version setup, no silent updater or deletion of old user data.
 - No new claim of generic Persistent quality. Native high/max is not Persistent; local multi-pass remains experimental. A future adapter may do bounded, verified read-only retries, with explicit budget and cancellation, only after it demonstrates measurable value.
 
 ## Release gates (all required before calling a build stable)

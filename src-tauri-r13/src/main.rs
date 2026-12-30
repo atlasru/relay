@@ -4,6 +4,8 @@ mod deskmate;
 mod voice;
 mod visual;
 mod credential;
+mod installed_profile;
+mod chat_export;
 
 use serde_json::{json, Value};
 use std::{
@@ -592,6 +594,8 @@ fn allowed(engine: &str, method: &str) -> bool {
                 | "cancelAuth"
                 | "signOut"
                 | "saveProvider"
+                | "renameSession"
+                | "archiveSession"
         ),
         "local" => matches!(
             method,
@@ -918,6 +922,45 @@ async fn engine_call(
     }).await.map_err(|_|"Relay request worker stopped.".to_owned())?
 }
 #[tauri::command]
+async fn export_direct_chat(
+    window: tauri::WebviewWindow,
+    state: State<'_, Arc<Relay>>,
+    session_id: String,
+    format: String,
+) -> Result<Value> {
+    check_main(&window)?;
+    let s=state.inner().clone();
+    if legacy_dsh() || !valid_direct_id(&session_id) || !matches!(format.as_str(),"text"|"json") {
+        return Err("Direct DeepSeek chat export is unavailable.".into());
+    }
+    tauri::async_runtime::spawn_blocking(move||{
+        if s.qa.is_some(){return Ok(json!({"cancelled":true}));}
+        let ext=if format=="json"{"json"}else{"txt"};
+        let filename=format!("{session_id}.{ext}");
+        let result=s.sidecar()?.request("dsh","exportSession",json!({"sessionID":session_id,"format":format}),Duration::from_secs(30))?;
+        let mime=if ext=="json"{"application/json"}else{"text/plain"};
+        let content=result.get("content").and_then(Value::as_str).filter(|v|v.len()<=1024*1024)
+            .ok_or("Chat export exceeds the allowed size.")?;
+        if result.get("format").and_then(Value::as_str)!=Some(format.as_str())||
+           result.get("filename").and_then(Value::as_str)!=Some(filename.as_str())||
+           !result.get("mimeType").and_then(Value::as_str).is_some_and(|v|v.split(';').next()==Some(mime)){
+            return Err("Invalid chat export response.".into());
+        }
+        let dialog=s.app.dialog().file().set_title(ui_copy("Сохранить экспорт чата","Save chat export"))
+            .set_file_name(&filename).add_filter(if ext=="json"{"JSON"}else{"Text"},&[ext]);
+        let Some(chosen)=dialog.blocking_save_file().and_then(|p|p.into_path().ok())else{
+            return Ok(json!({"cancelled":true}));
+        };
+        // The renderer never supplies a destination. Do not overwrite an existing file.
+        let saved=chat_export::save_new(&chosen,ext,content,&s.root,&s.data)?;
+        Ok(json!({"saved":true,"filename":saved}))
+    }).await.map_err(|_|"Chat export worker stopped.".to_owned())?
+}
+fn valid_direct_id(id:&str)->bool{
+    let Some(rest)=id.strip_prefix("direct-")else{return false;};
+    rest.len()==36&&rest.bytes().enumerate().all(|(i,b)|if matches!(i,8|13|18|23){b==b'-'}else{b.is_ascii_digit()||(b'a'..=b'f').contains(&b)})
+}
+#[tauri::command]
 async fn pick_path(
     window: tauri::WebviewWindow,
     app: tauri::AppHandle,
@@ -1140,10 +1183,16 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
             let root = root_dir().map_err(std::io::Error::other)?;
+            let installed_requested=std::env::args().skip(1).any(|a|a=="--installed");
+            let installed_data=if qa{None}else{
+                let local=app.path().local_data_dir()?;
+                installed_profile::data_path(&root,&local,installed_requested).map_err(std::io::Error::other)?
+            };
+            let installed=installed_data.is_some();
             let data = if qa {
                 root.join("tests-r13")
                     .join(format!("native-qa-{}", std::process::id()))
-            } else {
+            } else if let Some(data)=installed_data {data} else {
                 root.join("Data")
             };
             fs::create_dir_all(&data)?;
@@ -1165,6 +1214,9 @@ fn main() {
             let builder = tauri::WebviewWindowBuilder::from_config(app, config)?;
             let builder = if qa {
                 builder.visible(false).data_directory(data.join("WebView"))
+            } else if installed {
+                installed_profile::plain_directory(&data.join("WebView")).map_err(std::io::Error::other)?;
+                builder.data_directory(data.join("WebView"))
             } else {
                 builder
             };
@@ -1177,6 +1229,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             engine_call,
             pick_path,
+            export_direct_chat,
             open_authorization,
             visual::review_freefall,
             visual::confirm_freefall,

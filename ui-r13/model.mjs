@@ -24,7 +24,7 @@ export function asSession(value) {
   return {id:x.id,title:String(x.title??'').trim()||t("Без названия","Untitled"),updatedAt:x.updatedAt??0,
     mode:x.mode==='project'?'project':x.mode==='chat'?'chat':null,
     workspace:typeof x.workspace==='string'?x.workspace:'',
-    workspaceGranted:x.workspaceGranted===true,
+    workspaceGranted:x.workspaceGranted===true,archived:x.archived===true,
     permissionMode:['read-only','ask','workspace'].includes(x.permissionMode)?x.permissionMode:null};
 }
 
