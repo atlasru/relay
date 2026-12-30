@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdtemp,mkdir,readFile,rm,stat} from 'node:fs/promises'
+import {mkdtemp,mkdir,readFile,rm,stat,realpath} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join,resolve,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createInterface} from 'node:readline'
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..')
-const scratch=await mkdtemp(join(tmpdir(),'relay-direct-bridge-'))
+const tempRoot=await realpath(tmpdir())
+const scratch=await mkdtemp(join(tempRoot,'relay-direct-bridge-'))
 const base=join(scratch,'empty-base'), data=join(scratch,'data')
 await mkdir(base);await mkdir(data)
 let child, reader, id=0
@@ -60,6 +61,6 @@ try{
 }finally{
  if(child){try{await close()}catch{}}
  // This exact temporary directory was created above; no application or user profile is modified.
- if(!scratch.startsWith(join(tmpdir(),'relay-direct-bridge-')))throw Error('Unsafe test cleanup')
+ if(!scratch.startsWith(join(tempRoot,'relay-direct-bridge-')))throw Error('Unsafe test cleanup')
  await rm(scratch,{recursive:true,force:true})
 }

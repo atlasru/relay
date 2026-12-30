@@ -237,6 +237,9 @@ function renderState(){
     ? (dshMode(railState)==='project'?(sessionOf(railState)?.workspace||railState.workspaceChoice):'')
     : (railState.workspaceChoice||railState.workspace);
   const savedFolder=projects.get(activeProject)?.workspace;
+  const showWorkspace=!(railRoute==='dsh'&&directApi(railState)&&!activeProject);
+  toggle($('workspace'),showWorkspace);
+  toggle(document.querySelector('.workspace-label'),showWorkspace);
   const shownFolder=activeProject?savedFolder:workspace;
   $('workspace-text').textContent=shownFolder?filename(shownFolder):t("Выбрать папку","Choose folder");
   $('workspace').title=shownFolder||t("Выбрать рабочую папку","Choose a working folder");
@@ -290,7 +293,8 @@ function renderWelcome(){
   const text=$('welcome-text');
   text.textContent=t("Выбери модель GGUF, чтобы начать чат на этом компьютере.","Choose a GGUF model to start a chat on this computer.");
   const connect=$('welcome-connect');
-  toggle(connect,directApi(x)&&!x.connected&&!activeProject&&x.status==='ready');
+  toggle(connect,directApi(x)&&x.status==='ready'&&(activeProject||!x.connected));
+  connect.textContent=activeProject?t('Перейти в OpenCode','Switch to OpenCode'):t('Подключить DeepSeek','Connect DeepSeek');
   if(directApi(x)){
     text.textContent=activeProject?t('Для работы с проектом выбери OpenCode.','Choose OpenCode for project work.'):!x.connected?t('Подключи API-ключ DeepSeek, чтобы начать.','Connect a DeepSeek API key to start.'):'';
     toggle(text,!!text.textContent);
@@ -1415,7 +1419,7 @@ const settingsUI=initSettings({
   }
 });
 $('model').addEventListener('click',()=>effort.show());
-$('welcome-connect').addEventListener('click',()=>catalog.show('accounts','',{origin:'welcome'}));
+$('welcome-connect').addEventListener('click',()=>{if(activeProject)void switchRoute('opencode');else catalog.show('accounts','',{origin:'welcome'});});
 $('workspace').addEventListener('click',()=>void workspaceCommand());
 $('new-session').addEventListener('click',()=>void freshChat());
 $('open-palette').addEventListener('click',openPalette);

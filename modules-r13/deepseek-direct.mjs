@@ -66,6 +66,12 @@ function validateTitle(value) {
     fail('Invalid Direct DeepSeek chat title.')
   return value
 }
+function titleFromPrompt(text) {
+  const clean=text.replace(/[\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/gu,' ').trim();
+  const chars=Array.from(clean);
+  // Avoid a paid naming request. Keep this local and deterministic.
+  return chars.length>72?chars.slice(0,69).join('')+'...':clean||'New session';
+}
 function viewSession({id,title,updatedAt,model}) {
   return {id,title,updatedAt,mode:'chat',workspaceGranted:false,permissionMode:'read-only',providerID:DIRECT_PROVIDER_ID,
     ...(model?{model:{providerID:DIRECT_PROVIDER_ID,modelID:model.modelID,reasoningEffort:model.reasoningEffort}}:{})}
@@ -413,7 +419,8 @@ export class DeepSeekDirectEngine {
         messages=conversation(s,text,key)
         const user={id:'direct-message-'+randomUUID(),role:'user',text,createdAt:now(),state:'complete'}
         const assistant={id:job.messageID,role:'assistant',text:'',createdAt:now(),state:'streaming'}
-        const next=this.#replace(this.#history,{...s,model,updatedAt:now(),messages:[...s.messages,user,assistant]})
+        const title=s.title==='New session'&&!s.messages.length?titleFromPrompt(text):s.title
+        const next=this.#replace(this.#history,{...s,title,model,updatedAt:now(),messages:[...s.messages,user,assistant]})
         // Reserve worst-case escaped output bytes before transmitting any user data.
         if(this.#data(next).length+MAX_REPLY_BYTES*6+4096>MAX_HISTORY_BYTES)historyFull()
         await this.#save(next)

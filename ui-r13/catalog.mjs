@@ -356,7 +356,7 @@ export function initCatalog({current,getEngine,loadProviders,invalidate,loadLoca
         if(providers.length){
           for(const p of providers){
             const row=btn(p.name,()=>void methodList(r,p),'pick-row');
-            row.append(node('small','',p.connected===true?t("Подключён","Connected"):p.connected===false?t("Не подключён","Not connected"):t("Статус неизвестен","Status unknown")));
+            row.append(node('small','',p.connected===true?(p.id==='deepseek-direct'?t('Ключ добавлен','Key added'):t("Подключён","Connected")):p.connected===false?t("Не подключён","Not connected"):t("Статус неизвестен","Status unknown")));
             group.append(row);
           }
         }else{

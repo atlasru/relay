@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {mkdtemp,mkdir,readFile,writeFile,rm,link} from 'node:fs/promises'
+import {mkdtemp,mkdir,readFile,writeFile,rm,link,realpath} from 'node:fs/promises'
 import {join,relative,sep} from 'node:path'
 import {tmpdir} from 'node:os'
 import {DeepSeekDirectEngine,DIRECT_ENDPOINT,DIRECT_PROVIDER_ID} from '../modules-r13/deepseek-direct.mjs'
@@ -25,7 +25,7 @@ function sse(text,{splits=[],status=200}={}){
 }
 const successful=(text='answer')=>sse(frame(textChunk(text))+frame(finish)+frame(usage)+done)
 async function scratch(t){
-  const parent=tmpdir(),dir=await mkdtemp(join(parent,'relay-direct-qa-'))
+  const parent=await realpath(tmpdir()),dir=await mkdtemp(join(parent,'relay-direct-qa-'))
   t.after(async()=>{const r=relative(parent,dir);if(r.startsWith('relay-direct-qa-')&&!r.includes(sep))await rm(dir,{recursive:true,force:true,maxRetries:3,retryDelay:100})})
   return dir
 }
@@ -296,4 +296,20 @@ test('stream size bounds and simultaneous stop/signout cannot leak credentials o
   await engine.call('start')
   await engine.call('authorize',auth)
   assert.equal((await engine.call('status')).connected,true)
+})
+
+test('unnamed conversations acquire readable local titles without extra requests',async t=>{
+  const {engine,events,calls}=await fixture(t,()=>successful('ok'))
+  await engine.call('authorize',auth)
+  const {id}=await engine.call('newSession',{})
+  const title='First line second line '+('🧩'.repeat(100))
+  await send(engine,id,'First line\nsecond line '+('🧩'.repeat(100)))
+  await waitFor(()=>isIdle(events,id))
+  const row=(await engine.call('sessions')).find(s=>s.id===id)
+  assert.equal(row.title,Array.from(title).slice(0,69).join('')+'...')
+  assert(row.title.isWellFormed());assert(row.title.length<=160)
+  await send(engine,id,'Follow-up')
+  await waitFor(()=>isIdle(events,id,2))
+  assert.equal((await engine.call('sessions')).find(s=>s.id===id).title,row.title)
+  assert.equal(calls.length,2)
 })
