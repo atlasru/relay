@@ -1,0 +1,824 @@
+[
+  {
+    "name": "ceil-multiple",
+    "development_cases": 5,
+    "held_out_cases": 146,
+    "baseline": {
+      "text": "n if n % 7 else n + 7",
+      "seconds": 5.100533071000029,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 12,
+        "prompt_tokens": 144,
+        "total_tokens": 156,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    "baseline_expression": "n if n % 7 else n + 7",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 2
+      },
+      "expected": 7,
+      "actual": 2
+    },
+    "retry": {
+      "text": "n if n >= 0 else 7 + n % 7",
+      "seconds": 2.8642683749999946,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 15,
+        "prompt_tokens": 217,
+        "total_tokens": 232,
+        "prompt_tokens_details": {
+          "cached_tokens": 155
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "n if n >= 0 else 7 + n % 7",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 1
+      },
+      "expected": 7,
+      "actual": 1
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 2
+      },
+      "expected": 7,
+      "actual": 2
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "n": 0
+      },
+      "expected": 0,
+      "actual": 7
+    }
+  },
+  {
+    "name": "digit-sum",
+    "development_cases": 5,
+    "held_out_cases": 995,
+    "baseline": {
+      "text": "n % 10 + (n // 10) % 10 + (n // 100) % 10 + (n // 1000) if n // 1000 else n % 100 // 10 + n % 10",
+      "seconds": 5.557928140999991,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 66,
+        "prompt_tokens": 144,
+        "total_tokens": 210,
+        "prompt_tokens_details": {
+          "cached_tokens": 108
+        }
+      }
+    },
+    "baseline_expression": "n % 10 + (n // 10) % 10 + (n // 100) % 10 + (n // 1000) if n // 1000 else n % 100 // 10 + n % 10",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 101
+      },
+      "expected": 2,
+      "actual": 1
+    },
+    "retry": {
+      "text": "n % 10 + (n // 10) % 10 + (n // 100) % 10 + (n // 1000) if n // 1000 else n % 100 // 10 + abs(n % 10 - 10)",
+      "seconds": 7.243808718999958,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 274,
+        "total_tokens": 346,
+        "prompt_tokens_details": {
+          "cached_tokens": 209
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "n % 10 + (n // 10) % 10 + (n // 100) % 10 + (n // 1000) if n // 1000 else n % 100 // 10 + abs(n % 10 - 10)",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 0
+      },
+      "expected": 0,
+      "actual": 10
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 1
+      },
+      "expected": 1,
+      "actual": 9
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "n": 908
+      },
+      "expected": 17,
+      "actual": 8
+    }
+  },
+  {
+    "name": "range-multiples",
+    "development_cases": 5,
+    "held_out_cases": 1421,
+    "baseline": {
+      "text": "a if a % 5 else 0 if b % 5 else (b - a) // 5 + 1",
+      "seconds": 3.6589090670000246,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 153,
+        "total_tokens": 180,
+        "prompt_tokens_details": {
+          "cached_tokens": 106
+        }
+      }
+    },
+    "baseline_expression": "a if a % 5 else 0 if b % 5 else (b - a) // 5 + 1",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": 0,
+        "b": 1
+      },
+      "expected": 1,
+      "actual": 0
+    },
+    "retry": {
+      "text": "a if a % 5 else 0 if b % 5 else (b - a) // 5 + (a > 0)",
+      "seconds": 4.297498280000013,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 31,
+        "prompt_tokens": 245,
+        "total_tokens": 276,
+        "prompt_tokens_details": {
+          "cached_tokens": 179
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "a if a % 5 else 0 if b % 5 else (b - a) // 5 + (a > 0)",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": 0,
+        "b": 0
+      },
+      "expected": 1,
+      "actual": 0
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": 0,
+        "b": 1
+      },
+      "expected": 1,
+      "actual": 0
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "a": 0,
+        "b": 7
+      },
+      "expected": 2,
+      "actual": 0
+    }
+  },
+  {
+    "name": "tiered-price",
+    "development_cases": 6,
+    "held_out_cases": 45,
+    "baseline": {
+      "text": "n // 5 * 4 + n % 5 * 3",
+      "seconds": 3.342136820999997,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 16,
+        "prompt_tokens": 169,
+        "total_tokens": 185,
+        "prompt_tokens_details": {
+          "cached_tokens": 111
+        }
+      }
+    },
+    "baseline_expression": "n // 5 * 4 + n % 5 * 3",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 2
+      },
+      "expected": 8,
+      "actual": 6
+    },
+    "retry": {
+      "text": "n // 5 * 4 + (n % 5 == 0) * (n % 5) * 3",
+      "seconds": 4.41144781600002,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 28,
+        "prompt_tokens": 246,
+        "total_tokens": 274,
+        "prompt_tokens_details": {
+          "cached_tokens": 184
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "n // 5 * 4 + (n % 5 == 0) * (n % 5) * 3",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 1
+      },
+      "expected": 4,
+      "actual": 0
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 2
+      },
+      "expected": 8,
+      "actual": 0
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "n": 1
+      },
+      "expected": 4,
+      "actual": 3
+    }
+  },
+  {
+    "name": "checkerboard",
+    "development_cases": 5,
+    "held_out_cases": 436,
+    "baseline": {
+      "text": "(x // 2 + y // 2) % 2 == 0 if x % 2 == y % 2 else 1 and (x // 2 + y // 2) % 2 == 1",
+      "seconds": 4.851477966999994,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 152,
+        "total_tokens": 200,
+        "prompt_tokens_details": {
+          "cached_tokens": 106
+        }
+      }
+    },
+    "baseline_expression": "(x // 2 + y // 2) % 2 == 0 if x % 2 == y % 2 else 1 and (x // 2 + y // 2) % 2 == 1",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "x": -10,
+        "y": -8
+      },
+      "expected": 1,
+      "actual": 0
+    },
+    "retry": {
+      "text": "(x + y) % 2 == 0",
+      "seconds": 2.8990146190000132,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 265,
+        "total_tokens": 276,
+        "prompt_tokens_details": {
+          "cached_tokens": 199
+        }
+      }
+    },
+    "selected": "retry",
+    "persistent_heldout_ok": true,
+    "retry_expression": "(x + y) % 2 == 0",
+    "retry_dev_ok": true,
+    "retry_dev_error": null,
+    "retry_heldout_ok": true,
+    "retry_heldout_error": null,
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "x": -1,
+        "y": 1
+      },
+      "expected": 1,
+      "actual": 0
+    }
+  },
+  {
+    "name": "short-clock",
+    "development_cases": 5,
+    "held_out_cases": 571,
+    "baseline": {
+      "text": "a if a >= b else 24 - (b if b > a else 24 - b) - abs(a - b)",
+      "seconds": 3.845844267000075,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 30,
+        "prompt_tokens": 164,
+        "total_tokens": 194,
+        "prompt_tokens_details": {
+          "cached_tokens": 110
+        }
+      }
+    },
+    "baseline_expression": "a if a >= b else 24 - (b if b > a else 24 - b) - abs(a - b)",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": 0,
+        "b": 1
+      },
+      "expected": 1,
+      "actual": 22
+    },
+    "retry": {
+      "text": "min(b - a, 24 - (b - a))",
+      "seconds": 3.5371091090000846,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 15,
+        "prompt_tokens": 261,
+        "total_tokens": 276,
+        "prompt_tokens_details": {
+          "cached_tokens": 193
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "min(b - a, 24 - (b - a))",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": 23,
+        "b": 1
+      },
+      "expected": 2,
+      "actual": -22
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": 1,
+        "b": 0
+      },
+      "expected": 1,
+      "actual": -1
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "a": 0,
+        "b": 23
+      },
+      "expected": 1,
+      "actual": -22
+    }
+  },
+  {
+    "name": "valid-triangle",
+    "development_cases": 5,
+    "held_out_cases": 724,
+    "baseline": {
+      "text": "(a > 0) * (b > 0) * (c > 0) * ((a + b > c) * (a + c > b) * (b + c > a))",
+      "seconds": 5.2863074290000895,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 44,
+        "prompt_tokens": 157,
+        "total_tokens": 201,
+        "prompt_tokens_details": {
+          "cached_tokens": 107
+        }
+      }
+    },
+    "baseline_expression": "(a > 0) * (b > 0) * (c > 0) * ((a + b > c) * (a + c > b) * (b + c > a))",
+    "baseline_dev_ok": true,
+    "baseline_heldout_ok": true,
+    "baseline_heldout_error": null,
+    "retry": null,
+    "selected": "baseline",
+    "persistent_heldout_ok": true
+  },
+  {
+    "name": "graduated-fee",
+    "development_cases": 5,
+    "held_out_cases": 46,
+    "baseline": {
+      "text": "n if n > 0 else 5 + (n - 3) * 2",
+      "seconds": 3.423758193000026,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 20,
+        "prompt_tokens": 169,
+        "total_tokens": 189,
+        "prompt_tokens_details": {
+          "cached_tokens": 106
+        }
+      }
+    },
+    "baseline_expression": "n if n > 0 else 5 + (n - 3) * 2",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 2
+      },
+      "expected": 5,
+      "actual": 2
+    },
+    "retry": {
+      "text": "n if n > 0 else 5 + abs(n - 3) * 2",
+      "seconds": 3.582189062999987,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 20,
+        "prompt_tokens": 250,
+        "total_tokens": 270,
+        "prompt_tokens_details": {
+          "cached_tokens": 188
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "n if n > 0 else 5 + abs(n - 3) * 2",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 0
+      },
+      "expected": 0,
+      "actual": 11
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 2
+      },
+      "expected": 5,
+      "actual": 2
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "n": 0
+      },
+      "expected": 0,
+      "actual": -1
+    }
+  },
+  {
+    "name": "midpoint-floor",
+    "development_cases": 5,
+    "held_out_cases": 1676,
+    "baseline": {
+      "text": "(a+b)//2 - abs(b-(a+b)//2)//2",
+      "seconds": 2.386301840000101,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 15,
+        "prompt_tokens": 144,
+        "total_tokens": 159,
+        "prompt_tokens_details": {
+          "cached_tokens": 106
+        }
+      }
+    },
+    "baseline_expression": "(a+b)//2 - abs(b-(a+b)//2)//2",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": -20,
+        "b": -17
+      },
+      "expected": -19,
+      "actual": -20
+    },
+    "retry": {
+      "text": "(a+b+abs(b)-abs(a))//2",
+      "seconds": 2.9342011730000195,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 12,
+        "prompt_tokens": 224,
+        "total_tokens": 236,
+        "prompt_tokens_details": {
+          "cached_tokens": 158
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "(a+b+abs(b)-abs(a))//2",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": -3,
+        "b": 0
+      },
+      "expected": -2,
+      "actual": -3
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": -20,
+        "b": -18
+      },
+      "expected": -19,
+      "actual": -20
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "a": -3,
+        "b": 0
+      },
+      "expected": -2,
+      "actual": -3
+    }
+  },
+  {
+    "name": "median-three",
+    "development_cases": 5,
+    "held_out_cases": 1327,
+    "baseline": {
+      "text": "a if a // 2 else b if b // 2 else c if c // 2 else (a + b) // 2 if (a + b) // 2 else (a + c) // 2 if (a + c) // 2 else (b + c) // 2 if (b + c) // 2 else 0",
+      "seconds": 6.628777416000048,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 78,
+        "prompt_tokens": 145,
+        "total_tokens": 223,
+        "prompt_tokens_details": {
+          "cached_tokens": 108
+        }
+      }
+    },
+    "baseline_expression": "a if a // 2 else b if b // 2 else c if c // 2 else (a + b) // 2 if (a + b) // 2 else (a + c) // 2 if (a + c) // 2 else (b + c) // 2 if (b + c) // 2 else 0",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": -5,
+        "b": -4,
+        "c": -4
+      },
+      "expected": -4,
+      "actual": -5
+    },
+    "retry": {
+      "text": "a if a // 2 else b if b // 2 else c if c // 2 else ((a + b) // 2 + (a + c) // 2 + (b + c) // 2) // 3 if ((a + b) // 2 + (a + c) // 2 + (b + c) // 2) // 3 else 0",
+      "seconds": 8.265214668999988,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 86,
+        "prompt_tokens": 292,
+        "total_tokens": 378,
+        "prompt_tokens_details": {
+          "cached_tokens": 222
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "a if a // 2 else b if b // 2 else c if c // 2 else ((a + b) // 2 + (a + c) // 2 + (b + c) // 2) // 3 if ((a + b) // 2 + (a + c) // 2 + (b + c) // 2) // 3 else 0",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": 3,
+        "b": 1,
+        "c": 2
+      },
+      "expected": 2,
+      "actual": 3
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": -5,
+        "b": -4,
+        "c": -4
+      },
+      "expected": -4,
+      "actual": -5
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "a": 3,
+        "b": 1,
+        "c": 2
+      },
+      "expected": 2,
+      "actual": 3
+    }
+  },
+  {
+    "name": "nearest-ties-down",
+    "development_cases": 6,
+    "held_out_cases": 145,
+    "baseline": {
+      "text": "n if n % 10 < 5 else n // 10 * 10",
+      "seconds": 2.723680934000072,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 21,
+        "prompt_tokens": 151,
+        "total_tokens": 172,
+        "prompt_tokens_details": {
+          "cached_tokens": 113
+        }
+      }
+    },
+    "baseline_expression": "n if n % 10 < 5 else n // 10 * 10",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 1
+      },
+      "expected": 0,
+      "actual": 1
+    },
+    "retry": {
+      "text": "n if n % 10 <= 5 else n // 10 * 10",
+      "seconds": 3.4301033039999993,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 21,
+        "prompt_tokens": 233,
+        "total_tokens": 254,
+        "prompt_tokens_details": {
+          "cached_tokens": 171
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "n if n % 10 <= 5 else n // 10 * 10",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 4
+      },
+      "expected": 0,
+      "actual": 4
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "n": 1
+      },
+      "expected": 0,
+      "actual": 1
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "n": 4
+      },
+      "expected": 0,
+      "actual": 4
+    }
+  },
+  {
+    "name": "signed-steps",
+    "development_cases": 5,
+    "held_out_cases": 2020,
+    "baseline": {
+      "text": "abs(a - b) // s * s + abs(a - b) % s",
+      "seconds": 3.467426219999993,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 18,
+        "prompt_tokens": 165,
+        "total_tokens": 183,
+        "prompt_tokens_details": {
+          "cached_tokens": 107
+        }
+      }
+    },
+    "baseline_expression": "abs(a - b) // s * s + abs(a - b) % s",
+    "baseline_dev_ok": false,
+    "baseline_heldout_ok": false,
+    "baseline_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": -8,
+        "b": -6,
+        "s": 2
+      },
+      "expected": 1,
+      "actual": 2
+    },
+    "retry": {
+      "text": "max((b - a) // s * s, (b - a) % s)",
+      "seconds": 3.7812611909999987,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 20,
+        "prompt_tokens": 252,
+        "total_tokens": 272,
+        "prompt_tokens_details": {
+          "cached_tokens": 182
+        }
+      }
+    },
+    "selected": "baseline",
+    "persistent_heldout_ok": false,
+    "retry_expression": "max((b - a) // s * s, (b - a) % s)",
+    "retry_dev_ok": false,
+    "retry_dev_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": 0,
+        "b": 9,
+        "s": 3
+      },
+      "expected": 3,
+      "actual": 9
+    },
+    "retry_heldout_ok": false,
+    "retry_heldout_error": {
+      "kind": "counterexample",
+      "input": {
+        "a": -8,
+        "b": -6,
+        "s": 2
+      },
+      "expected": 1,
+      "actual": 2
+    },
+    "development_witness": {
+      "kind": "counterexample",
+      "input": {
+        "a": 0,
+        "b": 9,
+        "s": 3
+      },
+      "expected": 3,
+      "actual": 9
+    }
+  }
+]

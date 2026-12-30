@@ -8,6 +8,7 @@
   <title>Relay</title>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="effort.css">
   <link rel="stylesheet" href="project.css">
   <link rel="stylesheet" href="settings.css">
   <link rel="stylesheet" href="deskmate-freefall.css">
@@ -92,7 +93,7 @@
                 <button id="permission-mode" type="button" class="control-pill mode-select" aria-haspopup="dialog" title="Доступ к рабочей папке" hidden><span data-icon="shield" aria-hidden="true"></span><span id="permission-mode-text">С подтверждением</span></button>
               </div>
               <div class="send-line">
-                <button id="model" type="button" class="control-pill model-button" aria-haspopup="dialog"><span id="model-text">Выбрать модель</span><span data-icon="chevron-down" aria-hidden="true"></span></button>
+                <button id="model" type="button" class="control-pill model-button" aria-haspopup="dialog"><span id="model-text">Выбрать модель</span><span id="model-effort-text" hidden></span><span data-icon="chevron-down" aria-hidden="true"></span></button>
                 <button id="send" class="send send-round" type="submit" disabled aria-label="Отправить" title="Отправить (Enter)"><span data-icon="up" aria-hidden="true"></span></button>
                 <button id="abort" class="send send-round abort" type="button" aria-label="Остановить ответ" title="Остановить ответ (Esc)" hidden><span data-icon="stop" aria-hidden="true"></span></button>
               </div>
@@ -202,6 +203,21 @@
     <div class="dialog-head"><h2 id="catalog-title">Модели</h2><button class="icon" type="button" data-dismiss="catalog" aria-label="Закрыть каталог"><span data-icon="x" aria-hidden="true"></span></button></div>
     <div id="catalog-body" class="catalog-body"></div>
     <div id="catalog-status" class="dial-foot" role="status" hidden></div>
+  </dialog>
+  <dialog id="effort-box" class="overlay" aria-labelledby="effort-title">
+    <div class="effort-heading">
+      <span class="icon" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-9 12h7l-1 8 10-13h-7z"/></svg></span>
+      <div class="effort-headings">
+        <h2 id="effort-title">Default</h2>
+        <button id="effort-model" type="button" aria-label="Select model"><span id="effort-model-name"></span><span data-icon="angle" aria-hidden="true"></span></button>
+      </div>
+      <button id="effort-reset" type="button" class="icon" title="Reset to default" aria-label="Reset to default"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 7.5M4 4v6h6"/></svg></button>
+    </div>
+    <p id="effort-hint" aria-live="polite"></p>
+    <div class="effort-controls">
+      <div id="effort-track"><div class="effort-fill" aria-hidden="true"></div><div id="effort-ticks" aria-hidden="true"></div><input id="effort-range" type="range" min="0" max="0" step="1" value="0" aria-label="Reasoning effort"></div>
+      <button id="effort-persistent" type="button" aria-label="Persistent" aria-pressed="false" disabled>∞</button>
+    </div>
   </dialog>
   <dialog id="mode-picker" class="overlay" aria-labelledby="mode-title">
     <div class="dialog-head"><h2 id="mode-title">Режим DeepSeek</h2><button class="icon" type="button" data-dismiss="mode-picker" aria-label="Закрыть режим DeepSeek"><span data-icon="x" aria-hidden="true"></span></button></div>

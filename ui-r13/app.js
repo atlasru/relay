@@ -4,6 +4,7 @@ import { t, getLanguage, localizeStatic } from './i18n.mjs';
 import { engines,listOf,asStatus,asSession,asMessage,asProviders,sessionTime,filename,errorText } from './model.mjs';
 import { initProjects } from './projects.mjs';
 import { initCatalog } from './catalog.mjs';
+import { initEffort,inferenceProgress } from './effort.mjs';
 import { initFreefall } from './freefall.mjs';
 import { initDeskWorkflow } from './desk-workflow.mjs';
 import { renderMarkdown } from './markdown.mjs';
@@ -44,6 +45,10 @@ const catalog=initCatalog({
   providerSettings:()=>openSettings('providers'),
   notify,
   select:selectCatalogModel
+});
+const effort=initEffort({
+  context:()=>{const x=map[route];return {engine:route,model:x?.selected,blocked:!!(x?.submitting||x?.creating||x?.startup||x?.permissionUpdating||x?.pending.has(x.sessionID)||desk?.busy(route))};},
+  onChange:()=>renderState(),openCatalog:()=>catalog.show('models','',{origin:'model'})
 });
 
 let activeProject='';
@@ -238,6 +243,7 @@ function renderState(){
   $('model-text').textContent=x.selected?.name||t("Выбрать модель","Select model");
   $('model').dataset.empty=String(!x.selected);
   $('model').title=x.selected ? x.selected.name:t("Выбрать модель (Ctrl+M)","Select model (Ctrl+M)");
+  effort.sync();
   toggle($('mode-select'),route==='dsh'||route==='opencode'&&!!activeProject);
   $('mode-select-text').textContent=current==='project'?(activeProject?t("Файлы","Files"):t("Проект","Project")):t("Чат","Chat");
   $('mode-select').dataset.project=String(current==='project');
@@ -263,7 +269,8 @@ function renderState(){
   toggle(busy,showBusy);busy.dataset.active=String(showBusy);
   const busyText=x.startup?t("Запускаю ","Starting ")+engineLabel(route):currentPending?.aborting?t("Останавливаю ответ","Stopping response"):
     x.streams.get(x.sessionID)?.size?t("Пишу ответ","Writing response"):t("Готовлю ответ","Preparing response");
-  if($('running-text').textContent!==busyText)$('running-text').textContent=busyText;
+  const progressText=currentPending?.aborting?null:currentPending?.inference?.label;
+  if($('running-text').textContent!==(progressText??busyText))$('running-text').textContent=progressText??busyText;
   $('send').disabled=!projects.ready()||!prompt.value.trim()||isPending||x.submitting===true||x.creating||x.permissionUpdating||desk?.busy(route)===true;
   $('abort').disabled=!!currentPending?.aborting;
   renderStatus(x.status,route==='dsh'&&!['starting','error'].includes(x.status)?'':engineState(route,x));
@@ -1067,6 +1074,7 @@ async function sendPrompt(){
       catalog.show('models',bound?t("Прежняя модель недоступна. Выбери модель для этого чата.","The previous model is unavailable. Select a model for this chat."):'',{origin:'model'});
       return;
     }
+    const effortArgs=effort.payload(r,model);
     id=selectedSession??await newSession(r,{matches:()=>canSend(),carry:true});
     if(!id||!canSend(id)||x.pending.has(id))return;
     bindSessionModel(r,id,model);
@@ -1079,7 +1087,7 @@ async function sendPrompt(){
     if(route===r&&prompt.value===raw){prompt.value='';resizeInput();}
     notify(r,'');
     if(route===r&&x.sessionID===id){followScroll=true;renderMessages();prompt.focus({preventScroll:true});}
-    const params=r==='local'?{sessionId:id,text}:{sessionID:id,text,model:{providerID:model.providerID,modelID:model.id}};
+    const params=r==='local'?{sessionId:id,text,...effortArgs}:{sessionID:id,text,model:{providerID:model.providerID,modelID:model.id,...effortArgs}};
     if(projectId)params.projectId=projectId;
     const answer=await call(r,'prompt',params);
     if(answer?.error)notify(r,String(answer.error),true);
@@ -1143,6 +1151,10 @@ function handleEvent(evt){
   const x=map[r];if(!x||!data)return;
   const id=data.sessionID??data.sessionId??data.session?.id;
   if(type==='status')setStatus(r,data);
+  if(type==='inference-progress'&&r==='local'&&x.pending.has(id)){
+    const progress=inferenceProgress(data.inference);
+    if(progress){x.pending.get(id).inference=progress;if(route===r&&x.sessionID===id)renderState();}
+  }
   if(type==='text'||type==='delta'||type==='text-delta')putStream(r,id,data,true);
   if(type==='message')putStream(r,id,data,false);
   if((type==='idle'||type==='done')&&typeof id==='string'&&x.pending.has(id))finish(r,id);
@@ -1387,7 +1399,7 @@ const settingsUI=initSettings({
     return '';
   }
 });
-$('model').addEventListener('click',()=>catalog.show('models','',{origin:'model'}));
+$('model').addEventListener('click',()=>effort.show());
 $('workspace').addEventListener('click',()=>void workspaceCommand());
 $('new-session').addEventListener('click',()=>void freshChat());
 $('open-palette').addEventListener('click',openPalette);

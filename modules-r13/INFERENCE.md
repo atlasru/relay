@@ -124,3 +124,32 @@ unadvertised variant generated no model request. The same isolated runtime
 test passed the existing scoped project, permission, restart/history and
 private-chat checks. This verifies adapter propagation, not a paid provider
 account or an actual model's reasoning quality.
+
+### Composer effort selector
+
+The model pill opens a compact discrete effort slider when the current
+catalog advertises capabilities. Native effort and variant IDs are carried to
+the correct IPC field; the infinity control is enabled only for the exact
+advertised Persistent variant, or the explicitly experimental local mode.
+A removed capability blocks submission and preserves the draft instead of
+quietly sending a different request. The provider default can be restored,
+and an expensive choice is not persisted across app restarts or carried to
+a different model. The app shows verified local stage progress during a
+pending Persistent request. DeskMate quick chat retains its existing default.
+
+Windows validation: 82 unit/loopback tests, 81 passed, one skipped optional
+TLS fixture, zero failures. Four effort UI flows and eight existing model
+catalog regression flows passed in headless Edge with synthetic data,
+including a narrow viewport and exact IPC fields. The browser test is not
+a native build or a live provider result.
+
+### Independent verified-retry experiment
+
+See [benchmarks/verified-retry/REPORT.md](../benchmarks/verified-retry/REPORT.md)
+for the locked script and paired output on 12 restricted synthesis tasks.
+One counterexample-guided retry improved Qwen2.5 1.5B from 1/12 to 3/12
+(2.024x latency), 3B from 1/12 to 2/12 (1.940x). These are narrowly
+verifiable tasks; most answers still failed. This separate research mode
+is not part of generic Persistent or the runtime. An objective verifier,
+an explicit bound and an unresolved state on failure are prerequisites,
+not a reason to default to more model calls.

@@ -1,4 +1,5 @@
 import {t} from './i18n.mjs';
+import {effortMetadata} from './effort.mjs';
 export const engines=Object.freeze({
   opencode:{title:'OpenCode',runtime:'OpenCode',description:t("Работа с проектом и инструментами OpenCode","Project work with OpenCode tools")},
   dsh:{title:'DeepSeek',runtime:'DeepSeek',description:t("Чат и работа с файлами через DeepSeek Harness","Chat and file tools through DeepSeek Harness")},
@@ -40,7 +41,7 @@ export function asProviders(value) {
     id:p.id,name:String(p.name||p.id),connected:typeof p.connected==='boolean' ? p.connected : null,
     models:(Array.isArray(p.models) ? p.models : Object.values(p.models ?? {}))
       .filter(m=>m && typeof m.id==='string' && m.id)
-      .map(m=>({id:m.id,name:String(m.name||m.id),providerID:String(m.providerID||p.id)}))
+      .map(m=>({id:m.id,name:String(m.name||m.id),providerID:String(m.providerID||p.id),...effortMetadata(m)}))
   }));
 }
 

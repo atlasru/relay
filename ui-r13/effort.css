@@ -1,0 +1,50 @@
+/* Compact, model-aware effort surface. The track is local CSS, no external assets. */
+#model[data-effort="true"] { max-inline-size:clamp(125px,34vw,298px) }
+#model-effort-text { flex:none; margin-inline-start:1px; color:var(--dim); font-size:.94em; font-weight:550; white-space:nowrap; max-inline-size:100px; overflow:hidden; text-overflow:ellipsis }
+#model-effort-text[data-tone="high"] { color:#91caff }
+#model-effort-text[data-tone="ultra"], #model-effort-text[data-tone="persistent"] { color:#c49bff }
+:root[data-theme="light"] #model-effort-text[data-tone="high"] { color:#075ab1 }
+:root[data-theme="light"] #model-effort-text[data-tone="ultra"], :root[data-theme="light"] #model-effort-text[data-tone="persistent"] { color:#7139bb }
+#effort-box { position:fixed; margin:0; width:min(366px,calc(100vw - 20px)); max-height:calc(100vh - 20px); padding:14px 14px 15px; border-radius:21px; box-shadow:var(--popup-shadow); overflow:auto; --effort-color:var(--muted); --effort-fill-color:#159af5 }
+#effort-box::backdrop { background:#0001 }
+#effort-box[data-tone="high"] { --effort-color:#98ceff; --effort-fill-color:#078ff7 }
+#effort-box[data-tone="ultra"] { --effort-color:#be91fb; --effort-fill-color:linear-gradient(100deg,#6eabff,#993aff 75%,#753af0) }
+#effort-box[data-tone="persistent"] { --effort-color:#c49bff; --effort-fill-color:linear-gradient(100deg,#6c47a3,#583290) }
+:root[data-theme="light"] #effort-box[data-tone="high"] { --effort-color:#075ab1 }
+:root[data-theme="light"] #effort-box[data-tone="ultra"], :root[data-theme="light"] #effort-box[data-tone="persistent"] { --effort-color:#7139bb }
+.effort-heading { display:grid; grid-template-columns:30px minmax(0,1fr) 30px; align-items:start; gap:4px }
+.effort-heading .icon { width:30px; height:30px; color:var(--dim) }
+.effort-heading .glyph { width:20px; height:20px }
+.effort-headings { min-width:0; text-align:center }
+#effort-title { font-weight:650; font-size:21px; line-height:1.24; margin:0; color:var(--effort-color); overflow-wrap:anywhere }
+#effort-model { display:inline-flex; max-width:100%; align-items:center; justify-content:center; gap:4px; color:var(--muted); padding:4px 5px; border-radius:6px; font-size:15px; font-weight:550 }
+#effort-model:hover { color:var(--text); background:var(--hover) }
+#effort-model-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+#effort-model .glyph { width:12px; height:12px; flex:none }
+#effort-hint { color:var(--dim); margin:7px 0 15px; min-height:17px; font-size:12px; text-align:center; line-height:1.4 }
+.effort-controls { display:grid; grid-template-columns:minmax(0,1fr) 43px; align-items:center; gap:9px }
+#effort-track { height:36px; position:relative; border-radius:999px; isolation:isolate; background:var(--subtle); border:1px solid color-mix(in srgb,var(--edge) 80%,transparent); overflow:visible; --effort-fill:0% }
+.effort-fill { inset:0 auto 0 0; width:var(--effort-fill); position:absolute; border-radius:999px; background:var(--effort-fill-color); overflow:hidden; transition:width .13s ease }
+#effort-box[data-tone="ultra"] .effort-fill::after,#effort-box[data-tone="persistent"] .effort-fill::after { content:''; position:absolute; inset:0; opacity:.72; background:radial-gradient(circle at 8% 30%,#fffc 0 1.3px,transparent 1.7px),radial-gradient(circle at 33% 70%,#fff8 0 1.6px,transparent 2px),radial-gradient(circle at 49% 20%,#fff9 0 1.2px,transparent 1.7px),radial-gradient(circle at 70% 55%,#fff8 0 1.5px,transparent 2px),radial-gradient(circle at 88% 24%,#fffc 0 1.2px,transparent 1.6px); background-size:67px 34px,89px 41px,59px 30px,113px 38px,83px 33px }
+#effort-ticks { position:absolute; inset:0 12px; display:flex; align-items:center; justify-content:space-between; pointer-events:none; gap:1px }
+#effort-ticks span { width:4px; height:4px; flex:0 1 4px; border-radius:100%; background:#ffffff56 }
+#effort-ticks span:only-child { margin:auto }
+#effort-range { -webkit-appearance:none; appearance:none; border:0; background:transparent; min-width:0; width:100%; height:100%; position:absolute; inset:0; margin:0; padding:0; z-index:1; cursor:pointer; outline:none }
+#effort-range::-webkit-slider-thumb { -webkit-appearance:none; width:36px; height:36px; border:1px solid #0001; border-radius:50%; background:#fff; box-shadow:0 1px 5px #0003 }
+#effort-range::-moz-range-thumb { width:34px; height:34px; border:1px solid #0001; border-radius:50%; background:#fff }
+#effort-range:disabled { cursor:default; opacity:.7 }
+#effort-track[data-persistent="true"] #effort-range::-webkit-slider-thumb { opacity:0 }
+#effort-track[data-persistent="true"] #effort-range::-moz-range-thumb { opacity:0 }
+#effort-range:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:999px }
+#effort-persistent { width:43px; height:43px; border-radius:50%; background:#fff; color:#646464; font-size:27px; font-weight:400; line-height:1; display:grid; place-items:center; flex:none; border:1px solid #0001; box-shadow:0 1px 5px #0001 }
+#effort-persistent[aria-pressed="true"] { color:#7432ba; border-color:#c49bff }
+#effort-persistent:disabled { background:var(--hover); border-color:var(--edge); opacity:.52; color:var(--dim); box-shadow:none; cursor:not-allowed }
+#effort-persistent:hover:not(:disabled) { background:#f4eaff }
+@media(max-width:540px){#model[data-effort="true"] { max-inline-size:clamp(104px,41vw,190px) } #model-effort-text{max-inline-size:76px} #effort-box{padding:12px}}
+@media(prefers-reduced-motion:reduce){.effort-fill{transition:none}}
+@media(forced-colors:active){#effort-track,#effort-persistent{border:1px solid ButtonText}.effort-fill{background:Highlight}#effort-range::-webkit-slider-thumb{background:ButtonText}.effort-fill::after{display:none}}
+
+
+#effort-box[data-tone="persistent"] .effort-controls { gap:0 }
+#effort-box[data-tone="persistent"] #effort-track { margin-inline-end:-21px; border-radius:999px 0 0 999px }
+#effort-box[data-tone="persistent"] #effort-persistent { position:relative; z-index:2 }
