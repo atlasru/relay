@@ -1,0 +1,7 @@
+# Local result logs and executable plan assemblies are not repository files.
+live-results.jsonl
+continuation-results.jsonl
+adaptive-results.jsonl
+*-plan.json
+*-generated.py
+__pycache__/

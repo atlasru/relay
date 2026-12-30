@@ -1,0 +1,951 @@
+[
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "sessionize",
+    "reserve_peak_usd": "0.0051342",
+    "seconds": 3.29,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 221,
+      "completion": 764,
+      "cache_hit": 0,
+      "reasoning": 551
+    },
+    "estimated_peak_usd": "0.0009831",
+    "estimated_offpeak_usd": "0.00049155",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ordered AS (\n  SELECT user, ts, seq,\n         LAG(ts) OVER (PARTITION BY user ORDER BY ts, seq) AS prev_ts\n  FROM events\n),\nmarked AS (\n  SELECT user, ts, seq,\n         CASE WHEN prev_ts IS NULL OR ts - prev_ts > 30 THEN 1 ELSE 0 END AS is_new\n  FROM ordered\n),\nsessionized AS (\n  SELECT user, ts, seq,\n         SUM(is_new) OVER (\n           PARTITION BY user ORDER BY ts, seq\n           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n         ) AS session_num\n  FROM marked\n)\nSELECT user,\n       session_num,\n       MIN(ts) AS start_ts,\n       MAX(ts) AS end_ts,\n       COUNT(*) AS event_count\nFROM sessionized\nGROUP BY user, session_num\nORDER BY user, session_num;"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "sessionize",
+    "reserve_peak_usd": "0.0051342",
+    "seconds": 8.08,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 221,
+      "completion": 1777,
+      "cache_hit": 0,
+      "reasoning": 1611
+    },
+    "estimated_peak_usd": "0.0021987",
+    "estimated_offpeak_usd": "0.00109935",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ordered AS (SELECT user, ts, seq, LAG(ts) OVER (PARTITION BY user ORDER BY ts, seq) AS prev_ts FROM events), flagged AS (SELECT user, ts, seq, CASE WHEN prev_ts IS NULL OR ts - prev_ts > 30 THEN 1 ELSE 0 END AS new_session FROM ordered), sessionized AS (SELECT user, ts, seq, SUM(new_session) OVER (PARTITION BY user ORDER BY ts, seq ROWS UNBOUNDED PRECEDING) AS session_num FROM flagged) SELECT user, session_num, MIN(ts) AS start_ts, MAX(ts) AS end_ts, COUNT(*) AS event_count FROM sessionized GROUP BY user, session_num ORDER BY user, session_num"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "sessionize",
+    "reserve_peak_usd": "0.02721048",
+    "seconds": 33.89,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 272,
+      "completion": 1913,
+      "cache_hit": 0,
+      "reasoning": 1745
+    },
+    "estimated_peak_usd": "0.00793452",
+    "estimated_offpeak_usd": "0.00396726",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ordered AS ( SELECT user, ts, seq, LAG(ts) OVER (PARTITION BY user ORDER BY ts, seq) AS prev_ts FROM events ), flagged AS ( SELECT user, ts, seq, CASE WHEN prev_ts IS NULL OR ts - prev_ts > 30 THEN 1 ELSE 0 END AS is_new FROM ordered ), sessionized AS ( SELECT user, ts, seq, SUM(is_new) OVER (PARTITION BY user ORDER BY ts, seq ROWS UNBOUNDED PRECEDING) AS session_num FROM flagged ) SELECT user, session_num, MIN(ts) AS start_ts, MAX(ts) AS end_ts, COUNT(*) AS event_count FROM sessionized GROUP BY user, session_num ORDER BY user, session_num;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "sessionize",
+    "reserve_peak_usd": "0.02721048",
+    "seconds": 43.636,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 285,
+      "completion": 2325,
+      "cache_hit": 0,
+      "reasoning": 2148
+    },
+    "estimated_peak_usd": "0.0095832",
+    "estimated_offpeak_usd": "0.0047916",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ordered AS (\n  SELECT user, ts, seq,\n    LAG(ts) OVER (PARTITION BY user ORDER BY ts, seq) AS prev_ts\n  FROM events\n),\nsessionized AS (\n  SELECT user, ts, seq,\n    SUM(CASE WHEN prev_ts IS NULL OR ts - prev_ts > 30 THEN 1 ELSE 0 END)\n      OVER (PARTITION BY user ORDER BY ts, seq ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS session_num\n  FROM ordered\n)\nSELECT user, session_num, MIN(ts) AS start_ts, MAX(ts) AS end_ts, COUNT(*) AS event_count\nFROM sessionized\nGROUP BY user, session_num\nORDER BY user, session_num;"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "latest-revision",
+    "reserve_peak_usd": "0.005124",
+    "seconds": 3.296,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 209,
+      "completion": 840,
+      "cache_hit": 0,
+      "reasoning": 723
+    },
+    "estimated_peak_usd": "0.0010707",
+    "estimated_offpeak_usd": "0.00053535",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ranked AS (SELECT account, invoice, status, amount, ROW_NUMBER() OVER (PARTITION BY account, invoice ORDER BY rev DESC) AS rn FROM versions), paid AS (SELECT account, invoice, amount FROM ranked WHERE rn = 1 AND status = 'paid') SELECT p.id AS id, COUNT(paid.invoice) AS paid_count, COALESCE(SUM(paid.amount), 0) AS paid_total FROM people p LEFT JOIN paid ON paid.account = p.id GROUP BY p.id ORDER BY p.id"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "latest-revision",
+    "reserve_peak_usd": "0.005124",
+    "seconds": 1.777,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 209,
+      "completion": 450,
+      "cache_hit": 0,
+      "reasoning": 317
+    },
+    "estimated_peak_usd": "0.0006027",
+    "estimated_offpeak_usd": "0.00030135",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH latest AS (SELECT account, invoice, status, amount, ROW_NUMBER() OVER (PARTITION BY account, invoice ORDER BY rev DESC) AS rn FROM versions), paid AS (SELECT account, COUNT(*) AS paid_count, SUM(amount) AS paid_total FROM latest WHERE rn = 1 AND status = 'paid' GROUP BY account) SELECT p.id AS id, COALESCE(paid.paid_count, 0) AS paid_count, COALESCE(paid.paid_total, 0) AS paid_total FROM people p LEFT JOIN paid ON paid.account = p.id ORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "latest-revision",
+    "reserve_peak_usd": "0.0271656",
+    "seconds": 18.219,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 273,
+      "completion": 959,
+      "cache_hit": 0,
+      "reasoning": 809
+    },
+    "estimated_peak_usd": "0.004158",
+    "estimated_offpeak_usd": "0.002079",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH latest AS (\n  SELECT account, invoice, status, amount\n  FROM (\n    SELECT account, invoice, rev, status, amount,\n           ROW_NUMBER() OVER (PARTITION BY account, invoice ORDER BY rev DESC) AS rn\n    FROM versions\n  )\n  WHERE rn = 1 AND status = 'paid'\n)\nSELECT p.id,\n       COALESCE(COUNT(l.invoice), 0) AS paid_count,\n       COALESCE(SUM(l.amount), 0) AS paid_total\nFROM people p\nLEFT JOIN latest l ON l.account = p.id\nGROUP BY p.id\nORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "latest-revision",
+    "reserve_peak_usd": "0.0271656",
+    "seconds": 47.517,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 260,
+      "completion": 2490,
+      "cache_hit": 0,
+      "reasoning": 2350
+    },
+    "estimated_peak_usd": "0.0102036",
+    "estimated_offpeak_usd": "0.0051018",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH latest_versions AS (SELECT account, invoice, amount, status, ROW_NUMBER() OVER (PARTITION BY account, invoice ORDER BY rev DESC) AS rn FROM versions), paid_latest AS (SELECT account, COUNT(*) AS paid_count, SUM(amount) AS paid_total FROM latest_versions WHERE rn = 1 AND status = 'paid' GROUP BY account) SELECT p.id, COALESCE(pl.paid_count, 0) AS paid_count, COALESCE(pl.paid_total, 0) AS paid_total FROM people p LEFT JOIN paid_latest pl ON pl.account = p.id ORDER BY p.id"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "asof-price",
+    "reserve_peak_usd": "0.0051483",
+    "seconds": 5.604,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 232,
+      "completion": 1518,
+      "cache_hit": 0,
+      "reasoning": 1317
+    },
+    "estimated_peak_usd": "0.0018912",
+    "estimated_offpeak_usd": "0.0009456",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH op AS (SELECT o.sku AS sku, o.qty AS qty, (SELECT pr.price FROM prices pr WHERE pr.sku = o.sku AND pr.ts <= o.ts ORDER BY pr.ts DESC, pr.rev DESC LIMIT 1) AS chosen_price, EXISTS (SELECT 1 FROM prices pr WHERE pr.sku = o.sku AND pr.ts <= o.ts) AS has_price FROM orders o) SELECT p.id AS sku, COUNT(op.sku) AS order_count, COALESCE(SUM(CASE WHEN op.sku IS NOT NULL AND op.has_price = 0 THEN 1 ELSE 0 END), 0) AS missing_price_count, COALESCE(SUM(CASE WHEN op.has_price = 1 THEN op.qty * op.chosen_price ELSE 0 END), 0) AS revenue FROM people p LEFT JOIN op ON op.sku = p.id GROUP BY p.id ORDER BY p.id"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "asof-price",
+    "reserve_peak_usd": "0.0051483",
+    "seconds": 11.103,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 232,
+      "completion": 2638,
+      "cache_hit": 0,
+      "reasoning": 2410
+    },
+    "estimated_peak_usd": "0.0032352",
+    "estimated_offpeak_usd": "0.0016176",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH chosen AS (\n  SELECT o.order_id AS order_id,\n         o.sku AS sku,\n         o.qty AS qty,\n         (SELECT pr.price\n            FROM prices AS pr\n           WHERE pr.sku = o.sku\n             AND pr.ts <= o.ts\n           ORDER BY pr.ts DESC, pr.rev DESC\n           LIMIT 1) AS price\n    FROM orders AS o\n)\nSELECT p.id AS sku,\n       COUNT(c.sku) AS order_count,\n       COALESCE(SUM(CASE WHEN c.sku IS NOT NULL AND c.price IS NULL THEN 1 ELSE 0 END), 0) AS missing_price_count,\n       COALESCE(SUM(CASE WHEN c.sku IS NOT NULL AND c.price IS NOT NULL THEN COALESCE(c.qty, 0) * c.price ELSE 0 END), 0) AS revenue\n  FROM people AS p\n  LEFT JOIN chosen AS c ON c.sku = p.id\n GROUP BY p.id\n ORDER BY p.id"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "asof-price",
+    "reserve_peak_usd": "0.02727252",
+    "seconds": 64.401,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 283,
+      "completion": 3563,
+      "cache_hit": 0,
+      "reasoning": 3375
+    },
+    "estimated_peak_usd": "0.01448304",
+    "estimated_offpeak_usd": "0.00724152",
+    "passed": 0,
+    "grade": "row mismatch",
+    "sql": "WITH order_prices AS (\n  SELECT o.order_id, o.sku, o.ts, o.qty,\n    (SELECT p.price FROM prices p \n     WHERE p.sku = o.sku AND p.ts <= o.ts\n     ORDER BY p.ts DESC, p.rev DESC LIMIT 1) AS price\n  FROM orders o\n)\nSELECT p.id AS sku,\n  COUNT(op.order_id) AS order_count,\n  COALESCE(SUM(CASE WHEN op.price IS NULL THEN 1 ELSE 0 END), 0) AS missing_price_count,\n  COALESCE(SUM(op.qty * COALESCE(op.price, 0)), 0) AS revenue\nFROM people p\nLEFT JOIN order_prices op ON op.sku = p.id\nGROUP BY p.id\nORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "asof-price",
+    "reserve_peak_usd": "0.02727252",
+    "seconds": 47.874,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 296,
+      "completion": 2792,
+      "cache_hit": 0,
+      "reasoning": 2607
+    },
+    "estimated_peak_usd": "0.01144704",
+    "estimated_offpeak_usd": "0.00572352",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH order_prices AS (\n  SELECT o.order_id, o.sku, o.qty,\n         (SELECT p.price\n          FROM prices p\n          WHERE p.sku = o.sku AND p.ts <= o.ts\n          ORDER BY p.ts DESC, p.rev DESC\n          LIMIT 1) AS price\n  FROM orders o\n)\nSELECT pe.id AS sku,\n       COUNT(op.order_id) AS order_count,\n       COALESCE(SUM(CASE WHEN op.order_id IS NOT NULL AND op.price IS NULL THEN 1 ELSE 0 END), 0) AS missing_price_count,\n       COALESCE(SUM(op.qty * op.price), 0) AS revenue\nFROM people pe\nLEFT JOIN order_prices op ON op.sku = pe.id\nGROUP BY pe.id\nORDER BY pe.id;"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "longest-streak",
+    "reserve_peak_usd": "0.0051273",
+    "seconds": 11.971,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 208,
+      "completion": 3137,
+      "cache_hit": 0,
+      "reasoning": 2918
+    },
+    "estimated_peak_usd": "0.0038268",
+    "estimated_offpeak_usd": "0.0019134",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ranked AS (SELECT user, day, passed, ROW_NUMBER() OVER (PARTITION BY user, day ORDER BY seq DESC, passed DESC) AS rn FROM activity), qualified AS (SELECT user, day FROM ranked WHERE rn = 1 AND passed = 1 AND day IS NOT NULL), islands AS (SELECT user, day, day - ROW_NUMBER() OVER (PARTITION BY user ORDER BY day) AS grp FROM qualified), runs AS (SELECT user, grp, COUNT(*) AS len, MIN(day) AS start_day FROM islands GROUP BY user, grp), best AS (SELECT user, len, start_day, ROW_NUMBER() OVER (PARTITION BY user ORDER BY len DESC, start_day ASC) AS rn FROM runs) SELECT p.id AS id, COALESCE(b.len, 0) AS longest_streak, b.start_day AS start_day FROM people p LEFT JOIN best b ON b.user = p.id AND b.rn = 1 ORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "longest-streak",
+    "reserve_peak_usd": "0.0051273",
+    "seconds": 7.755,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 208,
+      "completion": 1992,
+      "cache_hit": 0,
+      "reasoning": 1766
+    },
+    "estimated_peak_usd": "0.0024528",
+    "estimated_offpeak_usd": "0.0012264",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH latest AS (SELECT user, day, passed FROM (SELECT user, day, passed, ROW_NUMBER() OVER (PARTITION BY user, day ORDER BY seq DESC, passed DESC) AS rn FROM activity) WHERE rn = 1), qualified AS (SELECT user, day FROM latest WHERE passed = 1), marked AS (SELECT user, day, day - ROW_NUMBER() OVER (PARTITION BY user ORDER BY day) AS grp FROM qualified), runs AS (SELECT user, MIN(day) AS start_day, COUNT(*) AS streak_len FROM marked GROUP BY user, grp), ranked AS (SELECT user, start_day, streak_len, ROW_NUMBER() OVER (PARTITION BY user ORDER BY streak_len DESC, start_day ASC) AS rn FROM runs) SELECT p.id AS id, COALESCE(r.streak_len, 0) AS longest_streak, r.start_day AS start_day FROM people p LEFT JOIN ranked r ON r.user = p.id AND r.rn = 1 ORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "longest-streak",
+    "reserve_peak_usd": "0.02718012",
+    "seconds": 48.874,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 272,
+      "completion": 2841,
+      "cache_hit": 0,
+      "reasoning": 2564
+    },
+    "estimated_peak_usd": "0.0116094",
+    "estimated_offpeak_usd": "0.0058047",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH qualified AS (\n  SELECT a.user AS user_id, a.day\n  FROM activity a\n  WHERE a.passed = 1\n    AND a.seq = (SELECT MAX(a2.seq) FROM activity a2 WHERE a2.user = a.user AND a2.day = a.day)\n  GROUP BY a.user, a.day\n),\ngrp AS (\n  SELECT user_id, day,\n         day - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day ASC) AS grp_key\n  FROM qualified\n),\nstreaks AS (\n  SELECT user_id, grp_key,\n         COUNT(*) AS len,\n         MIN(day) AS start_day\n  FROM grp\n  GROUP BY user_id, grp_key\n),\nranked AS (\n  SELECT user_id, len, start_day,\n         ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY len DESC, start_day ASC) AS rn\n  FROM streaks\n)\nSELECT p.id,\n       COALESCE(r.len, 0) AS longest_streak,\n       r.start_day AS earliest_start\nFROM people p\nLEFT JOIN ranked r ON r.user_id = p.id AND r.rn = 1\nORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "longest-streak",
+    "reserve_peak_usd": "0.02718012",
+    "seconds": 111.43,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 259,
+      "completion": 6500,
+      "cache_hit": 0,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.02608188",
+    "estimated_offpeak_usd": "0.01304094",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "reachability",
+    "reserve_peak_usd": "0.0050943",
+    "seconds": 3.829,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 188,
+      "completion": 752,
+      "cache_hit": 0,
+      "reasoning": 654
+    },
+    "estimated_peak_usd": "0.0009588",
+    "estimated_offpeak_usd": "0.0004794",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE reach(src, dst) AS (SELECT src, dst FROM edges UNION SELECT r.src, e.dst FROM reach r JOIN edges e ON r.dst = e.src) SELECT n.id AS id, (SELECT COUNT(DISTINCT r.dst) FROM reach r JOIN nodes dn ON dn.id = r.dst WHERE r.src = n.id AND r.dst <> n.id) AS reachable_count FROM nodes n ORDER BY n.id"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "reachability",
+    "reserve_peak_usd": "0.0050943",
+    "seconds": 8.845,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 188,
+      "completion": 1834,
+      "cache_hit": 0,
+      "reasoning": 1745
+    },
+    "estimated_peak_usd": "0.0022572",
+    "estimated_offpeak_usd": "0.0011286",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE reach(src, dst) AS (SELECT src, dst FROM edges UNION SELECT r.src, e.dst FROM reach r JOIN edges e ON r.dst = e.src) SELECT n.id, COUNT(DISTINCT r.dst) AS reachable_count FROM nodes n LEFT JOIN reach r ON r.src = n.id AND r.dst <> n.id GROUP BY n.id ORDER BY n.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "reachability",
+    "reserve_peak_usd": "0.02703492",
+    "seconds": 127.298,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 239,
+      "completion": 6387,
+      "cache_hit": 0,
+      "reasoning": 6292
+    },
+    "estimated_peak_usd": "0.025608",
+    "estimated_offpeak_usd": "0.012804",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE reach(start, reachable) AS (SELECT src AS start, dst AS reachable FROM edges UNION SELECT r.start, e.dst FROM reach r JOIN edges e ON r.reachable = e.src) SELECT n.id, COUNT(DISTINCT r.reachable) AS reachable_count FROM nodes n LEFT JOIN reach r ON n.id = r.start AND r.reachable <> n.id GROUP BY n.id ORDER BY n.id"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "reachability",
+    "reserve_peak_usd": "0.02703492",
+    "seconds": 82.909,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 252,
+      "completion": 3944,
+      "cache_hit": 0,
+      "reasoning": 3856
+    },
+    "estimated_peak_usd": "0.01595088",
+    "estimated_offpeak_usd": "0.00797544",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE reach(src, dst) AS (SELECT src, dst FROM edges UNION SELECT r.src, e.dst FROM reach r JOIN edges e ON r.dst = e.src) SELECT n.id, COUNT(DISTINCT r.dst) AS reachable_count FROM nodes n LEFT JOIN reach r ON n.id = r.src AND r.dst <> n.id GROUP BY n.id ORDER BY n.id"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "conditional-ledger",
+    "reserve_peak_usd": "0.005154",
+    "seconds": 10.483,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 226,
+      "completion": 2897,
+      "cache_hit": 0,
+      "reasoning": 2374
+    },
+    "estimated_peak_usd": "0.0035442",
+    "estimated_offpeak_usd": "0.0017721",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE ordered AS (SELECT l.account AS account, l.seq AS seq, l.delta AS delta, a.initial_balance AS initial_balance, ROW_NUMBER() OVER (ORDER BY l.account, l.seq) AS rn, ROW_NUMBER() OVER (PARTITION BY l.account ORDER BY l.seq) AS arn FROM ledger l JOIN accounts a ON a.id = l.account), rec(account, seq, delta, rn, arn, balance, accepted, rejected) AS (SELECT account, seq, delta, rn, arn, CASE WHEN initial_balance + delta >= 0 THEN initial_balance + delta ELSE initial_balance END, CASE WHEN initial_balance + delta >= 0 THEN 1 ELSE 0 END, CASE WHEN initial_balance + delta >= 0 THEN 0 ELSE 1 END FROM ordered WHERE rn = 1 UNION ALL SELECT o.account, o.seq, o.delta, o.rn, o.arn, CASE WHEN o.account = rec.account THEN CASE WHEN rec.balance + o.delta >= 0 THEN rec.balance + o.delta ELSE rec.balance END ELSE CASE WHEN o.initial_balance + o.delta >= 0 THEN o.initial_balance + o.delta ELSE o.initial_balance END END, CASE WHEN o.account = rec.account THEN rec.accepted + CASE WHEN rec.balance + o.delta >= 0 THEN 1 ELSE 0 END ELSE CASE WHEN o.initial_balance + o.delta >= 0 THEN 1 ELSE 0 END END, CASE WHEN o.account = rec.account THEN rec.rejected + CASE WHEN rec.balance + o.delta >= 0 THEN 0 ELSE 1 END ELSE CASE WHEN o.initial_balance + o.delta >= 0 THEN 0 ELSE 1 END END FROM rec JOIN ordered o ON o.rn = rec.rn + 1), last_state AS (SELECT account, balance, accepted, rejected, ROW_NUMBER() OVER (PARTITION BY account ORDER BY arn DESC) AS rn_desc FROM rec) SELECT a.id AS id, COALESCE(s.balance, a.initial_balance) AS ending_balance, COALESCE(s.accepted, 0) AS accepted_count, COALESCE(s.rejected, 0) AS rejected_count FROM accounts a LEFT JOIN last_state s ON s.account = a.id AND s.rn_desc = 1 ORDER BY a.id"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "conditional-ledger",
+    "reserve_peak_usd": "0.005154",
+    "seconds": 11.043,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 226,
+      "completion": 2376,
+      "cache_hit": 0,
+      "reasoning": 2136
+    },
+    "estimated_peak_usd": "0.002919",
+    "estimated_offpeak_usd": "0.0014595",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE numbered AS (SELECT account, seq, delta, ROW_NUMBER() OVER (PARTITION BY account ORDER BY seq) AS rn FROM ledger), sim(account, rn, balance, accepted_count, rejected_count) AS (SELECT a.id, 0, a.initial_balance, 0, 0 FROM accounts a UNION ALL SELECT s.account, s.rn + 1, CASE WHEN s.balance + n.delta >= 0 THEN s.balance + n.delta ELSE s.balance END, s.accepted_count + CASE WHEN s.balance + n.delta >= 0 THEN 1 ELSE 0 END, s.rejected_count + CASE WHEN s.balance + n.delta >= 0 THEN 0 ELSE 1 END FROM sim s JOIN numbered n ON n.account = s.account AND n.rn = s.rn + 1) SELECT s.account AS id, s.balance AS ending_balance, s.accepted_count, s.rejected_count FROM sim s WHERE s.rn = (SELECT COUNT(*) FROM ledger l WHERE l.account = s.account) ORDER BY s.account;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "conditional-ledger",
+    "reserve_peak_usd": "0.0272976",
+    "seconds": 63.315,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 290,
+      "completion": 3273,
+      "cache_hit": 128,
+      "reasoning": 2957
+    },
+    "estimated_peak_usd": "0.013180552",
+    "estimated_offpeak_usd": "0.006590276",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE ledger_ordered(id, seq, delta, rn) AS (\n  SELECT l.account, l.seq, l.delta,\n         ROW_NUMBER() OVER (PARTITION BY l.account ORDER BY l.seq, l.ROWID) AS rn\n  FROM ledger l\n),\nprocess(id, balance, accepted, rejected, rn) AS (\n  SELECT a.id, a.initial_balance, 0, 0, 0\n  FROM accounts a\n  UNION ALL\n  SELECT p.id,\n         CASE WHEN p.balance + lo.delta >= 0 THEN p.balance + lo.delta ELSE p.balance END,\n         p.accepted + CASE WHEN p.balance + lo.delta >= 0 THEN 1 ELSE 0 END,\n         p.rejected + CASE WHEN p.balance + lo.delta >= 0 THEN 0 ELSE 1 END,\n         p.rn + 1\n  FROM process p\n  JOIN ledger_ordered lo ON lo.id = p.id AND lo.rn = p.rn + 1\n)\nSELECT p.id,\n       p.balance AS ending_balance,\n       p.accepted AS accepted_count,\n       p.rejected AS rejected_count\nFROM process p\nWHERE NOT EXISTS (\n  SELECT 1 FROM ledger_ordered lo WHERE lo.id = p.id AND lo.rn = p.rn + 1\n)\nORDER BY p.id"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "conditional-ledger",
+    "reserve_peak_usd": "0.0272976",
+    "seconds": 135.94,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 277,
+      "completion": 6500,
+      "cache_hit": 128,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.025942312",
+    "estimated_offpeak_usd": "0.012971156",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "interval-union",
+    "reserve_peak_usd": "0.0051222",
+    "seconds": 6.309,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 204,
+      "completion": 1693,
+      "cache_hit": 0,
+      "reasoning": 1434
+    },
+    "estimated_peak_usd": "0.0020928",
+    "estimated_offpeak_usd": "0.0010464",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH valid AS (SELECT worker AS id, \"start\" AS s, \"end\" AS e FROM intervals WHERE \"end\" > \"start\"), ordered AS (SELECT id, s, e, MAX(e) OVER (PARTITION BY id ORDER BY s, e ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_max_end FROM valid), marked AS (SELECT id, s, e, CASE WHEN prev_max_end IS NULL OR s > prev_max_end THEN 1 ELSE 0 END AS new_island FROM ordered), grouped AS (SELECT id, s, e, SUM(new_island) OVER (PARTITION BY id ORDER BY s, e ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS grp FROM marked), islands AS (SELECT id, grp, MIN(s) AS island_start, MAX(e) AS island_end FROM grouped GROUP BY id, grp) SELECT p.id AS id, COUNT(i.grp) AS island_count, COALESCE(SUM(i.island_end - i.island_start), 0) AS duration FROM people p LEFT JOIN islands i ON i.id = p.id GROUP BY p.id ORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "interval-union",
+    "reserve_peak_usd": "0.0051222",
+    "seconds": 9.982,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 204,
+      "completion": 2294,
+      "cache_hit": 0,
+      "reasoning": 2028
+    },
+    "estimated_peak_usd": "0.002814",
+    "estimated_offpeak_usd": "0.001407",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH valid AS (SELECT worker, start, end FROM intervals WHERE end > start), ordered AS (SELECT worker, start, end, MAX(end) OVER (PARTITION BY worker ORDER BY start, end ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_max_end FROM valid), flagged AS (SELECT worker, start, end, CASE WHEN prev_max_end IS NULL OR start > prev_max_end THEN 1 ELSE 0 END AS is_new FROM ordered), grouped AS (SELECT worker, start, end, SUM(is_new) OVER (PARTITION BY worker ORDER BY start, end ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS island_id FROM flagged), islands AS (SELECT worker, island_id, MIN(start) AS island_start, MAX(end) AS island_end FROM grouped GROUP BY worker, island_id), agg AS (SELECT worker, COUNT(*) AS island_count, SUM(island_end - island_start) AS duration FROM islands GROUP BY worker) SELECT p.id AS id, COALESCE(a.island_count, 0) AS island_count, COALESCE(a.duration, 0) AS duration FROM people p LEFT JOIN agg a ON a.worker = p.id ORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "interval-union",
+    "reserve_peak_usd": "0.02715768",
+    "seconds": 117.012,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 255,
+      "completion": 6500,
+      "cache_hit": 128,
+      "reasoning": 6457
+    },
+    "estimated_peak_usd": "0.025913272",
+    "estimated_offpeak_usd": "0.012956636",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "interval-union",
+    "reserve_peak_usd": "0.02715768",
+    "seconds": 115.4,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 268,
+      "completion": 6500,
+      "cache_hit": 128,
+      "reasoning": 6249
+    },
+    "estimated_peak_usd": "0.025930432",
+    "estimated_offpeak_usd": "0.012965216",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "bounded-routes",
+    "reserve_peak_usd": "0.0051405",
+    "seconds": 6.581,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 231,
+      "completion": 1574,
+      "cache_hit": 0,
+      "reasoning": 1336
+    },
+    "estimated_peak_usd": "0.0019581",
+    "estimated_offpeak_usd": "0.00097905",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE paths(cur, cost, hops, path, visited) AS (SELECT 'A', 0, 0, 'A', '|A|' UNION ALL SELECT e.dst, p.cost + e.cost, p.hops + 1, p.path || '>' || e.dst, p.visited || e.dst || '|' FROM paths p JOIN edges e ON e.src = p.cur WHERE p.hops < 4 AND instr(p.visited, '|' || e.dst || '|') = 0), ranked AS (SELECT cur AS id, cost, hops, path, ROW_NUMBER() OVER (PARTITION BY cur ORDER BY cost ASC, hops ASC, path ASC) AS rn FROM paths) SELECT n.id, CASE WHEN r.id IS NOT NULL THEN r.cost END AS cost, CASE WHEN r.id IS NOT NULL THEN r.hops END AS hops, CASE WHEN r.id IS NOT NULL THEN r.path END AS path FROM nodes n LEFT JOIN ranked r ON r.id = n.id AND r.rn = 1 ORDER BY n.id;"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "bounded-routes",
+    "reserve_peak_usd": "0.0051405",
+    "seconds": 10.679,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 231,
+      "completion": 2529,
+      "cache_hit": 0,
+      "reasoning": 2307
+    },
+    "estimated_peak_usd": "0.0031041",
+    "estimated_offpeak_usd": "0.00155205",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE paths(id,cost,hops,path,visited) AS ( SELECT 'A', 0, 0, 'A', char(31) || 'A' || char(31) UNION ALL SELECT e.dst, p.cost + e.cost, p.hops + 1, p.path || '>' || e.dst, p.visited || e.dst || char(31) FROM paths p JOIN edges e ON e.src = p.id WHERE p.hops < 4 AND instr(p.visited, char(31) || e.dst || char(31)) = 0 ), best AS ( SELECT id, cost, hops, path FROM ( SELECT id, cost, hops, path, ROW_NUMBER() OVER (PARTITION BY id ORDER BY cost ASC, hops ASC, path ASC) AS rn FROM paths ) WHERE rn = 1 ) SELECT n.id, b.cost, b.hops, b.path FROM nodes n LEFT JOIN best b ON b.id = n.id ORDER BY n.id"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "bounded-routes",
+    "reserve_peak_usd": "0.0272382",
+    "seconds": 134.054,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 295,
+      "completion": 6500,
+      "cache_hit": 128,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.025966072",
+    "estimated_offpeak_usd": "0.012983036",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "bounded-routes",
+    "reserve_peak_usd": "0.0272382",
+    "seconds": 130.827,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 282,
+      "completion": 6500,
+      "cache_hit": 128,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.025948912",
+    "estimated_offpeak_usd": "0.012974456",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "overlap-priority",
+    "reserve_peak_usd": "0.0051441",
+    "seconds": 4.473,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 215,
+      "completion": 560,
+      "cache_hit": 0,
+      "reasoning": 425
+    },
+    "estimated_peak_usd": "0.0007365",
+    "estimated_offpeak_usd": "0.00036825",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "SELECT p.id, COALESCE(SUM(CASE WHEN a.end > a.start THEN 1 ELSE 0 END), 0) AS valid_assignment_count, COALESCE(SUM(CASE WHEN a.end > a.start AND EXISTS (SELECT 1 FROM assignments b WHERE b.worker = a.worker AND b.end > b.start AND b.priority > a.priority AND b.start < a.end AND a.start < b.end) THEN 1 ELSE 0 END), 0) AS conflicting_assignment_count FROM people p LEFT JOIN assignments a ON a.worker = p.id GROUP BY p.id ORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "overlap-priority",
+    "reserve_peak_usd": "0.0051441",
+    "seconds": 11.041,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 215,
+      "completion": 1484,
+      "cache_hit": 0,
+      "reasoning": 1367
+    },
+    "estimated_peak_usd": "0.0018453",
+    "estimated_offpeak_usd": "0.00092265",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH valid AS (SELECT id, worker, start, end, priority FROM assignments WHERE end > start) SELECT p.id AS id, (SELECT COUNT(*) FROM valid v WHERE v.worker = p.id) AS valid_assignment_count, (SELECT COUNT(*) FROM valid a WHERE a.worker = p.id AND EXISTS (SELECT 1 FROM valid h WHERE h.worker = a.worker AND h.priority > a.priority AND h.start < a.end AND a.start < h.end)) AS conflicting_assignment_count FROM people p ORDER BY p.id"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "overlap-priority",
+    "reserve_peak_usd": "0.02725404",
+    "seconds": 50.362,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 266,
+      "completion": 2589,
+      "cache_hit": 128,
+      "reasoning": 2454
+    },
+    "estimated_peak_usd": "0.010440232",
+    "estimated_offpeak_usd": "0.005220116",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH valid_assign AS (SELECT id, worker, start, end, priority FROM assignments WHERE end > start) SELECT p.id, COUNT(v.id) AS valid_assignment_count, COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM valid_assign v2 WHERE v2.worker = v.worker AND v2.priority > v.priority AND v.start < v2.end AND v2.start < v.end) THEN 1 ELSE 0 END), 0) AS conflicting_assignment_count FROM people p LEFT JOIN valid_assign v ON v.worker = p.id GROUP BY p.id ORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "overlap-priority",
+    "reserve_peak_usd": "0.02725404",
+    "seconds": 51.972,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 279,
+      "completion": 2691,
+      "cache_hit": 128,
+      "reasoning": 2577
+    },
+    "estimated_peak_usd": "0.010861312",
+    "estimated_offpeak_usd": "0.005430656",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "SELECT p.id, (SELECT COUNT(*) FROM assignments a WHERE a.worker = p.id AND a.end > a.start) AS valid_assignment_count, (SELECT COUNT(*) FROM assignments a WHERE a.worker = p.id AND a.end > a.start AND EXISTS (SELECT 1 FROM assignments b WHERE b.worker = a.worker AND b.end > b.start AND b.priority > a.priority AND b.start < a.end AND a.start < b.end)) AS conflicting_assignment_count FROM people p ORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "purchase-attribution",
+    "reserve_peak_usd": "0.0051696",
+    "seconds": 12.746,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 239,
+      "completion": 3040,
+      "cache_hit": 0,
+      "reasoning": 2882
+    },
+    "estimated_peak_usd": "0.0037197",
+    "estimated_offpeak_usd": "0.00185985",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH attributed AS (SELECT p.user AS user, p.value AS value, 1 AS purchase_marker, (SELECT e.campaign FROM exposures e WHERE e.user = p.user AND (e.ts < p.ts OR (e.ts = p.ts AND e.seq < p.seq)) AND p.ts - e.ts <= 7 ORDER BY e.ts DESC, e.seq DESC LIMIT 1) AS campaign FROM purchases p) SELECT c.id AS id, COUNT(DISTINCT a.user) AS distinct_users, COUNT(a.purchase_marker) AS purchase_count, COALESCE(SUM(a.value), 0) AS total_value FROM campaigns c LEFT JOIN attributed a ON a.campaign = c.id GROUP BY c.id ORDER BY c.id"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "purchase-attribution",
+    "reserve_peak_usd": "0.0051696",
+    "seconds": 10.727,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 239,
+      "completion": 2414,
+      "cache_hit": 0,
+      "reasoning": 2217
+    },
+    "estimated_peak_usd": "0.0029685",
+    "estimated_offpeak_usd": "0.00148425",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ranked AS (SELECT p.rowid AS pid, p.user AS user, p.value AS value, e.campaign AS campaign, ROW_NUMBER() OVER (PARTITION BY p.rowid ORDER BY e.ts DESC, e.seq DESC, e.rowid DESC) AS rn FROM purchases AS p JOIN exposures AS e ON e.user = p.user WHERE (e.ts < p.ts OR (e.ts = p.ts AND e.seq < p.seq)) AND p.ts - e.ts <= 7), attributed AS (SELECT pid, user, value, campaign FROM ranked WHERE rn = 1) SELECT c.id AS campaign_id, COUNT(DISTINCT a.user) AS distinct_users, COUNT(a.pid) AS purchase_count, COALESCE(SUM(a.value), 0) AS total_value FROM campaigns AS c LEFT JOIN attributed AS a ON a.campaign = c.id GROUP BY c.id ORDER BY c.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "purchase-attribution",
+    "reserve_peak_usd": "0.02736624",
+    "seconds": 120.699,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 303,
+      "completion": 6500,
+      "cache_hit": 128,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.025976632",
+    "estimated_offpeak_usd": "0.012988316",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "purchase-attribution",
+    "reserve_peak_usd": "0.02736624",
+    "seconds": 118.944,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 290,
+      "completion": 6500,
+      "cache_hit": 128,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.025959472",
+    "estimated_offpeak_usd": "0.012979736",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "rolling-crossing",
+    "reserve_peak_usd": "0.0051423",
+    "seconds": 4.135,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 217,
+      "completion": 1067,
+      "cache_hit": 0,
+      "reasoning": 896
+    },
+    "estimated_peak_usd": "0.0013455",
+    "estimated_offpeak_usd": "0.00067275",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ordered AS (SELECT user, ts, seq, value, ROW_NUMBER() OVER (PARTITION BY user ORDER BY ts, seq) AS rn, SUM(value) OVER (PARTITION BY user ORDER BY ts, seq ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS rolling_sum FROM observations), triggers AS (SELECT user, ts, seq, rolling_sum, ROW_NUMBER() OVER (PARTITION BY user ORDER BY rn) AS trigger_rn FROM ordered WHERE rn >= 3 AND rolling_sum > 10) SELECT p.id AS id, t.ts AS ts, t.seq AS seq, t.rolling_sum AS trigger_sum FROM people p LEFT JOIN triggers t ON t.user = p.id AND t.trigger_rn = 1 ORDER BY p.id"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "rolling-crossing",
+    "reserve_peak_usd": "0.0051423",
+    "seconds": 9.692,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 217,
+      "completion": 2447,
+      "cache_hit": 0,
+      "reasoning": 2187
+    },
+    "estimated_peak_usd": "0.0030015",
+    "estimated_offpeak_usd": "0.00150075",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ordered AS (\n  SELECT\n    p.id AS id,\n    o.ts AS ts,\n    o.seq AS seq,\n    ROW_NUMBER() OVER (PARTITION BY p.id ORDER BY o.ts, o.seq) AS rn,\n    SUM(o.value) OVER (\n      PARTITION BY p.id\n      ORDER BY o.ts, o.seq\n      ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n    ) AS rolling_sum\n  FROM people p\n  LEFT JOIN observations o ON o.user = p.id\n),\nranked AS (\n  SELECT\n    id,\n    ts,\n    seq,\n    rolling_sum,\n    ROW_NUMBER() OVER (PARTITION BY id ORDER BY ts, seq) AS trigger_rn\n  FROM ordered\n  WHERE rn >= 3 AND rolling_sum > 10\n)\nSELECT\n  p.id AS id,\n  r.ts AS trigger_ts,\n  r.seq AS trigger_seq,\n  r.rolling_sum AS trigger_sum\nFROM people p\nLEFT JOIN ranked r ON r.id = p.id AND r.trigger_rn = 1\nORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "rolling-crossing",
+    "reserve_peak_usd": "0.02724612",
+    "seconds": 36.73,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 268,
+      "completion": 2111,
+      "cache_hit": 128,
+      "reasoning": 1891
+    },
+    "estimated_peak_usd": "0.008549992",
+    "estimated_offpeak_usd": "0.004274996",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH obs_alert AS (\n  SELECT \"user\", ts, seq,\n         SUM(value) OVER w AS trigger_sum,\n         COUNT(*) OVER w AS cnt\n  FROM observations\n  WINDOW w AS (PARTITION BY \"user\" ORDER BY ts, seq ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)\n),\nalerts AS (\n  SELECT \"user\", ts, seq, trigger_sum\n  FROM (\n    SELECT \"user\", ts, seq, trigger_sum,\n           ROW_NUMBER() OVER (PARTITION BY \"user\" ORDER BY ts, seq) AS rn_alert\n    FROM obs_alert\n    WHERE cnt = 3 AND trigger_sum > 10\n  )\n  WHERE rn_alert = 1\n)\nSELECT p.id, a.ts AS trigger_ts, a.seq AS trigger_seq, a.trigger_sum\nFROM people p\nLEFT JOIN alerts a ON a.\"user\" = p.id\nORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "rolling-crossing",
+    "reserve_peak_usd": "0.02724612",
+    "seconds": 47.705,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 281,
+      "completion": 2525,
+      "cache_hit": 128,
+      "reasoning": 2342
+    },
+    "estimated_peak_usd": "0.010206592",
+    "estimated_offpeak_usd": "0.005103296",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH ordered AS (\n  SELECT user, ts, seq, value,\n    ROW_NUMBER() OVER (PARTITION BY user ORDER BY ts, seq) AS rn,\n    SUM(value) OVER (PARTITION BY user ORDER BY ts, seq ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS window_sum\n  FROM observations\n),\ntriggers AS (\n  SELECT user, ts, seq, window_sum,\n    ROW_NUMBER() OVER (PARTITION BY user ORDER BY rn) AS pick\n  FROM ordered\n  WHERE rn >= 3 AND window_sum > 10\n)\nSELECT p.id, t.ts, t.seq, t.window_sum\nFROM people p\nLEFT JOIN triggers t ON t.user = p.id AND t.pick = 1\nORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "max",
+    "task": "nearest-owner",
+    "reserve_peak_usd": "0.0051252",
+    "seconds": 19.986,
+    "model_returned": "deepseek-flash",
+    "finish": "length",
+    "usage": {
+      "prompt": 207,
+      "completion": 4000,
+      "cache_hit": 0,
+      "reasoning": 4000
+    },
+    "estimated_peak_usd": "0.0048621",
+    "estimated_offpeak_usd": "0.00243105",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-flash",
+    "effort": "high",
+    "task": "nearest-owner",
+    "reserve_peak_usd": "0.0051252",
+    "seconds": 8.149,
+    "model_returned": "deepseek-flash",
+    "finish": "stop",
+    "usage": {
+      "prompt": 207,
+      "completion": 1725,
+      "cache_hit": 0,
+      "reasoning": 1492
+    },
+    "estimated_peak_usd": "0.0021321",
+    "estimated_offpeak_usd": "0.00106605",
+    "passed": 5,
+    "grade": "ok",
+    "sql": "WITH RECURSIVE walk(root_id, cur_id, dist, path, found) AS (SELECT n.id, n.id, 0, ',' || n.id || ',', CASE WHEN n.active = 1 THEN 1 ELSE 0 END FROM nodes n UNION ALL SELECT w.root_id, p.id, w.dist + 1, w.path || p.id || ',', CASE WHEN p.active = 1 THEN 1 ELSE 0 END FROM walk w JOIN nodes c ON c.id = w.cur_id JOIN nodes p ON p.id = c.parent WHERE w.found = 0 AND c.parent IS NOT NULL AND instr(w.path, ',' || c.parent || ',') = 0) SELECT n.id AS id, (SELECT w.cur_id FROM walk w WHERE w.root_id = n.id AND w.found = 1 ORDER BY w.dist LIMIT 1) AS owner_id, (SELECT w.dist FROM walk w WHERE w.root_id = n.id AND w.found = 1 ORDER BY w.dist LIMIT 1) AS distance FROM nodes n ORDER BY n.id"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max",
+    "task": "nearest-owner",
+    "reserve_peak_usd": "0.02717088",
+    "seconds": 124.905,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 271,
+      "completion": 6500,
+      "cache_hit": 128,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.025934392",
+    "estimated_offpeak_usd": "0.012967196",
+    "passed": 0,
+    "grade": "incomplete length"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "high",
+    "task": "nearest-owner",
+    "reserve_peak_usd": "0.02717088",
+    "seconds": 128.252,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 258,
+      "completion": 6500,
+      "cache_hit": 128,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.025917232",
+    "estimated_offpeak_usd": "0.012958616",
+    "passed": 0,
+    "grade": "incomplete length"
+  }
+]
