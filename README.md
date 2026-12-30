@@ -8,6 +8,7 @@ Relay is a Windows desktop client for model chat, scoped project work, local GGU
 - **Chat and project permissions:** choose a workspace and review sensitive file changes in a native permission prompt.
 - **DeskMate:** a compact mascot opens quick chat, project handoff, and Freefall in the same native companion. Project work uses Relay's existing workspace and permission flow. No separate Electron process or old DeskMate credentials.
 - **Local inference:** connect a trusted llama.cpp server and GGUF; no model weights are bundled.
+- **Inference backend preview:** native provider effort/variant selection and experimental bounded local persistent mode. See [inference contracts and limits](modules-r13/INFERENCE.md).
 - **Freefall:** select a window or image, review the exact destination before sending, and get a guide. It does not automatically click, type, or record the desktop.
 - **Visuals:** matte workspace, glass for the model picker and DeskMate only, bundled Cyrillic and Latin typography, original [orca artwork and bounded ASCII intro](ui-r13/ORCA.md), and reduced-motion support. Long prompts use a full-width scrollable composer. DeskMate uses panel-only glass rather than whole-window Acrylic.
 - **Windows source build:** [BUILD-WINDOWS.md](BUILD-WINDOWS.md). The source checkout is not a self-contained installer.

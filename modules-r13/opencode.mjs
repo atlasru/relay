@@ -10,6 +10,7 @@ import { DshProjectTools, inspectProjectWorkspace, sameProject } from './dsh-pro
 import { projectToolSchemas } from './dsh-project-plugin.mjs';
 
 import { projectInstruction } from './project-instructions.mjs';
+import { openCodeVariants, openCodeSelection, inferenceProfile } from './inference-profiles.mjs';
 
 export const OPENCODE_VERSION = "2.6.3";
 const EXE_SHA256 = "fa835dbab886b31ae05fd706e1a603131024d3a7c8abd9ab9ab0330074506080";
@@ -253,7 +254,7 @@ function oauthInstructions(x) {
 export class OpenCodeEngine {
   #stateDir; #baseDir; #emit; #runtime; #version; #test; #projectTools;
   #live = null; #startPromise = null; #stopping = null; #bootAbort = null;
-  #work = new Map(); #attempts = new Map(); #permissionModes = new Map(); #sessions = new Map(); #models = new Set();
+  #work = new Map(); #attempts = new Map(); #permissionModes = new Map(); #sessions = new Map(); #models = new Set(); #modelVariants = new Map();
   #phase = { status: "stopped" };
 
   constructor({ stateDir, baseDir, emit = () => {}, [TEST_RUNTIME]: test = null }) {
@@ -342,7 +343,7 @@ export class OpenCodeEngine {
       this.#projectTools.end(id);
       run.signal.abort();
     }
-    this.#work.clear(); this.#attempts.clear(); this.#permissionModes.clear(); this.#sessions.clear(); this.#models.clear();
+    this.#work.clear(); this.#attempts.clear(); this.#permissionModes.clear(); this.#sessions.clear(); this.#models.clear(); this.#modelVariants.clear();
   }
   async #stop() {
     if (this.#stopping) return this.#stopping;
@@ -435,7 +436,7 @@ export class OpenCodeEngine {
     const [providers, models] = await Promise.all([
       this.#request(live, "/api/provider"), this.#request(live, "/api/model"),
     ]);
-    const active = new Map(), seen = new Set();
+    const active = new Map(), seen = new Set(), variants = new Map();
     for (const m of list(models?.data)) {
       if (m?.enabled === false || (m?.type && m.type !== "chat") || !ACTIVE_ID.test(m?.providerID ?? "")) continue;
       const modelID = short(m.id ?? m.modelID, 200);
@@ -444,11 +445,13 @@ export class OpenCodeEngine {
       if (seen.has(k)) continue;
       seen.add(k);
       const rows = active.get(m.providerID) ?? [];
-      rows.push({ id: modelID, name: short(m.name, 150) || modelID, providerID: m.providerID });
+      const metadata=openCodeVariants(m);
+      if(metadata)variants.set(k,metadata);
+      rows.push({ id: modelID, name: short(m.name, 150) || modelID, providerID: m.providerID, ...(metadata??{}) });
       active.set(m.providerID, rows);
       if (seen.size >= 750) break;
     }
-    this.#models = seen;
+    this.#models = seen; this.#modelVariants = variants;
     const merged = new Map();
     for (const provider of list(providers?.data)) {
       if (!ACTIVE_ID.test(provider?.id ?? "") || provider.activation === "disabled") continue;
@@ -767,6 +770,8 @@ export class OpenCodeEngine {
     })().catch(()=>{});
   }
   async #prompt(live, p) {
+    inferenceProfile(p.inferenceProfile,"opencode");
+    if(p.model?.reasoningEffort!==undefined)throw new EngineError("OpenCode uses variant, not DSH reasoningEffort.");
     const sessionID = await this.#session(live, p.sessionID);
     const text = requireValue(p.text, "prompt", 50000);
     const system = projectInstruction(p);
@@ -795,11 +800,16 @@ export class OpenCodeEngine {
       if (p.model !== undefined) {
         const providerID = asID(p.model?.providerID, "provider ID");
         const modelID = requireValue(p.model?.modelID, "model ID", 200);
-        if (!this.#models.has(modelKey(providerID, modelID))) {
-          await this.#providers(live);
-          if (!this.#models.has(modelKey(providerID, modelID))) throw new EngineError("Choose an available OpenCode model.");
+        const key=modelKey(providerID,modelID);
+        if(p.model?.variant!==undefined||!this.#models.has(key))await this.#providers(live);
+        if(!this.#models.has(key))throw new EngineError("Choose an available OpenCode model.");
+        const selection=openCodeSelection(providerID,modelID,p.model?.variant,this.#modelVariants.get(key));
+        await this.#request(live, "/api/session/" + sessionID + "/model", { method: "POST", body: { model: selection } });
+        if(selection.variant!==undefined){
+          const selected=(await this.#request(live,"/api/session/"+sessionID))?.data?.model;
+          if(selected?.providerID!==providerID||selected.id!==modelID||selected.variant!==selection.variant)
+            throw new EngineError("OpenCode did not confirm the selected model variant. The prompt was not sent.");
         }
-        await this.#request(live, "/api/session/" + sessionID + "/model", { method: "POST", body: { model: { providerID, id: modelID } } });
       }
       const before = await this.#messages(live, sessionID);
       run.known = new Set(before.map(m => m.id));

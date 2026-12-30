@@ -75,6 +75,29 @@ static class Fixture {
                 string payload = Encoding.UTF8.GetString(bytes);
                 string latest = payload.Substring(Math.Max(0,payload.LastIndexOf("\"role\":\"user\",\"content\":\"",StringComparison.Ordinal)));
                 if (!payload.Contains("\"model\":\"" + alias + "\"") || payload.Contains("\"tools\":")) { Reply(stream,"400 Bad Request","application/json","{}"); return; }
+                // Dedicated synthetic fixture for bounded persistent inference; no real inference or network.
+                if (file == "persistent-fixture.gguf") {
+                    var stageMatch = Regex.Match(latest, @"\[Relay inference stage: ([a-z-]+)\]");
+                    var stage = stageMatch.Success ? stageMatch.Groups[1].Value : "standard";
+                    var tokenMatch = Regex.Match(payload, @"""max_tokens"":(\d+)");
+                    if (!tokenMatch.Success) { Reply(stream,"400 Bad Request","application/json","{}"); return; }
+                    string content;
+                    switch(stage) {
+                        case "standard": content="ordinary"; break;
+                        case "candidate-a": content="wrong"; break;
+                        case "candidate-b": content="correct"; break;
+                        case "review": content="use correct"; break;
+                        case "final": content="final answer"; break;
+                        default: Reply(stream,"400 Bad Request","application/json","{}"); return;
+                    }
+                    File.AppendAllText(Path.Combine(Directory.GetCurrentDirectory(),"requests.jsonl"),
+                        "{\"stage\":\"" + stage + "\",\"max_tokens\":" + tokenMatch.Groups[1].Value + ",\"toolFields\":false}\n",
+                        new UTF8Encoding(false));
+                    Write(stream,"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n");
+                    Write(stream,"data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"private fixture\",\"content\":\"" + content + "\"},\"finish_reason\":null}]}\n\n");
+                    Write(stream,"data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n");
+                    return;
+                }
                 if (payload.Contains("\"image_url\"")) {
                     var match = Regex.Match(payload,"\"url\":\"data:image/jpeg;base64,([A-Za-z0-9+/=]+)\"");
                     if (!projector || !match.Success || Regex.Matches(payload,"\"role\":\"user\"").Count != 1 ||

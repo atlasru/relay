@@ -8,6 +8,8 @@ import { startLocalModel } from './local-runtime.mjs'
 import { FreefallError, guideFromSnapshot, normalizeVisionEndpoint } from './freefall-process.mjs'
 
 import { projectInstruction } from './project-instructions.mjs'
+import { inferenceProfile } from './inference-profiles.mjs'
+import { persistentPlan, initialInference, validInference, runPersistent } from './persistent.mjs'
 
 const MAX_PROMPT = 16000
 const MAX_REPLY = 80000
@@ -51,8 +53,10 @@ function validatedHistory(value) {
         || typeof message.content !== 'string' || message.content.length > MAX_REPLY || !Number.isFinite(Date.parse(message.createdAt))
         || !knownStates.has(message.state)) throw Error()
       seen.add(message.id)
+      const inference=message.inference===undefined?undefined:validInference(message.inference)
+      if(message.inference!==undefined&&(!inference||message.role!=='assistant'))throw Error()
       return {id:message.id,role:message.role,content:message.content,createdAt:message.createdAt,
-        state:message.state === 'streaming' ? 'stopped' : message.state}
+        state:message.state === 'streaming' ? 'stopped' : message.state,...(inference?{inference}:{})}
     })
     return {...publicSession(session),messages}
   })
@@ -90,9 +94,11 @@ function post(runtime,payload,signal) {
 }
 
 /** Parse OpenAI-compatible responses without exposing internal reasoning or executing tools. */
-export async function* completionText(runtime,messages,signal) {
+export async function* completionText(runtime,messages,signal,{maxTokens,onFinish}={}) {
+  const limit=Math.min(2048,Math.floor(runtime.contextSize/4))
+  if(maxTokens!==undefined&&(!Number.isSafeInteger(maxTokens)||maxTokens<1||maxTokens>limit))throw Error('Invalid local token limit.')
   const res = await post(runtime,{model:runtime.alias,messages,stream:true,
-    max_tokens:Math.min(2048,Math.floor(runtime.contextSize / 4))},signal)
+    max_tokens:maxTokens??limit},signal)
   const status = res.statusCode ?? 0
   if (status !== 200) {
     res.destroy()
@@ -111,6 +117,7 @@ export async function* completionText(runtime,messages,signal) {
     let response
     try { response = JSON.parse(data + decoder.end()) } catch { throw new Error('llama-server прислал непонятный ответ.') }
     if (response?.error || typeof response?.choices?.[0]?.message?.content !== 'string') throw new Error('llama-server не прислал текстовый ответ.')
+    onFinish?.(response.choices[0].finish_reason)
     yield response.choices[0].message.content
     return
   }
@@ -126,7 +133,7 @@ export async function* completionText(runtime,messages,signal) {
     try { response = JSON.parse(value) } catch { throw new Error('llama-server прислал повреждённый фрагмент ответа.') }
     if (response?.error) throw new Error('llama-server остановил генерацию с ошибкой.')
     const choice = response?.choices?.[0]
-    if (choice?.finish_reason != null) terminal = true
+    if (choice?.finish_reason != null) { terminal = true; onFinish?.(choice.finish_reason) }
     return typeof choice?.delta?.content === 'string' ? choice.delta.content : ''
   }
   const consume = function* (text, final = false) {
@@ -352,6 +359,8 @@ export class LocalEngine {
     return {session:publicSession(item)}
   }
   #prompt(params) {
+    const profile=inferenceProfile(params.inferenceProfile,'local')
+    if(params.model?.reasoningEffort!==undefined||params.model?.variant!==undefined)throw Error('Local GGUF uses inferenceProfile, not a hosted model variant.')
     const runtime = this.#ready()
     if (this.#current || this.#visionJob) throw new Error('Локальная модель уже отвечает.')
     if (typeof params.text !== 'string' || !params.text.trim() || params.text.length > MAX_PROMPT) {
@@ -368,8 +377,10 @@ export class LocalEngine {
       if (session.modelId !== runtime.modelId) throw new Error('Этот чат создан с другой GGUF-моделью. Выбери её или создай новый чат.')
       if (session.messages.length + 2 > MAX_MESSAGES) throw new Error('Этот чат достиг лимита сообщений. Создай новый.')
       const {messages,contextTruncated} = historyBeforePrompt(session.messages,input,runtime.contextSize,system)
+      const plan=profile==='persistent'?persistentPlan(messages,runtime.contextSize):undefined
+      if(plan&&contextTruncated)plan.contextTruncated=true
       const user = {id:randomUUID(),role:'user',content:input,createdAt:now(),state:'complete'}
-      const reply = {id:randomUUID(),role:'assistant',content:'',createdAt:now(),state:'streaming'}
+      const reply = {id:randomUUID(),role:'assistant',content:'',createdAt:now(),state:'streaming',...(plan?{inference:initialInference(plan)}:{})}
       const previous = {title:session.title,updatedAt:session.updatedAt}
       if (session.messages.length === 0 && session.title === 'Новый локальный чат') session.title = textLabel(input,62) || session.title
       session.messages.push(user,reply)
@@ -384,11 +395,19 @@ export class LocalEngine {
       try {
         const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(600000)])
         signal.throwIfAborted()
-        for await (const delta of completionText(runtime,messages,signal)) {
+        const append=delta=>{
           if (reply.content.length + delta.length > MAX_REPLY) throw new Error('Ответ локальной модели слишком длинный.')
           reply.content += delta
           this.#event('text-delta',{sessionId:session.id,messageId:reply.id,delta})
         }
+        if(plan){
+          await runPersistent({plan,signal,execute:({messages,maxTokens,signal,onFinish})=>completionText(runtime,messages,signal,{maxTokens,onFinish}),
+            onDelta:append,onProgress:async inference=>{
+              reply.inference=inference
+              await this.#save(state)
+              this.#event('inference-progress',{sessionId:session.id,messageId:reply.id,inference})
+            }})
+        }else for await (const delta of completionText(runtime,messages,signal))append(delta)
         if (controller.signal.aborted) reply.state = 'stopped'
         else if (!reply.content) throw new Error('Модель завершила запрос без текстового ответа.')
         else reply.state = 'complete'
@@ -397,14 +416,14 @@ export class LocalEngine {
         else {
           reply.state = 'error'
           // Socket error details can contain a path or process information; do not expose them.
-          error = failure?.name === 'AbortError' ? 'Локальная модель слишком долго не отвечает.'
-            : /^llama-server |^Поток |^Ответ |^Фрагмент |^Модель |^Локальная /u.test(String(failure?.message)) ? errorText(failure)
+          error = ['AbortError','TimeoutError'].includes(failure?.name) ? 'Локальная модель слишком долго не отвечает.'
+            : /^llama-server |^Поток |^Ответ |^Фрагмент |^Модель |^Локальная |^Persistent /u.test(String(failure?.message)) ? errorText(failure)
             : 'Соединение с локальной моделью прервалось.'
         }
       }
       session.updatedAt = now()
       try { await this.#save(state) } catch (failure) { error ??= errorText(failure) }
-      const result = {message:{...reply},...(contextTruncated ? {contextTruncated:true} : {}),...(error ? {error} : {})}
+      const result = {message:{...reply},...((contextTruncated||plan?.contextTruncated) ? {contextTruncated:true} : {}),...(error ? {error} : {})}
       this.#event('message-end',{sessionId:session.id,...result})
       return result
     })().finally(() => { if (this.#current === job) { this.#current = undefined; this.#publish() } })
@@ -420,7 +439,7 @@ export class LocalEngine {
       case 'stop':return this.#shutdown()
       case 'providers': {
         const status = this.#status()
-        return {providers:status.ready ? [{id:'local',name:'Local GGUF',models:[{id:status.modelId,name:status.label}]}] : []}
+        return {providers:status.ready ? [{id:'local',name:'Local GGUF',models:[{id:status.modelId,name:status.label,inferenceProfiles:this.#runtime.contextSize>=4096?['standard','persistent']:['standard']}]}] : []}
       }
       case 'sessions':return {sessions:(await this.#state()).map(publicSession).sort((a,b) => b.updatedAt.localeCompare(a.updatedAt))}
       case 'newSession':return this.#newSession(params)
