@@ -167,3 +167,202 @@ html[data-code-text-size=large] :is(.wb-code,.wb-gutter,.wb-diff-line){font-size
  .wb-row[aria-selected=true],.wb-tab-wrap:has([aria-selected=true]),.wb-view-switch button[aria-pressed=true]{outline:1px solid Highlight;outline-offset:-1px}
  .wb-diff-line[data-kind=add],.wb-diff-line[data-kind=remove]{border-inline-start:2px solid CanvasText}
 }
+
+/* IDE chrome: independently styled from the normal Relay conversation.
+   Reference: Antigravity IDE's editor/agent panel (official docs); these are
+   Relay's actual explorer, draft editor, conversation, and layout controls. */
+#shell[data-layout=workspace] {
+  --wb-frame:#181818; --wb-side:#181818; --wb-editor:#1f1f1f; --wb-chrome:#181818;
+  --wb-accent:#0078d4; --wb-send-bg:#343434; --wb-send-hover:#454545;
+  --wb-send-ink:#e0e0e0; --wb-file-js:#e0ba68; --wb-file-ts:#63b1ef;
+  --wb-file-css:#c69aff; --wb-file-html:#f19878; --wb-file-python:#80b6e0;
+  --wb-file-config:#bfc782; --wb-file-doc:#98bde6; --wb-file-rust:#e8a678;
+  --bg:var(--wb-editor); --rail:var(--wb-side); --code-bg:var(--wb-editor);
+  --text:#d5d5d5; --muted:#bcbcbc; --dim:#9e9e9e; --edge:#303030;
+  --subtle:#444; --hover:#ffffff0b; --select:#2b3033; --field:#252526;
+  --console:#202020; --reply:#242424; --pill:transparent;
+  --primary:#0078d4; --primary-hover:#066fbe; --primary-pressed:#095c9c; --primary-ink:#fff;
+  --primary-disabled:#252525; --primary-disabled-ink:#919191;
+  --top:36px; --foot:23px; --rail-width:220px;
+}
+:root[data-theme=light] #shell[data-layout=workspace] {
+  --wb-frame:#f5f5f5; --wb-side:#f6f6f6; --wb-editor:#fff; --wb-chrome:#f4f4f4;
+  --wb-accent:#0066b8; --wb-send-bg:#dfdfdf; --wb-send-hover:#d3d3d3; --wb-send-ink:#333;
+  --wb-file-js:#785900; --wb-file-ts:#005da7; --wb-file-css:#7549a0;
+  --wb-file-html:#b3441b; --wb-file-python:#236297; --wb-file-config:#656b18;
+  --wb-file-doc:#225f92; --wb-file-rust:#99511c;
+  --text:#333; --muted:#555; --dim:#6c6c6c; --edge:#e0e0e0;
+  --subtle:#c9c9c9; --hover:#00000008; --select:#e5e9ec; --field:#eee;
+  --console:#f3f3f3; --reply:#eee; --primary:#0066b8; --primary-hover:#075a9e;
+  --primary-pressed:#094b81; --primary-disabled:#e5e5e5; --primary-disabled-ink:#787878;
+}
+html[data-accent]:not([data-accent=blue]) #shell[data-layout=workspace]{--wb-accent:var(--accent-fill);--primary:var(--accent-fill);--primary-hover:var(--accent-fill-hover);--primary-pressed:var(--accent-fill-pressed)}
+.wb-activity{display:flex;flex-direction:column;align-items:stretch;min-height:0;background:var(--wb-frame);border-inline-end:1px solid var(--edge)}
+.wb-activity-mark{height:var(--top);border-bottom:1px solid var(--edge);color:var(--text);opacity:.85}
+.wb-activity-mark .glyph{width:24px;height:24px}
+.wb-activity-button{display:grid;place-items:center;position:relative;width:100%;height:43px;color:var(--dim);border-inline-start:2px solid transparent;flex:none}
+.wb-activity-button .glyph{width:22px;height:22px}
+.wb-activity-button[aria-pressed=true]{border-inline-start-color:var(--wb-accent);color:var(--text);background:var(--hover)}
+.wb-activity-button:hover:not(:disabled){color:var(--text);background:var(--hover)}
+.wb-activity-button:disabled{opacity:.36}
+.wb-activity-bottom{margin-top:auto;margin-bottom:5px}
+.wb-window-title{min-width:0;flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted);font-weight:400}
+@media(min-width:861px){
+  #shell[data-layout=workspace]{grid-template-columns:42px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  #shell[data-layout=workspace].rail-open{grid-template-columns:42px var(--rail-width) minmax(0,1fr)}
+  #shell[data-layout=workspace] .wb-activity{grid-column:1;grid-row:1}
+  #shell[data-layout=workspace] .rail{grid-column:2;grid-row:1;padding:0}
+  #shell[data-layout=workspace] .main{grid-column:2;grid-row:1}
+  #shell[data-layout=workspace].rail-open .main{grid-column:3}
+  #shell[data-layout=workspace] .account-row{display:none}
+  #shell[data-layout=workspace] #rail-toggle{display:none}
+  #shell[data-layout=workspace] .rail-head .brand-mark{display:none}
+}
+#shell[data-layout=workspace] .rail-head{border-bottom:1px solid var(--edge);background:var(--wb-frame);padding:0 6px 0 11px}
+#shell[data-layout=workspace] .rail-head .wordmark{font-size:13px;font-weight:500;letter-spacing:0}
+#shell[data-layout=workspace] .rail-head .rail-close{height:28px;width:28px;border-radius:4px}
+#shell[data-layout=workspace] .rail-head .rail-close .glyph{width:16px;height:16px}
+#shell[data-layout=workspace] .topbar{background:var(--wb-frame);padding-inline:9px;gap:7px}
+#shell[data-layout=workspace] .wb-view-switch{border:0;border-radius:4px;padding:1px;background:transparent;gap:1px}
+#shell[data-layout=workspace] .wb-view-switch button{min-height:25px;padding:3px 7px;font-size:12px;font-weight:400;border-radius:4px}
+#shell[data-layout=workspace] .wb-view-switch button[aria-pressed=true]{background:var(--select);color:var(--text)}
+#shell[data-layout=workspace] .top-button,#shell[data-layout=workspace] .wb-small-icon{width:27px;height:27px;border-radius:4px}
+#shell[data-layout=workspace] .top-button .glyph,#shell[data-layout=workspace] .wb-small-icon .glyph{width:16px;height:16px}
+#shell[data-layout=workspace] .top-actions{gap:2px;margin-left:0}
+#shell[data-layout=workspace] #wb-agent-toggle[aria-pressed=true]{background:var(--select);color:var(--text)}
+#shell[data-layout=workspace] #engine-label{display:none!important}
+#shell[data-layout=workspace] .project-crumb{max-width:180px;padding-inline-start:4px;font-size:11.5px}
+#shell[data-layout=workspace] .wb-explorer{gap:3px;padding:0 0 6px}
+#shell[data-layout=workspace] .wb-explorer-title{padding:5px 8px 0;gap:2px}
+#shell[data-layout=workspace] .wb-explorer-title h2{font-size:12px;font-weight:400;letter-spacing:0}
+#shell[data-layout=workspace] .wb-open-actions{padding:1px 5px 4px;gap:2px}
+#shell[data-layout=workspace] .wb-open-actions .wb-action{min-height:28px;font-size:12px;padding:3px 7px;border-radius:3px;font-weight:400}
+#shell[data-layout=workspace] .wb-open-actions .wb-action .glyph{width:15px;height:15px}
+#shell[data-layout=workspace] .wb-explorer:has(#wb-scope:not([hidden])) .wb-open-actions{flex-direction:row;align-items:center;justify-content:flex-end;padding:0 8px 2px}
+#shell[data-layout=workspace] .wb-explorer:has(#wb-scope:not([hidden])) .wb-open-actions :is(#wb-open-folder,#wb-open-file){width:27px;height:25px;min-height:25px;justify-content:center;padding:0}
+#shell[data-layout=workspace] .wb-explorer:has(#wb-scope:not([hidden])) .wb-open-actions :is(#wb-open-folder,#wb-open-file) span[data-ru]{display:none}
+#shell[data-layout=workspace] .wb-scope{gap:7px;margin:0;padding:5px 9px;border-block:1px solid var(--edge)}
+#shell[data-layout=workspace] .wb-scope strong{font-size:12px;font-weight:550}
+#shell[data-layout=workspace] .wb-scope small{font-size:10.5px}
+#shell[data-layout=workspace] .wb-tree{padding:2px 0 4px}
+#shell[data-layout=workspace] .wb-row{height:24px;border-radius:0;font:400 12.5px/1.3 var(--ui);gap:5px;padding-inline-end:8px}
+#shell[data-layout=workspace] .wb-row .glyph{width:15px;height:15px}
+#shell[data-layout=workspace] .wb-row[aria-selected=true]{box-shadow:inset 2px 0 var(--wb-accent)}
+#shell[data-layout=workspace] .wb-note,#shell[data-layout=workspace] .wb-tree-note{font-size:11px;line-height:1.45}
+#shell[data-layout=workspace] #wb-local-note{margin-inline:2px}
+#shell[data-layout=workspace] .rail-bottom{padding:0 2px 3px}
+#shell[data-layout=workspace] .wb-row[data-file-type]>.glyph,#shell[data-layout=workspace] .wb-tab[data-file-type]>.glyph{color:var(--wb-file-doc)}
+#shell[data-layout=workspace] :is(.wb-row,.wb-tab):is([data-file-type=ts],[data-file-type=tsx],[data-file-type=jsx])>.glyph{color:var(--wb-file-ts)}
+#shell[data-layout=workspace] :is(.wb-row,.wb-tab):is([data-file-type=js],[data-file-type=cjs],[data-file-type=mjs])>.glyph{color:var(--wb-file-js)}
+#shell[data-layout=workspace] :is(.wb-row,.wb-tab):is([data-file-type=css],[data-file-type=scss])>.glyph{color:var(--wb-file-css)}
+#shell[data-layout=workspace] :is(.wb-row,.wb-tab):is([data-file-type=html],[data-file-type=htm])>.glyph{color:var(--wb-file-html)}
+#shell[data-layout=workspace] :is(.wb-row,.wb-tab):is([data-file-type=json],[data-file-type=jsonc],[data-file-type=yaml],[data-file-type=yml],[data-file-type=toml])>.glyph{color:var(--wb-file-config)}
+#shell[data-layout=workspace] :is(.wb-row,.wb-tab)[data-file-type=py]>.glyph{color:var(--wb-file-python)}
+#shell[data-layout=workspace] :is(.wb-row,.wb-tab)[data-file-type=rs]>.glyph{color:var(--wb-file-rust)}
+#shell[data-layout=workspace] :is(.wb-row,.wb-tab)[data-file-type=text]>.glyph{color:var(--dim)}
+#shell[data-layout=workspace] .main{grid-template-rows:var(--top) minmax(0,1fr) var(--foot)}
+@media(min-width:1051px){
+  #shell[data-layout=workspace] .main{grid-template-columns:minmax(0,1fr) clamp(310px,28%,460px)}
+  #shell[data-layout=workspace][data-workspace-agent=closed] .main{grid-template-columns:minmax(0,1fr)}
+  #shell[data-layout=workspace][data-workspace-agent=closed] #chat{display:none!important}
+}
+#shell[data-layout=workspace] .wb-editor{grid-template-rows:auto auto minmax(0,1fr);background:var(--wb-editor)}
+#shell[data-layout=workspace] .wb-editor-top{min-height:31px;background:var(--wb-chrome)}
+#shell[data-layout=workspace] .wb-tab-wrap{border-top-width:1px}
+#shell[data-layout=workspace] .wb-tab-wrap:has([aria-selected=true]){background:var(--wb-editor);border-top-color:var(--wb-accent)}
+#shell[data-layout=workspace] .wb-tab{gap:6px;padding:4px 8px;font-size:12px;font-weight:400}
+#shell[data-layout=workspace] .wb-tab[aria-selected=true]{font-weight:500}
+#shell[data-layout=workspace] .wb-tab-close{height:24px;width:23px;border-radius:3px}
+#shell[data-layout=workspace] .wb-tab-close .glyph{height:13px;width:13px}
+#shell[data-layout=workspace] .wb-toolbar{padding:2px 7px;gap:3px 6px;min-height:26px;background:var(--wb-editor)}
+#shell[data-layout=workspace] .wb-breadcrumb{flex-basis:100px;font-size:11.5px}
+#shell[data-layout=workspace] .wb-tool{padding:3px 7px;min-height:25px;border-radius:3px;font-size:11.5px;font-weight:400}
+#shell[data-layout=workspace] .wb-empty-icon .glyph{width:55px;height:55px;color:var(--muted);opacity:.8}
+#shell[data-layout=workspace] .wb-empty h1{font-size:20px;font-weight:400}
+#shell[data-layout=workspace] .wb-empty-actions{flex-direction:column;align-items:stretch;width:min(270px,100%);gap:6px}
+#shell[data-layout=workspace] .wb-empty-actions .wb-action{min-height:34px;border-radius:4px;font-size:13px}
+#shell[data-layout=workspace] .wb-empty-actions .wb-action:not(.wb-primary){background:var(--field)}
+#shell[data-layout=workspace] .wb-empty small{font-size:11px}
+#shell[data-layout=workspace] .wb-code-panel{grid-template-columns:44px minmax(0,1fr)}
+#shell[data-layout=workspace] :is(.wb-gutter,.wb-code){font-size:13px;line-height:20px;font-weight:400;padding-block-start:5px}
+#shell[data-layout=workspace] .wb-gutter{color:var(--dim);padding-inline-end:8px}
+#shell[data-layout=workspace] .wb-code{padding-inline-start:3px}
+html[data-code-text-size=small] #shell[data-layout=workspace] :is(.wb-code,.wb-gutter,.wb-diff-line){font-size:12px}
+html[data-code-text-size=large] #shell[data-layout=workspace] :is(.wb-code,.wb-gutter,.wb-diff-line){font-size:16px}
+#shell[data-layout=workspace] .wb-diff-line{min-height:20px;line-height:20px;font-weight:400;grid-template-columns:39px 39px 14px minmax(0,1fr)}
+#shell[data-layout=workspace] .wb-diff-head{padding:6px 9px;background:var(--wb-editor)}
+#shell[data-layout=workspace] .statusline{background:var(--wb-frame);border-top:1px solid var(--edge);padding:0 8px;gap:9px;font-size:11px;min-width:0}
+#shell[data-layout=workspace] .statusline .status-meta{flex:0 1 auto;min-width:0;overflow:hidden}
+#shell[data-layout=workspace] .statusline .status-meta #engine-status{overflow:hidden;text-overflow:ellipsis}
+#shell[data-layout=workspace] .statusline .version{flex:none}
+#shell[data-layout=workspace] .wb-editor-bottom{flex:1;justify-content:flex-end;min-height:0;height:100%;border:0;padding:0;gap:9px;background:none;font-size:11px}
+#shell[data-layout=workspace] #chat,#shell[data-layout=workspace] #chat.home{background:var(--wb-side);justify-content:stretch;align-content:stretch}
+#shell[data-layout=workspace] .wb-chat-head{height:31px;min-height:31px;padding:2px 6px 2px 9px;gap:2px;background:var(--wb-side)}
+#shell[data-layout=workspace] .wb-chat-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400}
+#shell[data-layout=workspace] .wb-chat-head .icon{height:25px;width:25px}
+#shell[data-layout=workspace] .lane,#shell[data-layout=workspace] .chat-input{width:calc(100% - 18px);max-width:600px}
+#shell[data-layout=workspace] .welcome h1{font-size:18px;font-weight:400;letter-spacing:0}
+#shell[data-layout=workspace] .wb-welcome-mark{color:var(--text);opacity:.2;margin-bottom:12px}
+#shell[data-layout=workspace] .wb-welcome-mark .glyph{width:53px;height:53px}
+#shell[data-layout=workspace] .messages{padding:12px 0 8px;gap:14px}
+#shell[data-layout=workspace] .msg{font:400 13px/1.57 var(--ui)}
+#shell[data-layout=workspace] .msg.user{max-width:96%}
+#shell[data-layout=workspace] .msg.user .msgbody{padding:8px 11px;border:1px solid var(--edge);border-radius:8px}
+#shell[data-layout=workspace] .markdown-body .codeblock{border-radius:7px}
+#shell[data-layout=workspace] .md-table :is(td,th){padding:6px 5px}
+#shell[data-layout=workspace] .message-actions{margin-top:4px;min-height:25px}
+#shell[data-layout=workspace] .message-action{min-width:25px;min-height:25px;border-radius:4px}
+#shell[data-layout=workspace] .chat-input{padding:4px 0 5px;background:var(--wb-side)}
+#shell[data-layout=workspace] #composer,#shell[data-layout=workspace] #composer:has(#mode-select:not([hidden])),#shell[data-layout=workspace] #composer:has(#permission-mode:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"prompt" "tools";gap:2px;padding:5px 5px 4px;border-radius:11px;border:1px solid var(--edge);box-shadow:none;background:var(--console)}
+#shell[data-layout=workspace] #composer:focus-within{border-color:var(--subtle)}
+#shell[data-layout=workspace] #composer .input-line{grid-area:1/1;min-width:0;width:100%;padding:3px 5px 1px}
+#shell[data-layout=workspace] #prompt{font-size:13px;min-height:26px;padding-block:2px}
+html[data-chat-text-size=small] #shell[data-layout=workspace] :is(#prompt,.msg){font-size:12px}
+html[data-chat-text-size=large] #shell[data-layout=workspace] :is(#prompt,.msg){font-size:16px}
+#shell[data-layout=workspace] #composer .composer-tools{display:flex;grid-area:2/1;align-items:flex-end;gap:1px;min-width:0}
+#shell[data-layout=workspace] #composer .composer-left{width:auto;flex:0 1 auto;gap:1px;min-width:0}
+#shell[data-layout=workspace] .send-line{flex:1;justify-content:space-between;gap:3px;min-width:0}
+#shell[data-layout=workspace] #compose-more{width:25px;min-width:25px;height:25px;border-radius:4px}
+#shell[data-layout=workspace] #compose-more .glyph{width:16px;height:16px}
+#shell[data-layout=workspace] .control-pill{font:400 11.5px/1.2 var(--ui);min-height:25px;border-radius:4px;padding:3px 5px;gap:4px}
+#shell[data-layout=workspace] #model{max-inline-size:100%;min-width:0;font-weight:400}
+#shell[data-layout=workspace] #model[data-effort=true]{max-inline-size:100%}
+#shell[data-layout=workspace] #model .glyph{width:12px;height:12px}
+#shell[data-layout=workspace] #model-text{white-space:nowrap;min-width:0}
+#shell[data-layout=workspace] #model-effort-text{font-size:11px;max-inline-size:75px}
+#shell[data-layout=workspace] #permission-mode{min-width:27px}
+#shell[data-layout=workspace] .composer:has(#permission-mode:not([hidden])) .composer-tools{flex-wrap:wrap}
+#shell[data-layout=workspace] #composer:has(#permission-mode:not([hidden])) .composer-left{flex:1 0 100%;width:100%;flex-wrap:wrap}
+#shell[data-layout=workspace] .composer:has(#permission-mode:not([hidden])) .send-line{flex:1 1 100%;justify-content:space-between}
+#shell[data-layout=workspace] .send-round{width:28px;height:28px;min-height:28px;padding:0;flex:none;background:var(--wb-send-bg);color:var(--wb-send-ink)}
+#shell[data-layout=workspace] .send-round:hover:not(:disabled){background:var(--wb-send-hover);color:var(--wb-send-ink)}
+#shell[data-layout=workspace] .send-round:disabled{opacity:.5}
+#shell[data-layout=workspace] .send-round .glyph{width:16px;height:16px}
+#shell[data-layout=workspace] .wb-chat-note{margin:5px 2px 0;color:var(--dim);font-size:10.5px;line-height:1.35}
+@media(max-width:1050px){
+  #shell[data-layout=workspace] .main{grid-template-columns:minmax(0,1fr)}
+  #shell[data-layout=workspace] .wb-window-title{display:none!important}
+  #shell[data-layout=workspace] .wb-compact-switch{margin-inline-start:auto}
+  #shell[data-layout=workspace] #chat{border-inline-start:0}
+  #shell[data-layout=workspace][data-workspace-panel=chat] #wb-editor-bottom{display:none!important}
+}
+@media(max-width:860px){
+  #shell[data-layout=workspace]{--rail-width:min(80vw,270px);--top:42px}
+  #shell[data-layout=workspace] .rail{padding:0 5px}
+  #shell[data-layout=workspace] .topbar{padding:0 6px;gap:4px}
+  #shell[data-layout=workspace] .rail-toggle{width:28px;height:28px}
+  #shell[data-layout=workspace] .wb-code-panel{grid-template-columns:38px minmax(0,1fr)}
+  #shell[data-layout=workspace] .wb-editor-bottom{gap:6px}
+  #shell[data-layout=workspace] .statusline .status-meta{max-width:35%}
+}
+@media(max-width:430px){
+  #shell[data-layout=workspace] .wb-view-switch button{padding-inline:4px}
+  #shell[data-layout=workspace] .wb-view-switch .glyph{display:none}
+  #shell[data-layout=workspace] .wb-editor-bottom{font-size:10.5px}
+  #shell[data-layout=workspace] #wb-encoding{display:none}
+}
+html:is([data-ui-text-size=small],[data-ui-text-size=large]) #shell[data-layout=workspace] :is(.wb-row,.wb-tool,.wb-view-switch button,.wb-tab,.control-pill,.wb-chat-head strong){font-size:var(--relay-ui-size)}
+@media(forced-colors:active){
+  .wb-activity-button[aria-pressed=true]{border-inline-start-color:Highlight}
+  #shell[data-layout=workspace] .wb-tab-wrap:has([aria-selected=true]){border-top-color:Highlight}
+}

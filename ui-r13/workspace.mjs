@@ -6,12 +6,12 @@ import { MAX_BYTES, MAX_FILES, MAX_TREE_DEPTH, safeName, localTextFile, relative
 
 // The explorer is a user-only, local view. It never uses engine_call, project
 // grants, prompts, tool events, localStorage or model-managed file methods.
-export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newChat,history,copyText}) {
+export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newChat,history,copyText,toggleExplorer,settings}) {
   const shell=$('shell'), editor=$('wb-code'), tabsEl=$('wb-tabs'), tree=$('wb-tree'), picker=$('wb-picker');
   const docs=new Map(), directories=new Map();
-  let scope=null,tabs=[],activeId=null,layout='chat',panel='editor',pending=0,generation=0,view='code',beforeSelection=[0,0],tabFocus=false;
+  let scope=null,tabs=[],activeId=null,layout='chat',panel='editor',agentVisible=true,pending=0,generation=0,view='code',beforeSelection=[0,0],tabFocus=false;
   let editorDoc=null,lastNumberCount=0,notice='',fallbackAvailable=typeof window.__TAURI__?.core?.invoke!=='function';
-  const compact=window.matchMedia('(max-width:1050px)');
+  const compact=window.matchMedia('(max-width:1050px)'),desktop=window.matchMedia('(min-width:861px)');
   const active=()=>docs.get(activeId);
   const dirty=d=>!!d&&d.draft!==d.original;
   const hasDirty=()=>[...docs.values()].some(dirty);
@@ -25,7 +25,12 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
     ['wb-mode-chat','Обычный чат','Conversation view'],['wb-mode-workspace','Рабочая область','Workspace view'],
     ['wb-refresh','Обновить список файлов','Refresh file names'],['wb-close-scope','Закрыть рабочую область','Close selected workspace'],
     ['wb-editor-open','Открыть файл','Open file'],['wb-chat-new','Новый чат ассистента','New assistant chat'],
-    ['wb-chat-history','История чатов ассистента','Assistant chat history'],['wb-confirm-close','Отмена','Cancel']
+    ['wb-chat-history','История чатов ассистента','Assistant chat history'],
+    ['wb-activity-files','Проводник','Explorer'],['wb-activity-history','Поиск чатов','Search conversations'],
+    ['wb-activity-diff','Изменения локального черновика','Review local draft changes'],['wb-activity-agent','Открыть ассистента','Show assistant'],['wb-activity-settings','Настройки','Settings'],
+    ['wb-agent-toggle','Панель ассистента','Toggle assistant'],['wb-agent-close','Скрыть ассистента','Hide assistant'],
+    ['wb-open-folder','Открыть папку','Open folder'],['wb-open-file','Открыть файл','Open file'],
+    ['wb-confirm-close','Отмена','Cancel']
   ].forEach(([id,ru,en])=>label(id,ru,en));
   editor.setAttribute('aria-label',t('Редактируемый черновик файла','Editable file draft'));
   tree.setAttribute('aria-label',t('Файлы рабочей области','Workspace files'));
@@ -54,6 +59,10 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
     $('wb-save-as').disabled=busy||!d;$('wb-reload').disabled=busy||!d;
     $('wb-revert').disabled=busy||!dirty(d);$('wb-copy').disabled=!d;$('wb-diff-toggle').disabled=!d||!dirty(d);
     $('wb-diff-toggle').setAttribute('aria-pressed',String(view==='diff'));
+    $('wb-activity-diff').disabled=!d||!dirty(d)||busy;
+    $('wb-activity-diff').setAttribute('aria-pressed',String(view==='diff'));
+    $('wb-agent-toggle').setAttribute('aria-pressed',String(agentVisible));
+    shell.dataset.workspaceAgent=agentVisible?'open':'closed';
     $('wb-mode-chat').setAttribute('aria-pressed',String(layout==='chat'));
     $('wb-mode-workspace').setAttribute('aria-pressed',String(layout==='workspace'));
     $('wb-panel-editor').setAttribute('aria-pressed',String(panel==='editor'));
@@ -94,14 +103,32 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
   }
   function selectPanel(value,focus=false){
     panel=value==='chat'?'chat':'editor';
+    if(panel==='chat')agentVisible=true;
     shell.dataset.workspacePanel=panel;updateButtons();
     if(focus){if(panel==='chat')onAssistant();else if(active())editor.focus({preventScroll:true});else $('wb-empty-file').focus({preventScroll:true});}
+  }
+  function updateLayoutControls(){
+    const workspace=layout==='workspace';
+    toggle($('wb-activity'),workspace&&desktop.matches);
+    toggle($('wb-window-title'),workspace);
+    toggle($('wb-editor-bottom'),workspace);
+    toggle($('wb-agent-toggle'),workspace&&!compact.matches);
+    toggle($('wb-agent-close'),workspace&&!compact.matches);
+    toggle($('wb-chat-note'),workspace);
+    toggle($('wb-welcome-mark'),workspace);
+    toggle($('wb-compact-switch'),workspace&&compact.matches);
+  }
+  function toggleAgent(open,focus=false){
+    if(layout!=='workspace')return;
+    if(compact.matches){selectPanel(open?'chat':'editor',focus);return;}
+    agentVisible=open;updateButtons();
+    if(focus){if(open)onAssistant();else $('wb-agent-toggle').focus({preventScroll:true});}
   }
   function setLayout(value,{focus=true}={}){
     const next=value==='workspace'?'workspace':'chat';if(layout===next)return;
     capture();layout=next;shell.dataset.layout=layout;
     toggle($('wb-explorer'),layout==='workspace');toggle($('wb-editor'),layout==='workspace');
-    toggle($('wb-chat-head'),layout==='workspace');toggle($('wb-compact-switch'),layout==='workspace'&&compact.matches);
+    toggle($('wb-chat-head'),layout==='workspace');updateLayoutControls();
     if(layout==='workspace'){selectPanel('editor');renderAll(true);}
     onLayout(layout);
     if(focus){if(layout==='workspace'){if(active())editor.focus({preventScroll:true});else $('wb-empty-file').focus({preventScroll:true});}else onAssistant();}
@@ -112,7 +139,15 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
   $('wb-panel-editor').onclick=()=>selectPanel('editor',true);
   $('wb-panel-chat').onclick=()=>selectPanel('chat',true);
   $('wb-chat-new').onclick=newChat;$('wb-chat-history').onclick=history;
-  compact.addEventListener('change',()=>toggle($('wb-compact-switch'),layout==='workspace'&&compact.matches));
+  $('wb-activity-files').onclick=toggleExplorer;
+  $('wb-activity-history').onclick=history;
+  $('wb-activity-settings').onclick=settings;
+  $('wb-activity-diff').onclick=()=>{selectPanel('editor');$('wb-diff-toggle').click();};
+  $('wb-activity-agent').onclick=()=>toggleAgent(true,true);
+  $('wb-agent-toggle').onclick=()=>toggleAgent(!agentVisible,true);
+  $('wb-agent-close').onclick=()=>toggleAgent(false,true);
+  compact.addEventListener('change',updateLayoutControls);
+  desktop.addEventListener('change',updateLayoutControls);
   function displayRows(){
     const output=[],limit=1000;
     if(!scope)return output;
@@ -145,6 +180,7 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
     for(const r of displayRows()){
       if(r.note){rows.push(node('p','wb-tree-note',r.note));continue;}
       const b=button(r.name,'wb-row');b.dataset.path=r.id;b.dataset.kind=r.directory?'directory':'file';b.dataset.depth=String(Math.min(MAX_TREE_DEPTH,r.depth));
+      if(!r.directory)b.dataset.fileType=fileType(r.name);
       b.setAttribute('role','treeitem');b.setAttribute('aria-level',String(r.depth+1));b.setAttribute('aria-selected',String(!r.directory&&activeId===r.id));b.title=r.path;
       const arrow=node('span','wb-chevron');arrow.append(icon('angle'));
       if(r.directory)b.setAttribute('aria-expanded',String(!!directories.get(r.path)?.expanded));
@@ -201,13 +237,14 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
     if(d?.children&&!d.error){d.expanded=true;renderExplorer();return;}
     await listDirectory(path,true);
   }
+  function fileType(name){const ext=name.toLowerCase().split('.').at(-1);return ['js','mjs','cjs','ts','tsx','jsx','json','jsonc','css','scss','html','htm','py','rs','md','mdx','toml','yaml','yml'].includes(ext)?ext:'text';}
   function renderTabs(){
     const focus=tabsEl.contains(document.activeElement)?document.activeElement?.dataset.tab:null;
     const nodes=[];
     for(const id of tabs){
       const d=docs.get(id);if(!d)continue;
       const wrap=node('div','wb-tab-wrap'),tab=button(d.name,'wb-tab'),close=button(t('Закрыть вкладку: ','Close tab: ')+d.name,'icon wb-tab-close');
-      tab.dataset.tab=id;tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(id===activeId));
+      tab.dataset.tab=id;tab.dataset.fileType=fileType(d.name);tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(id===activeId));
       tab.tabIndex=id===activeId?0:-1;tab.title=d.path;
       tab.append(icon('file'),node('span','wb-tab-name',d.name));
       if(dirty(d)){const marker=node('span','wb-tab-marker');marker.title=t('Черновик','Draft');tab.append(marker);}
@@ -242,13 +279,15 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
   }
   function renderMeta(sync=false){
     const d=active();
+    const title=[scope?.label,'Relay IDE',d?.name].filter(Boolean).join(' - ');
+    $('wb-window-title').textContent=title;$('wb-window-title').title=title;
     toggle($('wb-empty'),!d);toggle($('wb-toolbar'),!!d);toggle($('wb-code-panel'),!!d&&view==='code');toggle($('wb-diff'),!!d&&view==='diff');
     if(!d){
       editor.value='';editorDoc=null;lastNumberCount=0;$('wb-gutter').textContent='';$('wb-file-path').textContent='';
       for(const id of ['wb-position','wb-language','wb-encoding','wb-dirty'])$(id).textContent='';
       updateButtons();return;
     }
-    $('wb-file-path').textContent=d.path;$('wb-file-path').title=d.path;
+    $('wb-file-path').textContent=d.path.replaceAll('/',' › ');$('wb-file-path').title=d.path;
     if(sync||editorDoc!==d.id){
       editor.value=d.draft;editorDoc=d.id;lastNumberCount=0;
       editor.setSelectionRange(...d.selection);editor.scrollTop=d.scrollTop;editor.scrollLeft=d.scrollLeft;
@@ -439,5 +478,5 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
   updateButtons();
   return {hasDirty,busy:()=>pending>0||!!confirmResolve,
     routeAvailable(isChat){if(!isChat&&layout==='workspace')setLayout('chat',{focus:false});},
-    showAssistant(){if(layout==='workspace')selectPanel('chat');}};
+    showAssistant(){if(layout==='workspace')toggleAgent(true);}};
 }

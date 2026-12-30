@@ -20,6 +20,14 @@
 <body>
   <a class="skip" href="#composer">Перейти к сообщению</a>
   <div id="shell" class="shell">
+    <nav id="wb-activity" class="wb-activity" aria-label="Workspace commands" hidden>
+      <span class="wb-activity-mark" data-icon="relay" aria-hidden="true"></span>
+      <button id="wb-activity-files" class="wb-activity-button" type="button" aria-controls="rail" aria-pressed="false" aria-label="Explorer"><span data-icon="files" aria-hidden="true"></span></button>
+      <button id="wb-activity-history" class="wb-activity-button" type="button" aria-label="Search conversations"><span data-icon="search" aria-hidden="true"></span></button>
+      <button id="wb-activity-diff" class="wb-activity-button" type="button" aria-label="Review local draft changes" aria-pressed="false"><span data-icon="diff" aria-hidden="true"></span></button>
+      <button id="wb-activity-agent" class="wb-activity-button" type="button" aria-label="Show assistant"><span data-icon="chat" aria-hidden="true"></span></button>
+      <button id="wb-activity-settings" class="wb-activity-button wb-activity-bottom" type="button" aria-label="Settings"><span data-icon="gear" aria-hidden="true"></span></button>
+    </nav>
     <aside id="rail" class="rail" aria-label="Навигация">
       <div class="rail-head">
         <div class="brand">
@@ -75,6 +83,7 @@
           <button id="wb-panel-editor" type="button" aria-pressed="true"><span data-ru="Редактор">Editor</span></button>
           <button id="wb-panel-chat" type="button" aria-pressed="false"><span data-ru="Ассистент">Assistant</span></button>
         </div>
+        <div id="wb-window-title" class="wb-window-title" aria-hidden="true" hidden>Relay IDE</div>
         <div id="engine-label" class="engine-select"><span id="engine-text">Relay</span></div>
         <div id="project-crumb" class="project-crumb" hidden>
           <span data-icon="folder" aria-hidden="true"></span><span id="project-label"></span>
@@ -82,6 +91,7 @@
         </div>
         <div id="trail" class="crumb"><span id="trail-title"></span></div>
         <div class="top-actions">
+          <button id="wb-agent-toggle" class="icon top-button" type="button" aria-label="Toggle assistant" aria-controls="chat" aria-pressed="true" hidden><span data-icon="side-panel" aria-hidden="true"></span></button>
           <button id="open-palette" class="icon top-button" type="button" aria-label="Команды" title="Команды (Ctrl+P)"><span data-icon="command" aria-hidden="true"></span></button>
           <button id="top-settings" class="icon top-button" type="button" aria-label="Настройки" title="Настройки" hidden><span data-icon="gear" aria-hidden="true"></span></button>
         </div>
@@ -102,8 +112,8 @@
           </div>
         </div>
         <div id="wb-empty" class="wb-empty">
-          <span class="wb-empty-icon" data-icon="file" aria-hidden="true"></span>
-          <h1 data-ru="Нет открытого файла">No file open</h1>
+          <span class="wb-empty-icon" data-icon="relay" aria-hidden="true"></span>
+          <h1>Relay IDE</h1>
           <p data-ru="Выбери текстовый файл или открой папку, чтобы просмотреть исходники.">Choose a text file or open a folder to browse source files.</p>
           <div class="wb-empty-actions">
             <button id="wb-empty-folder" type="button" class="wb-action wb-primary"><span data-icon="folder" aria-hidden="true"></span><span data-ru="Открыть папку">Open folder</span></button>
@@ -117,14 +127,15 @@
           <textarea id="wb-code" class="wb-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Editable file draft"></textarea>
         </div>
         <section id="wb-diff" class="wb-diff" aria-label="Draft changes" hidden><div class="wb-diff-head"><strong data-ru="Исходник → локальный черновик">Original → local draft</strong><span id="wb-diff-summary"></span></div><p id="wb-diff-note" class="wb-note"></p><div id="wb-diff-lines" class="wb-diff-lines"></div></section>
-        <div class="wb-editor-bottom"><span id="wb-editor-message" role="status"></span><span id="wb-position"></span><span id="wb-language"></span><span id="wb-encoding"></span><span id="wb-dirty"></span></div>
+
       </section>
       <section id="chat" class="chat" aria-label="Чат">
-        <div id="wb-chat-head" class="wb-chat-head" hidden><div><strong data-ru="Ассистент">Assistant</strong><small data-ru="Файлы редактора не передаются модели автоматически.">Editor files are not included in prompts automatically.</small></div><button id="wb-chat-new" class="icon wb-small-icon" type="button" aria-label="New assistant chat" title="New assistant chat"><span data-icon="edit" aria-hidden="true"></span></button><button id="wb-chat-history" class="icon wb-small-icon" type="button" aria-label="Assistant chat history" title="Assistant chat history"><span data-icon="search" aria-hidden="true"></span></button></div>
+        <div id="wb-chat-head" class="wb-chat-head" hidden><strong id="wb-chat-title" data-ru="Ассистент">Agent</strong><button id="wb-chat-history" class="icon wb-small-icon" type="button" aria-label="Assistant chat history" title="Assistant chat history"><span data-icon="search" aria-hidden="true"></span></button><button id="wb-chat-new" class="icon wb-small-icon" type="button" aria-label="New assistant chat" title="New assistant chat"><span data-icon="plus" aria-hidden="true"></span></button><button id="wb-agent-close" class="icon wb-small-icon" type="button" aria-label="Hide assistant" title="Hide assistant"><span data-icon="x" aria-hidden="true"></span></button></div>
         <div id="log" class="scroll" tabindex="0" role="region" aria-label="Сообщения">
           <div class="lane">
             <section id="welcome" class="welcome" aria-label="Новый чат">
               <pre id="orca-intro" class="orca-intro" aria-hidden="true" hidden></pre>
+              <span id="wb-welcome-mark" class="wb-welcome-mark" data-icon="relay" aria-hidden="true" hidden></span>
               <h1 id="welcome-title">Чем займёмся?</h1>
               <p id="welcome-text" hidden></p>
               <button id="welcome-connect" class="welcome-connect" type="button" hidden><span data-ru="Подключить DeepSeek">Connect DeepSeek</span></button>
@@ -157,6 +168,7 @@
               </div>
             </div>
           </form>
+          <p id="wb-chat-note" class="wb-chat-note" data-ru="Файлы редактора не передаются модели автоматически." hidden>Editor files are not included in prompts automatically.</p>
           <div class="compose-helper" aria-live="polite">
             <button id="local-setup" type="button" class="inline-button" hidden><span data-icon="chip" aria-hidden="true"></span>Загрузить модель</button>
           </div>
@@ -225,6 +237,7 @@
       <footer class="statusline" aria-label="Состояние Relay">
         <div class="status-meta"><span id="signal" class="signal" aria-hidden="true"></span><span id="engine-status" role="status">Проверяю движок…</span></div>
         <span id="engine-version" class="version"></span>
+        <div id="wb-editor-bottom" class="wb-editor-bottom" hidden><span id="wb-editor-message" role="status"></span><span id="wb-position"></span><span id="wb-language"></span><span id="wb-encoding"></span><span id="wb-dirty"></span></div>
       </footer>
     </main>
   </div>

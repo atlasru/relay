@@ -42,6 +42,14 @@ changes reload the renderer only when no draft or active operation would be lost
 
 ## Workspace (IDE view)
 
+The workbench uses a compact editor-first layout informed by the official
+[Antigravity IDE agent panel screenshots](https://antigravity.google/docs/ide/agent-side-panel/)
+and [IDE interface guide](https://codelabs.developers.google.com/getting-started-agy-ide#3).
+On desktop the activity bar toggles the Explorer, opens conversation search,
+reviews the real local draft diff and opens Settings; the assistant panel can
+be hidden independently. These controls reuse the existing editor and chat.
+The ordinary Chat view retains its separate conversation-first layout.
+
 The Workspace switch keeps the current conversation and adds a local file
 explorer and draft editor. Select a folder or individual text file in the
 native picker. Directory names are listed lazily; each file is read only when

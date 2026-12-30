@@ -65,6 +65,8 @@ const workspaceView=initWorkspace({
   ensureChat:async()=>{if(!active())await switchRoute(lastChat);return !!active();},
   onLayout:value=>setRail(desktop.matches&&(value==='workspace'||railPreference)),
   onFileOpen:closeRailOverlay,
+  toggleExplorer:()=>setRail(!shell.classList.contains('rail-open')),
+  settings:()=>openSettings(),
   onAssistant:()=>{if(active())prompt.focus({preventScroll:true});},
   newChat:()=>void freshChat(),history:openHistory,copyText
 });
@@ -131,6 +133,7 @@ function setRail(open,{persist=false}={}) {
   }
   shell.classList.toggle('rail-open',open);
   $('rail-toggle').setAttribute('aria-expanded',String(open));
+  $('wb-activity-files').setAttribute('aria-pressed',String(open));
   $('rail-toggle').setAttribute('aria-label',open?t("Скрыть панель","Hide sidebar"):t("Показать панель","Show sidebar"));
   $('rail-toggle').title=open?t("Скрыть панель","Hide sidebar"):t("Показать панель","Show sidebar");
   toggle($('rail-shade'),open&&!desktop.matches);
@@ -184,7 +187,7 @@ async function openScopedSession(r,id){
   if(wanted!==activeProject&&!(await selectProject(wanted,{focus:false})))return;
   if(route!==r)await switchRoute(r);
   if(wanted!==activeProject)return;
-  closeRailOverlay();
+  closeRailOverlay();workspaceView.showAssistant();
   if(wanted&&r==='opencode'&&map[r].sessions.some(s=>s.id===id&&s.mode==='project')&&
      !projects.folderMatches(wanted,map[r].workspace)){
     openMode('project');return;
@@ -241,6 +244,11 @@ function renderState(){
   }
   toggle($('chat'),isChat);toggle($('freefall'),!isChat);
   workspaceView.routeAvailable(isChat);
+  $('wb-chat-title').textContent=session?.title||t('Ассистент','Agent');
+  $('wb-chat-title').title=session?.title||t('Ассистент','Agent');
+  $('wb-chat-note').textContent=current==='project'
+    ?t('Ассистент использует свой проект и разрешения. Черновики редактора не передаются автоматически.','Agent uses its own selected project and permissions. Editor drafts are not sent automatically.')
+    :t('Файлы редактора не передаются модели автоматически.','Editor files are not included in prompts automatically.');
   $('main').dataset.screen=isChat&&$('chat').classList.contains('home')?'home':isChat?'session':'freefall';
   const railRoute=section==='chat'?route:lastChat,railState=map[railRoute];
   const workspace=railRoute==='dsh'
@@ -1236,7 +1244,7 @@ async function freshChat(){
   const x=active();if(!x||!projects.ready()||x.creating)return;
   changeDraft(route,null,{blank:true});x.scroll=0;
   if(route==='dsh'||route==='opencode'&&activeProject)x.nextMode='chat';
-  prompt.value='';followScroll=true;closeRailOverlay();
+  prompt.value='';followScroll=true;closeRailOverlay();workspaceView.showAssistant();
   notify(route,'');renderSessions();renderMessages();resizeInput();prompt.focus({preventScroll:true});
 }
 async function workspaceCommand(){
@@ -1499,7 +1507,7 @@ $('rail-toggle').addEventListener('click',()=>{
   const open=!shell.classList.contains('rail-open');setRail(open,{persist:true});
   if(open)$('rail-close').focus({preventScroll:true});
 });
-$('rail-close').addEventListener('click',()=>{setRail(false,{persist:true});$('rail-toggle').focus({preventScroll:true});});
+$('rail-close').addEventListener('click',()=>{setRail(false,{persist:true});(shell.dataset.layout==='workspace'&&desktop.matches?$('wb-activity-files'):$('rail-toggle')).focus({preventScroll:true});});
 $('rail-shade').addEventListener('click',()=>{setRail(false);$('rail-toggle').focus({preventScroll:true});});
 $('top-settings').addEventListener('click',openSettings);
 $('autostart').addEventListener('click',()=>{
