@@ -1,8 +1,12 @@
 # Build Relay Desktop on Windows x64
 
-This is source, not a standalone installer. The native shell is Rust/Tauri and uses WebView2. It does not launch Electron. The DeepSeek Host, Node executable, and OpenCode have to be prepared separately. Never put an existing Relay profile, project registry, a model, or credentials into this checkout.
+This is source, not an installer. The native shell is Rust/Tauri and uses WebView2. Direct DeepSeek API chat requires only pinned Node and the bridge modules; the portable CI candidate includes Node and starts without a DSH Host. Never put an existing Relay profile, project registry, a model, or credentials into this checkout. See [PRODUCT-QUALITY.md](PRODUCT-QUALITY.md).
 
-## Layout
+## Portable direct layout
+
+The new candidate is a self-contained folder with `Relay-R13.exe`, `bridge-r13.mjs`, `modules-r13/`, and `tools/node-v24.24.0-win-x64/node.exe` plus Node's license. The pinned Node checksum below applies. Optional OpenCode stays under `runtime/opencode/`; scoped OpenCode workspace tools also need the packaged WebSocket dependency. The existing sibling layout below remains supported for developers. No DSH credentials or Host are necessary for the direct route.
+
+## Legacy developer layout (only with --legacy-dsh)
 
 Use a new, short, non-synchronized directory for the build. Run all PowerShell fragments in the same shell. Example layout:
 
@@ -19,7 +23,7 @@ RelayStage/
   tools/node-v24.24.0-win-x64/node.exe
 ```
 
-Relay resolves the Node binary and Harness directory **relative to the parent of the EXE's folder**, not the current working directory. OpenCode is under the client folder itself. Do not move the EXE on its own.
+When launched with `--legacy-dsh`, Relay resolves the Node binary and Harness directory relative to the parent of the EXE's folder. Direct mode prefers its own bundled Node and does not launch Harness. OpenCode is under the client folder itself. Do not move the EXE on its own.
 
 Install a Rust stable x86_64 MSVC toolchain, Visual Studio C++ Build Tools (x64 and a Windows SDK with C++/WinRT headers), the .NET Framework x64 C# compiler, Git, and Microsoft WebView2. Upstream Harness's artifact/primary-runtime scripts can also need Python, .NET 10 SDK and their documented native tools; use an empty build profile and plan for several GB. Downloading pinned build dependencies needs network access; chat using local models does not.
 

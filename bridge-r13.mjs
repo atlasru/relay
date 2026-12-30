@@ -5,7 +5,9 @@ import { createInterface } from 'node:readline'
 import { Projects, projectCall } from './modules-r13/projects.mjs'
 const sendRaw = process.stdout.write.bind(process.stdout)
 process.stdout.write = (...args) => process.stderr.write(...args)
-const [baseArg, dataArg] = process.argv.slice(2)
+const [baseArg, dataArg, runtimeArg] = process.argv.slice(2)
+// The legacy adapter remains opt-in for developers with an exact pinned Host.
+const legacyDsh=runtimeArg==='--legacy-dsh'
 if (!baseArg || !dataArg || !path.isAbsolute(baseArg) || !path.isAbsolute(dataArg)) process.exit(1)
 const baseDir = await realpath(baseArg)
 const sourceDir = path.dirname(new URL(import.meta.url).pathname)
@@ -41,11 +43,12 @@ async function engine(name){
   if (!Object.hasOwn(engineNames,name)) throw Error('Unsupported engine.')
   if(!engines.has(name)){
     const loading=(async()=>{
-      const stateDir=path.join(actualRoot,name)
+      const direct=name==='dsh'&&!legacyDsh
+      const stateDir=path.join(actualRoot,direct?'deepseek-direct':name)
       await mkdir(stateDir,{recursive:true,mode:0o700})
       if((await lstat(stateDir)).isSymbolicLink()||(await realpath(stateDir)).toLowerCase()!==stateDir.toLowerCase()) throw Error('Invalid engine state directory.')
-      const module=await import(new URL('./modules-r13/'+name+'.mjs',import.meta.url))
-      const ctor=module[engineNames[name]]
+      const module=await import(new URL('./modules-r13/'+(direct?'deepseek-direct':name)+'.mjs',import.meta.url))
+      const ctor=module[direct?'DeepSeekDirectEngine':engineNames[name]]
       if(typeof ctor!=='function') throw Error('Engine module unavailable.')
       return new ctor({stateDir,baseDir,
         // Do not start a new model or runtime when opening DeskMate's vision list.
@@ -70,6 +73,7 @@ rl.on('line',line=>{
   active.add(req.id)
   if(control) controls.add(control)
   Promise.resolve().then(async()=>{
+    if(req.engine==='dsh'&&!legacyDsh&&req.params.projectId!==undefined)throw Error('DeepSeek API is chat-only. Use an OpenCode project chat for project context and files.')
     const result=await projectCall(projects,req.engine,req.method,req.params,async params=>{
       const e=await engine(req.engine)
       return e.call(req.method,params)

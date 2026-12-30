@@ -3,6 +3,7 @@
 mod deskmate;
 mod voice;
 mod visual;
+mod credential;
 
 use serde_json::{json, Value};
 use std::{
@@ -238,7 +239,9 @@ impl Sidecar {
         data: &Path,
         generation: u64,
     ) -> Result<Arc<Self>> {
-        let base = root.parent().ok_or("Relay folder is incomplete.")?;
+        let parent = root.parent().ok_or("Relay folder is incomplete.")?;
+        let legacy = std::env::args().skip(1).any(|a| a == "--legacy-dsh");
+        let base = if !legacy && root.join("tools/node-v24.24.0-win-x64/node.exe").is_file() {root} else {parent};
         let node = base
             .join("tools")
             .join("node-v24.24.0-win-x64")
@@ -260,6 +263,7 @@ impl Sidecar {
             .arg(&bridge)
             .arg(base)
             .arg(&data)
+            .arg(if legacy { "--legacy-dsh" } else { "--direct-api" })
             .current_dir(root)
             .env_clear()
             .stdin(Stdio::piped())
@@ -499,6 +503,7 @@ struct Relay {
     urls: Mutex<HashMap<String, (u64, Instant)>>,
     visual: visual::Visual,
     grants: Mutex<HashMap<(String, String), (u64, u64, u64)>>,
+    credential_lock: Mutex<()>,
 }
 impl Relay {
     fn sidecar(&self) -> Result<Arc<Sidecar>> {
@@ -518,10 +523,17 @@ impl Relay {
         self.visual.reset();
         let gen = self.generation.fetch_add(1, Ordering::Relaxed) + 1;
         let new = Sidecar::start(self.app.clone(), &self.root, &self.data, gen)?;
+        // Restore only the explicitly saved Windows-user key. This sends no provider request.
+        if self.qa.is_none() && !legacy_dsh() {
+            if let Ok(Some(key))=credential::load(&self.data) {
+                let _=new.request("dsh","authorize",json!({"providerID":"deepseek-direct","methodID":"api-key","inputs":{"apiKey":key}}),Duration::from_secs(8));
+            }
+        }
         *run = Some(new.clone());
         Ok(new)
     }
 }
+fn legacy_dsh()->bool {std::env::args().skip(1).any(|a| a=="--legacy-dsh")}
 fn allowed(engine: &str, method: &str) -> bool {
     match engine {
         "opencode" => {
@@ -858,11 +870,41 @@ async fn engine_call(
             params=json!({"sessionID":session_id,"mode":mode,"expectedWorkspace":workspace,"nativeApproved":true});
             if let Some(id)=&project_id {params["projectId"]=id.clone();}
         }
-        let result=side.request(&engine,&method,params,Duration::from_secs(if method=="prompt"{900}else if method=="start"{240}else{180}))?;
+        let direct=engine=="dsh"&&!legacy_dsh();
+        let _credential_guard=if direct&&matches!(method.as_str(),"authorize"|"signOut"|"start"){Some(s.credential_lock.lock().map_err(|_|"Credential operation interrupted.")?)}else{None};
+        let remember=params.as_object_mut().unwrap().remove("rememberKey").and_then(|v|v.as_bool()).unwrap_or(false);
+        let direct_key=if direct&&method=="authorize"&&params.get("providerID").and_then(Value::as_str)==Some("deepseek-direct") {
+            params.pointer("/inputs/apiKey").and_then(Value::as_str).map(str::to_owned)
+        }else{None};
+        // Explicit disconnect removes the persisted credential before disconnecting.
+        if direct&&method=="signOut"&&params.get("providerID").and_then(Value::as_str)==Some("deepseek-direct"){
+            credential::delete(&s.data)?;
+        }
+        let mut result=side.request(&engine,&method,params,Duration::from_secs(if method=="prompt"{900}else if method=="start"{240}else{180}))?;
+        if let Some(key)=direct_key {
+            if result.get("connected").and_then(Value::as_bool)==Some(true) {
+                let result_store=if remember {credential::save(&s.data,&key)}else{credential::delete(&s.data)};
+                if let Err(message)=result_store {result["credentialWarning"]=json!(message);}
+            }
+        }
+        if direct&&method=="start"&&result.get("connected").and_then(Value::as_bool)!=Some(true){
+            if let Ok(Some(key))=credential::load(&s.data) {
+                let restored=side.request("dsh","authorize",json!({"providerID":"deepseek-direct","methodID":"api-key","inputs":{"apiKey":key}}),Duration::from_secs(8))?;
+                if restored.get("connected").and_then(Value::as_bool)==Some(true){
+                    result=side.request("dsh","status",json!({}),Duration::from_secs(8))?;
+                }
+            }
+        }
+        if direct&&matches!(method.as_str(),"status"|"start")&&result.get("mode").and_then(Value::as_str)==Some("direct-api"){
+            result["capabilities"]["credentialPersistence"]=json!(true);
+            if result.get("connected").and_then(Value::as_bool)!=Some(true) && credential::load(&s.data).is_err(){
+                result["credentialWarning"]=json!("The saved key could not be opened. Enter it again in provider settings.");
+            }
+        }
         if method=="status" { s.status_ok.store(true,Ordering::Release); }
         if engine=="dsh" && method=="start" && result.get("status").and_then(Value::as_str)==Some("ready") {
             if let Some(start)=s.qa {
-                fs::write(s.data.join("prewarm.json"),json!({"dshReady":true,"elapsedMs":start.elapsed().as_millis()}).to_string()).map_err(|_|"Could not write prewarm evidence.")?;
+                fs::write(s.data.join("prewarm.json"),json!({"dshReady":legacy_dsh(),"directReady":!legacy_dsh(),"elapsedMs":start.elapsed().as_millis()}).to_string()).map_err(|_|"Could not write prewarm evidence.")?;
                 let app=s.app.clone();
                 thread::spawn(move||{thread::sleep(Duration::from_millis(750));app.exit(0);});
             }
@@ -988,7 +1030,7 @@ fn root_dir() -> Result<PathBuf> {
             }
         }
     }
-    Err("Keep Relay.exe in its R4 folder.".into())
+    Err("Keep Relay.exe with its application files.".into())
 }
 fn user_link_valid(value: &str) -> bool {
     if value.len() > 3000
@@ -1059,11 +1101,18 @@ fn ui_ready(window: tauri::WebviewWindow, state: State<'_, Arc<Relay>>) -> Resul
             return Err("Native QA: no successful status request.".into());
         }
         let marker = state.data.join("ready.json");
+        if !legacy_dsh(){
+            let side=state.sidecar()?;
+            let direct=side.request("dsh","status",json!({}),Duration::from_secs(8))?;
+            if direct.get("mode").and_then(Value::as_str)!=Some("direct-api")||direct.get("status").and_then(Value::as_str)!=Some("ready"){return Err("Native QA: direct API is not ready.".into());}
+            fs::write(state.data.join("prewarm.json"),json!({"dshReady":false,"directReady":true,"elapsedMs":start.elapsed().as_millis()}).to_string()).map_err(|_|"Could not write prewarm evidence.")?;
+        }
         fs::write(marker,json!({"ready":true,"elapsedMs":start.elapsed().as_millis(),"native":"webview2","bridgeStatus":true}).to_string()).map_err(|_|"Could not write QA evidence.")?;
         let app = state.app.clone();
         let directory = state.data.join("DeskWebView");
         tauri::async_runtime::spawn_blocking(move||{let _=deskmate::show(&app,Some(directory));});
-        // Hidden QA waits for real UI-initiated DSH start and DeskMate roundtrip.
+        // Hidden QA does not call any provider. Give DeskMate time to record its roundtrip.
+        if !legacy_dsh(){let app=state.app.clone();thread::spawn(move||{thread::sleep(Duration::from_secs(5));app.exit(0);});}
     }
     Ok(())
 }
@@ -1110,6 +1159,7 @@ fn main() {
                 urls: Mutex::new(HashMap::new()),
                 visual: visual::Visual::default(),
                 grants: Mutex::new(HashMap::new()),
+                credential_lock: Mutex::new(()),
             }));
             let config = &app.config().app.windows[0];
             let builder = tauri::WebviewWindowBuilder::from_config(app, config)?;

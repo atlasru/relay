@@ -15,7 +15,7 @@ export function asStatus(value) {
   if (!value || typeof value !== 'object') return {status:'unknown'};
   const raw = value.status ?? value.phase ?? (value.ready === true ? 'ready' : value.ready === false ? 'stopped' : 'unknown');
   const status = ['ready','stopped','starting','stopping','error'].includes(raw) ? raw : 'unknown';
-  return {status,backendBusy:value.busy===true,version:String(value.version ?? ''),workspace:String(value.workspace ?? ''),label:String(value.label ?? ''),error:String(value.error ?? value.message ?? '')};
+  return {status,backendBusy:value.busy===true,version:String(value.version ?? ''),workspace:String(value.workspace ?? ''),label:String(value.label ?? ''),error:String(value.error ?? value.message ?? ''),...(value.mode==='direct-api'?{mode:'direct-api',connected:value.connected===true,credentialPersistence:value.capabilities?.credentialPersistence===true,credentialWarning:typeof value.credentialWarning==='string'?value.credentialWarning.slice(0,200):''}: {})};
 }
 
 export function asSession(value) {

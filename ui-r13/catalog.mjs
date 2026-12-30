@@ -37,6 +37,9 @@ export function initCatalog({current,getEngine,loadProviders,invalidate,loadLoca
       const ms=listOf(await call(route,'authMethods',{providerID:provider.id}),'methods');
       if(!still(n)) return;
       const panel=node('div','authbox');
+      if(provider.id==='deepseek-direct'&&provider.connected){
+        panel.append(btn(t('Отключить ключ','Disconnect key'),async()=>{try{await call(route,'signOut',{providerID:provider.id});invalidate(route);await loadProviders(route,{explicit:true});if(still(n))show('accounts');}catch(e){if(still(n))report(errorText(e));}}));
+      }
       if(!ms.length) panel.append(node('p','',provider.connected===true?t("Провайдер подключён.","Provider connected."):t("Для этого провайдера нет доступного способа входа.","No sign-in method is available for this provider.")));
       for(const m of ms) if(m && m.id!==undefined){
         const row=btn(String(m.label||m.type||m.id),()=>chooseMethod(route,provider,m),'pick-row');
@@ -79,14 +82,22 @@ export function initCatalog({current,getEngine,loadProviders,invalidate,loadLoca
       const input=node('input');input.type='password';input.autocomplete='off';
       desc.append(input);panel.append(desc);slots.set(requestedEngine==='dsh'?'apiKey':'key',input);
     }
+    let remember=null;
+    if(provider.id==='deepseek-direct'){
+      panel.append(node('p','',t('Ключ используется только для запросов к api.deepseek.com. Оплата по тарифу DeepSeek.','The key is only used for requests to api.deepseek.com. DeepSeek billing applies.')));
+      if(getEngine(requestedEngine).credentialPersistence){
+        const row=node('label','remember-key');remember=node('input');remember.type='checkbox';row.append(remember,node('span','',t('Запомнить ключ на этом компьютере','Remember key on this PC')));panel.append(row);
+      }
+      panel.append(node('p','',t('Без сохранения ключ хранится только до закрытия приложения.','Without saving, the key is kept only until the app closes.')));
+    }
     const sendAuth=async ()=>{
       try {
         report(t("Начинаю вход…","Starting sign-in…"));
         const inputs=Object.fromEntries([...slots].map(([key,input])=>[key,input.value.trim()]));
         if(method.type==='api' && Object.values(inputs).some(x=>!x)) {report(t("Введи API-ключ.","Enter your API key."));return;}
-        const response=await call(requestedEngine,'authorize',{providerID:provider.id,methodID:method.id,...(slots.size?{inputs}:{})});
+        const response=await call(requestedEngine,'authorize',{providerID:provider.id,methodID:method.id,...(slots.size?{inputs}:{}),...(remember?{rememberKey:remember.checked}:{})});
         if(!still(n)){if(response?.connected!==true&&response?.status!=='connected')cancelAttempt(requestedEngine,response?.attemptID);return;}
-        if(response?.connected===true||response?.status==='connected') return connected(requestedEngine,provider);
+        if(response?.connected===true||response?.status==='connected') return connected(requestedEngine,provider,response?.credentialWarning);
         if(!response?.attemptID) throw Error(t("Провайдер не вернул параметры входа.","The provider did not return sign-in details."));
         showAttempt(requestedEngine,provider,method,response,n);
       } catch(e) { if(still(n)) report(errorText(e)); }
@@ -172,9 +183,9 @@ export function initCatalog({current,getEngine,loadProviders,invalidate,loadLoca
     paint(back,panel); report();
     if(requestedEngine==='dsh'&&!result.url)watch();
   }
-  async function connected(route,provider) {
-    invalidate(route);notify(route,provider.name+t(" подключён."," connected."));
-    show('models',provider.name+t(" подключён."," connected."));
+  async function connected(route,provider,warning) {
+    invalidate(route);const note=warning|| (provider.id==='deepseek-direct'?t('Ключ добавлен. Проверка при первом запросе.','Key added. Verified on the first request.'):provider.name+t(" подключён."," connected."));
+    notify(route,note,!!warning);show('models',note);
   }
 
   function configurableProvider() {
@@ -354,7 +365,7 @@ export function initCatalog({current,getEngine,loadProviders,invalidate,loadLoca
           if(!inflight.has(r)&&(x.status!=='ready'||failed.has(r)))
             group.append(btn(failed.has(r)?t("Повторить","Retry"):t("Запустить ","Start ")+titles[r],()=>void load(r,true)));
         }
-        if(r==='dsh'&&x.status==='ready'&&!failed.has(r))group.append(btn(t("Добавить свой API","Add custom API"),configurableProvider));
+        if(r==='dsh'&&x.mode!=='direct-api'&&x.status==='ready'&&!failed.has(r))group.append(btn(t("Добавить свой API","Add custom API"),configurableProvider));
         groups.push(group);
       }
       measureAndResize(box,()=>list.replaceChildren(...groups));

@@ -3,12 +3,20 @@
 Relay is an independent Windows x64 AI workspace using Rust, Tauri and the
 system WebView2 runtime. It is not an OpenAI or other provider product.
 
-## Upgrade an existing installation
+## Portable direct API candidate (side-by-side)
 
-Close earlier Relay windows, then launch `Relay-R13.exe` in the existing
-prepared client directory. Keep it beside `bridge-r13.mjs`, `modules-r13` and the
-prepared runtimes. The same profile/history/provider logins are retained; old
-executables stay available. Do not move this development EXE by itself.
+Extract the complete folder into a new directory, then open `Relay-R13.exe`.
+The portable artifact includes Node; no prepared DSH Host is needed. Connect a
+DeepSeek API key in the first-run UI. It is not sent until you submit a chat
+request. The key can optionally be saved using Windows-user DPAPI; otherwise
+it stays in process memory. API billing applies. The direct adapter supports
+text chat only, with persistent local history and native low/high/max effort.
+
+The older DSH account/runtime integration is preserved only through the explicit
+developer launch option `--legacy-dsh` and the exact older prepared layout.
+Do not overwrite existing installations or import account secrets. Direct API
+history is separate. OpenCode and GGUF are optional; no model weights are
+bundled. See [product quality gates](PRODUCT-QUALITY.md).
 
 ## Settings
 
@@ -26,7 +34,7 @@ explicit shared project notes. Normal and DeskMate quick chats remain personal.
 The selected model receives the project's instructions and notes on a project
 turn. Other chats are not automatically inserted into a new conversation.
 A project folder identifies a workspace, not a permission grant. File-agent
-access in DeepSeek/OpenCode still uses the existing native folder approval and
+access in legacy DSH/OpenCode still uses the existing native folder approval and
 scoped tools; local GGUF text chats do not receive project file tools. Different
 projects using the same real folder still share that physical filesystem.
 Switching OpenCode folder is explicit and blocked during active work. A project
