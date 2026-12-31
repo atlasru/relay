@@ -19,13 +19,14 @@
 </head>
 <body>
   <a class="skip" href="#composer">Перейти к сообщению</a>
-  <div id="shell" class="shell">
+  <div id="shell" class="shell" data-layout="workspace" data-workspace-rail="files" data-workspace-panel="editor" data-workspace-agent="open">
     <nav id="wb-activity" class="wb-activity" aria-label="Workspace commands" hidden>
       <span class="wb-activity-mark" data-icon="relay" aria-hidden="true"></span>
       <button id="wb-activity-files" class="wb-activity-button" type="button" aria-controls="rail" aria-pressed="false" aria-label="Explorer"><span data-icon="files" aria-hidden="true"></span></button>
+      <button id="wb-activity-conversations" class="wb-activity-button" type="button" aria-controls="rail" aria-pressed="false" aria-label="Agent conversations"><span data-icon="chat" aria-hidden="true"></span></button>
       <button id="wb-activity-history" class="wb-activity-button" type="button" aria-label="Search conversations"><span data-icon="search" aria-hidden="true"></span></button>
       <button id="wb-activity-diff" class="wb-activity-button" type="button" aria-label="Review local draft changes" aria-pressed="false"><span data-icon="diff" aria-hidden="true"></span></button>
-      <button id="wb-activity-agent" class="wb-activity-button" type="button" aria-label="Show assistant"><span data-icon="chat" aria-hidden="true"></span></button>
+      <button id="wb-activity-agent" class="wb-activity-button" type="button" aria-label="Show assistant"><span data-icon="side-panel" aria-hidden="true"></span></button>
       <button id="wb-activity-settings" class="wb-activity-button wb-activity-bottom" type="button" aria-label="Settings"><span data-icon="gear" aria-hidden="true"></span></button>
     </nav>
     <aside id="rail" class="rail" aria-label="Навигация">
@@ -33,6 +34,10 @@
         <div class="brand">
           <span class="brand-mark" data-icon="relay" aria-hidden="true"></span>
           <span class="wordmark">Relay</span>
+        </div>
+        <div id="wb-rail-switch" class="wb-rail-switch" role="group" aria-label="Sidebar content">
+          <button id="wb-rail-files" class="icon wb-small-icon" type="button" aria-label="Explorer" aria-pressed="true"><span data-icon="files" aria-hidden="true"></span></button>
+          <button id="wb-rail-agents" class="icon wb-small-icon" type="button" aria-label="Agent conversations" aria-pressed="false"><span data-icon="chat" aria-hidden="true"></span></button>
         </div>
         <button id="rail-close" class="icon rail-close" type="button" aria-label="Скрыть панель" title="Скрыть панель"><span data-icon="panel" aria-hidden="true"></span></button>
       </div>
@@ -46,7 +51,7 @@
         <div class="section-label project-heading"><span>Проекты</span><button id="project-create" class="icon project-add" type="button" aria-label="Новый проект" title="Новый проект"><span data-icon="plus" aria-hidden="true"></span></button></div>
         <div id="project-list" class="project-list" aria-label="Проекты"></div>
         <p id="project-load-status" class="session-empty" role="status" hidden></p>
-        <div class="section-label workspace-label"><span>Рабочая папка</span></div>
+        <div class="section-label workspace-label"><span data-ru="Папка агента">Agent folder</span></div>
         <button id="workspace" class="navrow workspace" type="button" title="Выбрать рабочую папку"><span data-icon="folder" aria-hidden="true"></span><span id="workspace-text">Выбрать папку</span></button>
         <div class="section-label session-label"><span id="session-label">Личные чаты</span></div>
         <div id="session-list" class="sessions"></div>
@@ -75,15 +80,12 @@
     <main id="main" class="main" data-screen="home">
       <header class="topbar">
         <button id="rail-toggle" class="icon rail-toggle" type="button" aria-label="Показать панель" title="Показать панель" aria-controls="rail" aria-expanded="false"><span data-icon="panel" aria-hidden="true"></span></button>
-        <div class="wb-view-switch" role="group" aria-label="Workspace layout">
-          <button id="wb-mode-chat" type="button" aria-label="Conversation view" aria-pressed="true"><span data-icon="chat" aria-hidden="true"></span><span data-ru="Чат">Chat</span></button>
-          <button id="wb-mode-workspace" type="button" aria-label="Workspace view" aria-pressed="false"><span data-icon="code" aria-hidden="true"></span><span class="wb-mode-label" data-ru="Рабочая область">Workspace</span><span class="wb-mode-short" aria-hidden="true">IDE</span></button>
-        </div>
+
         <div id="wb-compact-switch" class="wb-view-switch wb-compact-switch" role="group" aria-label="Workspace panel" hidden>
           <button id="wb-panel-editor" type="button" aria-pressed="true"><span data-ru="Редактор">Editor</span></button>
           <button id="wb-panel-chat" type="button" aria-pressed="false"><span data-ru="Ассистент">Assistant</span></button>
         </div>
-        <div id="wb-window-title" class="wb-window-title" aria-hidden="true" hidden>Relay IDE</div>
+        <div id="wb-window-title" class="wb-window-title" aria-hidden="true">Relay IDE</div>
         <div id="engine-label" class="engine-select"><span id="engine-text">Relay</span></div>
         <div id="project-crumb" class="project-crumb" hidden>
           <span data-icon="folder" aria-hidden="true"></span><span id="project-label"></span>
@@ -96,7 +98,7 @@
           <button id="top-settings" class="icon top-button" type="button" aria-label="Настройки" title="Настройки" hidden><span data-icon="gear" aria-hidden="true"></span></button>
         </div>
       </header>
-      <section id="wb-editor" class="wb-editor" aria-label="Code editor" hidden>
+      <section id="wb-editor" class="wb-editor" aria-label="Code editor">
         <div class="wb-editor-top">
           <div id="wb-tabs" class="wb-tabs" role="tablist" aria-label="Open editors"></div>
           <button id="wb-editor-open" type="button" class="icon wb-small-icon" aria-label="Open file" title="Open file"><span data-icon="plus" aria-hidden="true"></span></button>
@@ -130,7 +132,7 @@
 
       </section>
       <section id="chat" class="chat" aria-label="Чат">
-        <div id="wb-chat-head" class="wb-chat-head" hidden><strong id="wb-chat-title" data-ru="Ассистент">Agent</strong><button id="wb-chat-history" class="icon wb-small-icon" type="button" aria-label="Assistant chat history" title="Assistant chat history"><span data-icon="search" aria-hidden="true"></span></button><button id="wb-chat-new" class="icon wb-small-icon" type="button" aria-label="New assistant chat" title="New assistant chat"><span data-icon="plus" aria-hidden="true"></span></button><button id="wb-agent-close" class="icon wb-small-icon" type="button" aria-label="Hide assistant" title="Hide assistant"><span data-icon="x" aria-hidden="true"></span></button></div>
+        <div id="wb-chat-head" class="wb-chat-head"><strong id="wb-chat-title" data-ru="Ассистент">Agent</strong><button id="wb-chat-history" class="icon wb-small-icon" type="button" aria-label="Assistant chat history" title="Assistant chat history"><span data-icon="search" aria-hidden="true"></span></button><button id="wb-chat-new" class="icon wb-small-icon" type="button" aria-label="New assistant chat" title="New assistant chat"><span data-icon="plus" aria-hidden="true"></span></button><button id="wb-agent-close" class="icon wb-small-icon" type="button" aria-label="Hide assistant" title="Hide assistant"><span data-icon="x" aria-hidden="true"></span></button></div>
         <div id="log" class="scroll" tabindex="0" role="region" aria-label="Сообщения">
           <div class="lane">
             <section id="welcome" class="welcome" aria-label="Новый чат">
@@ -177,7 +179,7 @@
 
       <section id="freefall" class="freefall" aria-labelledby="freefall-title" hidden>
         <div class="freefall-lane">
-          <div class="ff-heading">
+          <div class="ff-heading"><button id="wb-freefall-back" class="inline-button wb-freefall-back" type="button"><span data-icon="chat" aria-hidden="true"></span><span data-ru="К ассистенту">Back to assistant</span></button>
             <h1 id="freefall-title">Freefall</h1>
             <p class="ff-intro">Выбери окно, проверь кадр, получи подсказки от модели. Relay ничего не нажимает сам.</p>
           </div>

@@ -113,6 +113,7 @@ try{
       page.on('console',msg=>{if(/content security policy|CSP/i.test(msg.text()))errors.push(msg.text());});
       await page.goto(origin+'/'+pageName,{waitUntil:'domcontentloaded'});
       if(pageName==='index.html'){
+        await page.locator('#wb-panel-chat').click();
         await page.locator('#welcome-title').waitFor();
         await page.waitForFunction(()=>window.__fixture.state.dsh.ready===true);
       }

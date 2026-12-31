@@ -19,9 +19,9 @@ const srv=createServer(async(req,res)=>{
 });
 srv.listen(0,'127.0.0.1');await once(srv,'listening');
 const origin='http://127.0.0.1:'+srv.address().port;
-const out=join(root,'tests-r13','review-r13-settings-screens');await mkdir(out,{recursive:true});
+const out=process.argv[4]?resolve(process.argv[4]):join(root,'tests-r13','review-r13-settings-screens');await mkdir(out,{recursive:true});
 const {chromium}=await import(pathToFileURL(pw).href);
-const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,
+const browser=await chromium.launch({executablePath:process.argv[3]||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,
  args:['--disable-background-networking','--disable-sync','--disable-component-update','--no-default-browser-check','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
 
 const c=await browser.newContext({viewport:{width:1280,height:800},colorScheme:'dark',serviceWorkers:'block'});
@@ -32,7 +32,7 @@ page.on('pageerror',err=>errors.push(err.message));
 const visible=async locator=>assert.equal(await page.locator(locator).isVisible(),true,locator);
 try {
   await page.goto(origin+'/');
-  await page.locator('#settings').click();
+  await page.locator('#wb-activity-settings').click();
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   await visible('#settings-box');
   await page.locator('#settings-search').fill('motion');
@@ -52,7 +52,7 @@ try {
     const code=document.createElement('div');code.className='codeblock';code.id='test-code-style';
     code.append(document.createElement('pre'));document.querySelector('#messages').append(code);
   });
-  assert.equal(await page.locator('#settings label, #settings .account-copy strong').first().evaluate(el=>getComputedStyle(el).fontSize),'16px');
+  assert.equal(await page.locator('#model').evaluate(el=>getComputedStyle(el).fontSize),'16px');
   assert.equal(await page.locator('#test-code-style pre').evaluate(el=>getComputedStyle(el).fontSize),'16px');
   const contrast=(a,b)=>{
     const l=hex=>{
@@ -79,9 +79,9 @@ try {
   await page.keyboard.press('Escape');
   await visible('[data-settings-page=providers]');
   await page.locator('#settings-back').click();
-  assert.equal(await page.locator('#prompt').evaluate(el=>getComputedStyle(el).fontSize),'19px');
+  assert.equal(await page.locator('#prompt').evaluate(el=>getComputedStyle(el).fontSize),'16px');
   await page.locator('#prompt').fill('Unsaved draft fixture');
-  await page.locator('#settings').click();
+  await page.locator('#wb-activity-settings').click();
   await page.locator('[data-settings-tab=general]').click();
   await page.locator('#settings-language').selectOption('ru');
   await visible('#settings-language-status');
@@ -89,7 +89,7 @@ try {
   await page.locator('#settings-back').click();
   assert.equal(await page.locator('#prompt').inputValue(),'Unsaved draft fixture');
   await page.locator('#prompt').fill('');
-  await page.locator('#settings').click();
+  await page.locator('#wb-activity-settings').click();
   await page.waitForTimeout(1200);
   await page.locator('#settings-language').selectOption('ru');
   await page.waitForFunction(()=>document.documentElement.lang==='ru');

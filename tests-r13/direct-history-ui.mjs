@@ -55,6 +55,7 @@ try{
  await ctx.route('**/*',r=>{const url=r.request().url();if(url.startsWith(base+'/')||url.startsWith('data:'))return r.continue();egress.push(url);return r.abort()})
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(/Content Security Policy|Refused to/.test(m.text()))errors.push(m.text())})
  await p.goto(base+'/',{waitUntil:'domcontentloaded'})
+ await sel(p,'wb-activity-conversations').click()
  const open=()=>p.locator('#session-list .session-row').filter({hasText:'Release checklist'})
  await open().click()
  await p.getByRole('button',{name:'Chat actions: Release checklist',exact:true}).click()
@@ -111,7 +112,7 @@ try{
  await n.goto(base+'/',{waitUntil:'domcontentloaded'})
  await sel(n,'open-history').waitFor({state:'attached'})
  await n.keyboard.press('Control+h')
- if(!await sel(n,'history-box').isVisible()){await sel(n,'rail-toggle').click();await sel(n,'open-history').click()}
+ if(!await sel(n,'history-box').isVisible()){await sel(n,'rail-toggle').click();await sel(n,'wb-rail-agents').click();await sel(n,'open-history').click()}
  await n.locator('#history-list .history-row').filter({hasText:'Release checklist'}).waitFor()
  const keyAction=n.getByRole('button',{name:'Chat actions: Release checklist',exact:true})
  // Use the visible button in the search dialog, not the hidden or covered rail.

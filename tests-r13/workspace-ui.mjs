@@ -83,7 +83,7 @@ async function page(options,viewport,scale=1){
   return {ctx,p}
 }
 const calls=p=>p.evaluate(()=>window.__workspaceFixture.calls)
-const openFolder=async p=>{await sel(p,'wb-mode-workspace').click();await sel(p,'wb-empty-folder').click();await p.locator('.wb-row[data-path="src"]').waitFor();await p.locator('.wb-row[data-path="src"]').click();await p.locator('.wb-row[data-path="src/main.ts"]').click();await p.waitForFunction(()=>document.querySelector('#wb-code').value.includes('createApp'));};
+const openFolder=async p=>{await sel(p,'wb-empty-folder').click();await p.locator('.wb-row[data-path="src"]').waitFor();await p.locator('.wb-row[data-path="src"]').click();await p.locator('.wb-row[data-path="src/main.ts"]').click();await p.waitForFunction(()=>document.querySelector('#wb-code').value.includes('createApp'));};
 async function fit(p){
   const result=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,
     shell:document.querySelector('#shell').scrollWidth,main:document.querySelector('#main').scrollWidth,
@@ -98,7 +98,8 @@ async function fit(p){
 try{
   const {ctx,p}=await page({theme:'dark'},{width:1280,height:800})
   assert.equal((await calls(p)).length,0)
-  await sel(p,'wb-mode-workspace').click()
+  assert.equal(await sel(p,'shell').getAttribute('data-layout'),'workspace')
+  assert.equal(await p.locator('#wb-mode-chat,#wb-mode-workspace').count(),0)
   assert.equal((await calls(p)).length,0)
   await sel(p,'wb-editor').waitFor()
   await sel(p,'wb-activity').waitFor()
@@ -160,8 +161,13 @@ try{
   await sel(p,'wb-save-as').click()
   await sel(p,'wb-editor-message').filter({hasText:'Save cancelled'}).waitFor()
   await sel(p,'prompt').fill('Review the architecture.')
-  await sel(p,'wb-mode-chat').click();assert.equal(await sel(p,'prompt').inputValue(),'Review the architecture.')
-  await sel(p,'wb-mode-workspace').click()
+  await sel(p,'wb-activity-conversations').click()
+  await sel(p,'session-section').waitFor();await sel(p,'new-session').waitFor();await sel(p,'project-create').waitFor()
+  assert.equal(await sel(p,'wb-explorer').isVisible(),false)
+  assert.equal(await sel(p,'shell').getAttribute('data-layout'),'workspace')
+  assert.equal(await sel(p,'prompt').inputValue(),'Review the architecture.')
+  await p.screenshot({path:join(capture,'ide-agent-conversations-dark.png'),animations:'disabled'})
+  await sel(p,'wb-activity-files').click();await sel(p,'wb-explorer').waitFor()
   assert.equal(await sel(p,'wb-code').inputValue(),changed)
   const split=await fit(p)
   assert.ok(split.chat>=299&&split.chat<=Math.round(split.width*.25)&&split.editor>=750,JSON.stringify(split))
@@ -206,6 +212,17 @@ try{
   await sel(p,'wb-agent-close').click()
   await sel(p,'wb-activity-history').click();await p.locator('.history-row').first().click()
   await sel(p,'chat').waitFor();await p.locator('.msg.assistant .md-table').waitFor()
+  assert.equal(await sel(p,'wb-code').inputValue(),changed)
+  const beforeToolCalls=(await calls(p)).length
+  await sel(p,'open-palette').click();await sel(p,'palette-search').fill('Freefall')
+  await p.locator('.palette-row').filter({hasText:'Freefall: visual help'}).click()
+  await sel(p,'freefall').waitFor()
+  assert.equal(await sel(p,'wb-editor').isVisible(),true)
+  assert.equal(await sel(p,'wb-code').inputValue(),changed)
+  assert.equal((await calls(p)).length,beforeToolCalls)
+  assert.equal(await p.evaluate(()=>window.__fixture.calls.some(([cmd,a])=>cmd==='engine_call'&&a?.engine==='freefall'&&['prepare','confirm'].includes(a?.method))),false)
+  await p.screenshot({path:join(capture,'ide-freefall-tool-dark.png'),animations:'disabled'})
+  await sel(p,'wb-freefall-back').click();await sel(p,'chat').waitFor()
   assert.equal(await sel(p,'wb-code').inputValue(),changed)
   const explorerCalls=(await calls(p)).length
   await sel(p,'mode-select').click()
@@ -257,9 +274,11 @@ try{
     ['tight',{theme:'dark'},{width:551,height:740},1]
   ]){
     const {ctx,p}=await page(opts,viewport,dpi)
-    await sel(p,'wb-mode-workspace').click()
+    assert.equal(await sel(p,'shell').getAttribute('data-layout'),'workspace')
     if(viewport.width<861){
       await sel(p,'wb-empty-folder').click();await sel(p,'rail-toggle').click()
+      await sel(p,'wb-rail-agents').click();await sel(p,'session-section').waitFor()
+      await sel(p,'wb-rail-files').click();await sel(p,'wb-explorer').waitFor()
       await p.locator('.wb-row[data-path="src"]').click()
       await p.locator('.wb-row[data-path="src/main.ts"]').click()
     }else{
@@ -285,5 +304,5 @@ try{
     await ctx.close()
   }
   assert.deepEqual(errors,[]);assert.deepEqual(egress,[])
-  console.log('Workspace renderer: 6 contexts passed; activity/sidebar/agent controls, new/history reveals assistant, compact composer incl project permission/real effort selection, native picker, lazy explorer, real draft/undo/redo/diff, copy, failure/cancellation/revocation, guarded fallback, no editor data in chat, pitch-black palette/contrast/compact geometry, dark/light and responsive layout; no egress, CSP or page errors.')
+  console.log('Workspace renderer: 6 contexts passed; IDE-only default, files/agent conversation sidebar, new/history reveals assistant, compact composer incl project permission/real effort selection, native picker, lazy explorer, real draft/undo/redo/diff, copy, failure/cancellation/revocation, guarded fallback, no editor data in chat, pitch-black palette/contrast/compact geometry, dark/light and responsive layout; no egress, CSP or page errors.')
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}

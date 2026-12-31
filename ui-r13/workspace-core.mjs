@@ -23,6 +23,25 @@ export function childPath(parent,name) {
   if(!relativePath(path))throw Error('Path limit');
   return path;
 }
+// Only reclaim clean, closed snapshots from a currently browsable folder.
+// A missing/error listing is unknown, not evidence that a snapshot can be
+// reopened. Collapsed (but still listed) folders are fine. This is purely
+// local bookkeeping: it does not read files, refresh grants or discard drafts.
+export function closedFolderCacheVictim({scope,docs,tabs,activeId,directories}) {
+  if(scope?.kind!=='folder'||typeof scope.token!=='string'||!scope.token)return null;
+  const open=new Set(tabs);
+  for(const [id,d] of docs){
+    if(id===activeId||open.has(id)||d.id!==id||d.path!==id||id==='.'||!relativePath(id)||d.draft!==d.original)continue;
+    const parts=id.split('/');let parent='.',listed=true;
+    for(let i=0;i<parts.length;i++){
+      const directory=directories.get(parent),path=childPath(parent,parts[i]);
+      if(!directory||directory.loading||directory.error||!directory.children?.some(row=>row.path===path&&row.directory===(i<parts.length-1))){listed=false;break;}
+      parent=path;
+    }
+    if(listed)return id;
+  }
+  return null;
+}
 export function normalizeText(raw) {
   if(typeof raw!=='string'||!raw.isWellFormed()||unsafeText.test(raw)||encoder.encode(raw).length>MAX_BYTES)throw Error('Not bounded UTF-8 text');
   const bom=raw.startsWith('\ufeff'),text=bom?raw.slice(1):raw;

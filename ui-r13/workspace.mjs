@@ -2,14 +2,14 @@ import { $, node, toggle, modal, native } from './dom.mjs';
 import { icon } from './icons.mjs';
 import { t } from './i18n.mjs';
 import { MAX_BYTES, MAX_FILES, MAX_TREE_DEPTH, safeName, localTextFile, relativePath, childPath, makeDocument,
-  bytesForDraft, setDraft, historyStep, indentText, lineDiff, positionOf, languageFor } from './workspace-core.mjs';
+  bytesForDraft, setDraft, historyStep, indentText, lineDiff, positionOf, languageFor, closedFolderCacheVictim } from './workspace-core.mjs';
 
 // The explorer is a user-only, local view. It never uses engine_call, project
 // grants, prompts, tool events, localStorage or model-managed file methods.
-export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newChat,history,copyText,toggleExplorer,settings}) {
+export function initWorkspace({ensureChat,onFileOpen,onAssistant,newChat,history,copyText,setRailOpen,settings}) {
   const shell=$('shell'), editor=$('wb-code'), tabsEl=$('wb-tabs'), tree=$('wb-tree'), picker=$('wb-picker');
   const docs=new Map(), directories=new Map();
-  let scope=null,tabs=[],activeId=null,layout='chat',panel='editor',agentVisible=true,pending=0,generation=0,view='code',beforeSelection=[0,0],tabFocus=false;
+  let scope=null,tabs=[],activeId=null,panel='editor',agentVisible=true,utility=false,pending=0,generation=0,view='code',beforeSelection=[0,0],tabFocus=false;
   let editorDoc=null,lastNumberCount=0,notice='',fallbackAvailable=typeof window.__TAURI__?.core?.invoke!=='function';
   const compact=window.matchMedia('(max-width:1050px)'),desktop=window.matchMedia('(min-width:861px)');
   const active=()=>docs.get(activeId);
@@ -22,7 +22,7 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
   const button=(label,cls)=>{const b=node('button',cls);b.type='button';b.setAttribute('aria-label',label);return b;};
   const label=(id,ru,en)=>{$(id).setAttribute('aria-label',t(ru,en));$(id).title=t(ru,en);};
   [
-    ['wb-mode-chat','Обычный чат','Conversation view'],['wb-mode-workspace','Рабочая область','Workspace view'],
+    ['wb-activity-conversations','Чаты агентов','Agent conversations'],['wb-rail-files','Проводник','Explorer'],['wb-rail-agents','Чаты агентов','Agent conversations'],
     ['wb-refresh','Обновить список файлов','Refresh file names'],['wb-close-scope','Закрыть рабочую область','Close selected workspace'],
     ['wb-editor-open','Открыть файл','Open file'],['wb-chat-new','Новый чат ассистента','New assistant chat'],
     ['wb-chat-history','История чатов ассистента','Assistant chat history'],
@@ -63,8 +63,6 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
     $('wb-activity-diff').setAttribute('aria-pressed',String(view==='diff'));
     $('wb-agent-toggle').setAttribute('aria-pressed',String(agentVisible));
     shell.dataset.workspaceAgent=agentVisible?'open':'closed';
-    $('wb-mode-chat').setAttribute('aria-pressed',String(layout==='chat'));
-    $('wb-mode-workspace').setAttribute('aria-pressed',String(layout==='workspace'));
     $('wb-panel-editor').setAttribute('aria-pressed',String(panel==='editor'));
     $('wb-panel-chat').setAttribute('aria-pressed',String(panel==='chat'));
   }
@@ -105,45 +103,47 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
     panel=value==='chat'?'chat':'editor';
     if(panel==='chat')agentVisible=true;
     shell.dataset.workspacePanel=panel;updateButtons();
-    if(focus){if(panel==='chat')onAssistant();else if(active())editor.focus({preventScroll:true});else $('wb-empty-file').focus({preventScroll:true});}
+    if(focus){if(panel==='chat'){if(utility)$('wb-freefall-back').focus({preventScroll:true});else onAssistant();}else if(active())editor.focus({preventScroll:true});else $('wb-empty-file').focus({preventScroll:true});}
   }
   function updateLayoutControls(){
-    const workspace=layout==='workspace';
-    toggle($('wb-activity'),workspace&&desktop.matches);
-    toggle($('wb-window-title'),workspace);
-    toggle($('wb-editor-bottom'),workspace);
-    toggle($('wb-agent-toggle'),workspace&&!compact.matches);
-    toggle($('wb-agent-close'),workspace&&!compact.matches);
-    toggle($('wb-chat-note'),workspace);
-    toggle($('wb-welcome-mark'),workspace);
-    toggle($('wb-compact-switch'),workspace&&compact.matches);
+    toggle($('wb-activity'),desktop.matches);
+    toggle($('wb-rail-switch'),!desktop.matches);
+    toggle($('wb-window-title'),true);
+    toggle($('wb-editor-bottom'),true);
+    toggle($('wb-agent-toggle'),!compact.matches);
+    toggle($('wb-agent-close'),!compact.matches);
+    toggle($('wb-chat-note'),true);
+    toggle($('wb-welcome-mark'),true);
+    toggle($('wb-compact-switch'),compact.matches);
+    $('wb-panel-chat').textContent=utility?'Freefall':t('Ассистент','Assistant');
+  }
+  function showRail(kind,{open=true,toggleCurrent=false}={}){
+    const same=shell.dataset.workspaceRail===kind;
+    shell.dataset.workspaceRail=kind;
+    toggle($('wb-explorer'),kind==='files');
+    $('wb-rail-files').setAttribute('aria-pressed',String(kind==='files'));
+    $('wb-rail-agents').setAttribute('aria-pressed',String(kind==='agents'));
+    if(open)setRailOpen(!(toggleCurrent&&same&&shell.classList.contains('rail-open')));
+    else setRailOpen(shell.classList.contains('rail-open'));
   }
   function toggleAgent(open,focus=false){
-    if(layout!=='workspace')return;
     if(compact.matches){selectPanel(open?'chat':'editor',focus);return;}
-    agentVisible=open;updateButtons();
-    if(focus){if(open)onAssistant();else $('wb-agent-toggle').focus({preventScroll:true});}
+    agentVisible=open;if(open){panel='chat';shell.dataset.workspacePanel=panel;}updateButtons();
+    if(focus){if(open){if(utility)$('wb-freefall-back').focus({preventScroll:true});else onAssistant();}else $('wb-agent-toggle').focus({preventScroll:true});}
   }
-  function setLayout(value,{focus=true}={}){
-    const next=value==='workspace'?'workspace':'chat';if(layout===next)return;
-    capture();layout=next;shell.dataset.layout=layout;
-    toggle($('wb-explorer'),layout==='workspace');toggle($('wb-editor'),layout==='workspace');
-    toggle($('wb-chat-head'),layout==='workspace');updateLayoutControls();
-    if(layout==='workspace'){selectPanel('editor');renderAll(true);}
-    onLayout(layout);
-    if(focus){if(layout==='workspace'){if(active())editor.focus({preventScroll:true});else $('wb-empty-file').focus({preventScroll:true});}else onAssistant();}
-    updateButtons();
-  }
-  $('wb-mode-chat').onclick=()=>setLayout('chat');
-  $('wb-mode-workspace').onclick=async()=>{if(layout==='workspace')return;if(await ensureChat())setLayout('workspace');};
+  async function revealAssistant(){if(await ensureChat())toggleAgent(true,true);}
   $('wb-panel-editor').onclick=()=>selectPanel('editor',true);
   $('wb-panel-chat').onclick=()=>selectPanel('chat',true);
   $('wb-chat-new').onclick=newChat;$('wb-chat-history').onclick=history;
-  $('wb-activity-files').onclick=toggleExplorer;
+  $('wb-activity-files').onclick=()=>showRail('files',{toggleCurrent:true});
+  $('wb-activity-conversations').onclick=()=>showRail('agents',{toggleCurrent:true});
+  $('wb-rail-files').onclick=()=>showRail('files');
+  $('wb-rail-agents').onclick=()=>showRail('agents');
   $('wb-activity-history').onclick=history;
   $('wb-activity-settings').onclick=settings;
   $('wb-activity-diff').onclick=()=>{selectPanel('editor');$('wb-diff-toggle').click();};
-  $('wb-activity-agent').onclick=()=>toggleAgent(true,true);
+  $('wb-activity-agent').onclick=revealAssistant;
+  $('wb-freefall-back').onclick=revealAssistant;
   $('wb-agent-toggle').onclick=()=>toggleAgent(!agentVisible,true);
   $('wb-agent-close').onclick=()=>toggleAgent(false,true);
   compact.addEventListener('change',updateLayoutControls);
@@ -322,7 +322,9 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
   async function openRow(r){
     if(pending)return;
     if(docs.has(r.id)){activateDoc(r.id);return;}
-    if(!scope||scope.kind==='detached'||docs.size>=MAX_FILES){say(t('Достигнут предел открытых файлов.','Open file limit reached.'));return;}
+    const eviction=()=>closedFolderCacheVictim({scope,docs,tabs,activeId,directories});
+    const limit=()=>say(t('Достигнут предел открытых файлов.','Open file limit reached.'));
+    if(!scope||scope.kind==='detached'||(docs.size>=MAX_FILES&&!eviction())){limit();return;}
     const currentScope=scope,epoch=generation;
     // Each file read is an explicit user row click; no directory traversal or
     // automatic model context. Concurrent file opens cannot replace the last choice.
@@ -340,7 +342,10 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
           d=validDoc(await native('workspace_read',{token:currentScope.token,path:r.path}),r.id,r.path);
         }
         if(scope!==currentScope||generation!==epoch)return;
-        if(!docs.has(d.id))docs.set(d.id,d);
+        if(!docs.has(d.id)){
+          if(docs.size>=MAX_FILES){const victim=eviction();if(!victim){limit();return;}docs.delete(victim);}
+          docs.set(d.id,d);
+        }
         if(request===openSequence)activateDoc(d.id);else renderExplorer();
       }catch{if(scope===currentScope&&generation===epoch)sourceNotice(t('Файл недоступен или не поддерживается как UTF-8 текст до 128 КиБ.','File is unavailable or is not supported UTF-8 text up to 128 KiB.'));}
     });
@@ -375,7 +380,7 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
           if(!file||!relativePath(file.path)||file.path==='.')throw Error('Invalid file response');
           d=validDoc(file,file.path,file.path);next.fileId=d.id;
         }
-        clearState(next);
+        clearState(next);showRail('files',{open:desktop.matches});
         if(d){docs.set(d.id,d);activateDoc(d.id);}
         else await listDirectory('.',true);
       }catch(error){
@@ -475,8 +480,14 @@ export function initWorkspace({ensureChat,onLayout,onFileOpen,onAssistant,newCha
     });
   };
   window.addEventListener('beforeunload',event=>{if(hasDirty()){event.preventDefault();event.returnValue='';}});
-  updateButtons();
+  toggle($('wb-editor'),true);toggle($('wb-chat-head'),true);toggle($('wb-explorer'),true);
+  updateLayoutControls();renderAll(true);updateButtons();
   return {hasDirty,busy:()=>pending>0||!!confirmResolve,
-    routeAvailable(isChat){if(!isChat&&layout==='workspace')setLayout('chat',{focus:false});},
-    showAssistant(){if(layout==='workspace')toggleAgent(true);}};
+    routeAvailable(isChat){
+      const next=!isChat;if(utility===next)return;utility=next;
+      shell.dataset.workspaceUtility=utility?'freefall':'agent';agentVisible=true;
+      if(compact.matches)selectPanel('chat');else updateButtons();
+      updateLayoutControls();
+    },
+    showAssistant(){toggleAgent(true);}};
 }

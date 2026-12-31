@@ -76,7 +76,7 @@ try{
   const unknown=page.locator('#project-load-status'), row=id=>page.locator('[data-project-id="'+id+'"]');
   const A='workspace-project-a', B='workspace-project-b', actions=()=>page.evaluate(()=>window.__ocProjectFixture.scopedCalls);
   const model=page.locator('#model');
-  await page.goto(base);await row(A).waitFor();await row(A).click();
+  await page.goto(base);await page.locator('#wb-activity-conversations').click();await row(A).waitFor();await row(A).click();
   assert.equal(await row(A).getAttribute('aria-current'),'page');
   assert.equal(await page.locator('#project-label').innerText(),'Альфа');
   await model.click();await page.getByText('GPT · тестовая модель',{exact:true}).click();

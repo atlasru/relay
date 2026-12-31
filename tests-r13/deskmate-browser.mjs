@@ -181,6 +181,7 @@ try{
   const main=await c.newPage();errorsFor(main);await main.goto(base+'/');
   await main.getByText('DeepSeek готов',{exact:true}).waitFor();
   assert.equal(await main.locator('nav [data-route=freefall]').count(),0);
+  await click(main,'wb-activity-conversations');
   await click(main,'open-deskmate');
   assert(await main.evaluate(()=>window.__fixture.calls.some(([k])=>k==='deskmate_open')));
   const desk=await c.newPage();errorsFor(desk);

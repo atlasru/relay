@@ -79,9 +79,10 @@ async function launch(prefs={},options={}){
   p.on('console',m=>{if(/Content Security Policy|Refused to/.test(m.text()))errors.push(m.text());});
   await p.goto(base+'/',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>window.__fixture.calls.some(([name])=>name==='ui_ready'));
+  await p.locator('#wb-activity-conversations').click();
   return [c,p];
 }
-const sel=(p,s)=>p.locator('#'+s),click=(p,s)=>sel(p,s).click();
+const sel=(p,s)=>p.locator('#'+s),click=(p,s)=>sel(p,s==='settings'?'wb-activity-settings':s).click();
 const name=(p,s)=>p.getByRole('button',{name:s,exact:true});
 const model=(p,r,s)=>p.locator('.model-option[data-engine='+r+']').filter({hasText:s});
 const prompt=async(p,s)=>{if(await sel(p,'settings-box').isVisible())await click(p,'settings-back');await sel(p,'prompt').fill(s);await sel(p,'prompt').press('Enter');};
@@ -180,7 +181,7 @@ try{
   await sel(p,'prompt').fill('Личный черновик старой сессии');
   await open(p);await model(p,'dsh','Внутренняя модель').click();
   await sel(p,'catalog').waitFor({state:'hidden'});
-  assert.equal(await sel(p,'mode-select-text').textContent(),'Чат');
+  assert.equal(await sel(p,'mode-select-text').textContent(),'Вопрос');
   assert.equal(await sel(p,'prompt').inputValue(),'');
   assert.equal(await sel(p,'permission-mode').isHidden(),true);
   await p.locator('.session-row[title*="DeepSeek"][title*="relay-project"]').first().click();

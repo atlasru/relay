@@ -63,9 +63,8 @@ const projects=initProjects({
 const active=()=>map[route];
 const workspaceView=initWorkspace({
   ensureChat:async()=>{if(!active())await switchRoute(lastChat);return !!active();},
-  onLayout:value=>setRail(desktop.matches&&(value==='workspace'||railPreference)),
   onFileOpen:closeRailOverlay,
-  toggleExplorer:()=>setRail(!shell.classList.contains('rail-open')),
+  setRailOpen:open=>setRail(open,{persist:true}),
   settings:()=>openSettings(),
   onAssistant:()=>{if(active())prompt.focus({preventScroll:true});},
   newChat:()=>void freshChat(),history:openHistory,copyText
@@ -127,13 +126,14 @@ ff.onStatus((status,running)=>{
 });
 
 function setRail(open,{persist=false}={}) {
-  if(desktop.matches&&persist&&shell.dataset.layout!=='workspace'){
+  if(desktop.matches&&persist){
     railPreference=open;
     savePref('relay-r12-rail',open?'open':'closed');
   }
   shell.classList.toggle('rail-open',open);
   $('rail-toggle').setAttribute('aria-expanded',String(open));
-  $('wb-activity-files').setAttribute('aria-pressed',String(open));
+  $('wb-activity-files').setAttribute('aria-pressed',String(open&&shell.dataset.workspaceRail==='files'));
+  $('wb-activity-conversations').setAttribute('aria-pressed',String(open&&shell.dataset.workspaceRail==='agents'));
   $('rail-toggle').setAttribute('aria-label',open?t("Скрыть панель","Hide sidebar"):t("Показать панель","Show sidebar"));
   $('rail-toggle').title=open?t("Скрыть панель","Hide sidebar"):t("Показать панель","Show sidebar");
   toggle($('rail-shade'),open&&!desktop.matches);
@@ -143,7 +143,7 @@ function setRail(open,{persist=false}={}) {
 function closeRailOverlay(){
   if(!desktop.matches)setRail(false);
 }
-desktop.addEventListener('change',()=>setRail(desktop.matches&&(shell.dataset.layout==='workspace'||railPreference)));
+desktop.addEventListener('change',()=>setRail(desktop.matches&&railPreference));
 function setTheme(theme) {
   const preference=['system','light','dark'].includes(theme)?theme:'system';
   const mode=preference==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):preference;
@@ -157,7 +157,7 @@ function flipTheme(){setTheme(document.documentElement.dataset.theme==='light'?'
 
 async function selectProject(id,{focus=true}={}){
   if(!projects.ready()||(id&&!projects.get(id)))return false;
-  if(id===activeProject){closeRailOverlay();return true;}
+  if(id===activeProject){closeRailOverlay();if(focus)workspaceView.showAssistant();return true;}
   if(Object.values(map).some(x=>x.creating||x.submitting||x.permissionUpdating||x.choosingFolder||x.startup&&x!==map.dsh)){
     notify(active()?route:lastChat,t("Дождись завершения текущего действия.","Wait for the current action to finish."),true);return false;
   }
@@ -178,7 +178,7 @@ async function selectProject(id,{focus=true}={}){
   prompt.value=active().draft;resizeInput();followScroll=true;
   renderSessions();renderMessages();closeRailOverlay();
   if(active().scroll>0)log.scrollTop=active().scroll;
-  if(focus)prompt.focus({preventScroll:true});
+  if(focus){workspaceView.showAssistant();prompt.focus({preventScroll:true});}
   if(active().sessionID)void refreshMessages(route,active().sessionID);
   return true;
 }
@@ -272,9 +272,9 @@ function renderState(){
   $('model').title=x.selected ? x.selected.name:t("Выбрать модель (Ctrl+M)","Select model (Ctrl+M)");
   effort.sync();
   toggle($('mode-select'),route==='dsh'&&!directApi(x)||route==='opencode'&&!!activeProject);
-  $('mode-select-text').textContent=current==='project'?(activeProject?t("Файлы","Files"):t("Проект","Project")):t("Чат","Chat");
+  $('mode-select-text').textContent=current==='project'?(activeProject?t("Файлы","Files"):t("Проект","Project")):t("Вопрос","Ask");
   $('mode-select').dataset.project=String(current==='project');
-  $('mode-select').title=current==='project'?t("Режим «Проект»","Project mode"):t("Режим «Чат»","Chat mode");
+  $('mode-select').title=current==='project'?t("Доступ агента к проекту","Agent project access"):t("Вопрос без доступа к файлам","Ask without file access");
   $('mode-select').setAttribute('aria-label',engineLabel(route)+t(" · режим: "," mode: ")+$('mode-select-text').textContent);
   const currentPending=x.sessionID&&x.pending.get(x.sessionID);
   const isPending=!!currentPending||x.startup;
@@ -943,7 +943,7 @@ function openOpenCodeMode(preferred){
     if(dshMode(x)!=='chat'){changeDraft('opencode',null);x.nextMode='chat';renderSessions();renderMessages();}
     prompt.focus({preventScroll:true});
   },'mode-row');
-  chat.append(node('strong','',t("Чат","Chat")),node('span','',t("Без инструментов и доступа к рабочей папке.","No tools or access to the working folder.")));
+  chat.append(node('strong','',t("Вопрос","Ask")),node('span','',t("Без инструментов и доступа к рабочей папке.","No tools or access to the working folder.")));
   const files=btn('',()=>{
     dialog.close();
     if(route!=='opencode'||activeProject!==scope)return;
@@ -1018,7 +1018,7 @@ function openMode(preferred){
     if(currentMode!=='chat')startDshDraft('chat');
     else prompt.focus({preventScroll:true});
   },'mode-row');
-  chat.append(node('strong','',t("Чат","Chat")),node('span','',t("Без доступа к рабочей папке.","No access to the working folder.")));
+  chat.append(node('strong','',t("Вопрос","Ask")),node('span','',t("Без доступа к рабочей папке.","No access to the working folder.")));
   const project=btn('',()=>{
     dialog.close();
     if(current?.mode==='project'&&!current.workspaceGranted)void pickDshWorkspace(true);
@@ -1227,14 +1227,14 @@ function toolAction(value){
 async function switchRoute(requested){
   const next=requested==='chat'?lastChat:requested;
   if(!Object.hasOwn(engines,next))return;
-  if(next===route){closeRailOverlay();return;}
+  if(next===route){closeRailOverlay();if(active())workspaceView.showAssistant();return;}
   if(active()){active().draft=prompt.value;active().scroll=log.scrollTop;}
   if(route==='freefall')ff.leave();
   route=next;if(next==='opencode'||next==='dsh'){lastChat=next;savePref('relay-r12-engine',next);}
   closeRailOverlay();closeComposerMenu();followScroll=true;
   renderSessions();
   if(active()){
-    prompt.value=active().draft;resizeInput();renderMessages();
+    prompt.value=active().draft;resizeInput();renderMessages();workspaceView.showAssistant();
     if(active().scroll>0)log.scrollTop=active().scroll;
     if(active().status!=='starting')void refreshStatus(route);
   }else{renderState();await ff.refresh();}
@@ -1275,7 +1275,8 @@ const actions=()=>[
   ]),
   ...(route==='dsh'&&!directApi(map.dsh)?[[t("Режим DeepSeek","DeepSeek mode"),'',()=>openMode(),'/mode']]:[]),
   [t("Открыть рабочую папку","Open working folder"),'',()=>workspaceCommand(),'/folder'],
-  [t("Перейти в чат","Go to chat"),'',()=>switchRoute('chat'),'/chat'],
+  [t("Открыть ассистента","Show assistant"),'',()=>switchRoute('chat'),'/chat'],
+  ...(route==='freefall'?[]:[[t("Freefall: помощь по экрану","Freefall: visual help"),'',()=>switchRoute('freefall'),'/freefall']]),
   [t("Открыть DeskMate","Open DeskMate"),t("Ctrl+Shift+Пробел","Ctrl+Shift+Space"),openDeskMate,'/desk'],
   [t("Перейти в локальные модели","Go to local models"),'',()=>switchRoute('local'),'/local'],
   [t("Использовать OpenCode","Use OpenCode"),'',()=>switchRoute('opencode'),'/opencode'],
@@ -1507,7 +1508,7 @@ $('rail-toggle').addEventListener('click',()=>{
   const open=!shell.classList.contains('rail-open');setRail(open,{persist:true});
   if(open)$('rail-close').focus({preventScroll:true});
 });
-$('rail-close').addEventListener('click',()=>{setRail(false,{persist:true});(shell.dataset.layout==='workspace'&&desktop.matches?$('wb-activity-files'):$('rail-toggle')).focus({preventScroll:true});});
+$('rail-close').addEventListener('click',()=>{setRail(false,{persist:true});(desktop.matches?$(shell.dataset.workspaceRail==='agents'?'wb-activity-conversations':'wb-activity-files'):$('rail-toggle')).focus({preventScroll:true});});
 $('rail-shade').addEventListener('click',()=>{setRail(false);$('rail-toggle').focus({preventScroll:true});});
 $('top-settings').addEventListener('click',openSettings);
 $('autostart').addEventListener('click',()=>{

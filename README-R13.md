@@ -45,16 +45,20 @@ changes reload the renderer only when no draft or active operation would be lost
 The workbench uses a compact editor-first layout informed by the official
 [Antigravity IDE agent panel screenshots](https://antigravity.google/docs/ide/agent-side-panel/)
 and [IDE interface guide](https://codelabs.developers.google.com/getting-started-agy-ide#3).
-On desktop the activity bar toggles the Explorer, opens conversation search,
-reviews the real local draft diff and opens Settings; the assistant panel can
-be hidden independently. These controls reuse the existing editor and chat.
-The ordinary Chat view retains its separate conversation-first layout.
+The IDE is the only main layout. The activity bar switches the sidebar between
+Explorer and Agent conversations (existing projects and conversations), opens
+conversation search, reviews real draft changes and opens Settings. The agent
+panel can be hidden independently; narrow windows switch between the editor
+and agent within the same IDE. The conversation, provider/model, effort and
+project stores remain unchanged. Freefall is a separate tool panel inside the
+workbench, not an alternate chat layout.
 
-The Workspace switch keeps the current conversation and adds a local file
-explorer and draft editor. Select a folder or individual text file in the
+The IDE includes a local file explorer and draft editor. Select a folder or individual text file in the
 native picker. Directory names are listed lazily; each file is read only when
-opened. Browse up to 160 entries per directory, edit up to 32 distinct file snapshots per selected workspace
-(128 KiB UTF-8/10,000 lines each), use tabs, undo/redo and compare draft
+opened. Browse up to 160 entries per directory and keep up to 32 file snapshots
+(128 KiB UTF-8/10,000 lines each). Once the folder's cache fills, a successful
+explicit file read may evict a clean, closed, still-listed snapshot. Dirty,
+open, or no-longer-listed snapshots are retained. Use tabs, undo/redo and compare draft
 lines against the opened snapshot. Save as creates only a new file under the
 selected root, never overwriting the original. Drafts are held in memory;
 close/reload operations confirm changes before discarding them. Mixed line
