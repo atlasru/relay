@@ -49,8 +49,8 @@
 #shell[data-layout=workspace] .statusline{grid-column:1/-1;grid-row:3;border-top:1px solid var(--edge)}
 #shell[data-layout=workspace] #trail{display:none!important}
 #shell[data-layout=workspace] .engine-select{font-size:14px}
-.wb-empty,.wb-code-panel,.wb-diff{grid-row:3}
-.wb-editor{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;min-height:0;background:var(--code-bg);overflow:hidden}
+.wb-empty,.wb-code-panel,.wb-diff{grid-row:2}
+.wb-editor{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;background:var(--code-bg);overflow:hidden}
 .wb-editor-top{grid-row:1;display:flex;align-items:center;min-height:36px;border-bottom:1px solid var(--edge);background:var(--rail);min-width:0}
 .wb-tabs{display:flex;align-items:stretch;min-width:0;flex:1;align-self:stretch;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
 .wb-tab-wrap{display:flex;align-items:stretch;flex:none;min-width:0;border-inline-end:1px solid var(--edge);border-top:2px solid transparent}
@@ -63,12 +63,6 @@
 .wb-tab-close.icon{width:26px;height:27px;align-self:center;margin-inline-end:3px;border-radius:5px}
 .wb-tab-close .glyph{width:13px;height:13px}
 .wb-editor-top #wb-editor-open{margin:0 3px}
-.wb-toolbar{grid-row:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:3px 8px;min-width:0;background:var(--bg);border-bottom:1px solid var(--edge);padding:4px 9px}
-.wb-breadcrumb{min-width:0;flex:1 1 130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
-.wb-toolbar-actions{display:flex;gap:2px;align-items:center;flex-wrap:wrap;justify-content:flex-end;min-width:0;margin-left:auto}
-.wb-tool{min-height:29px;padding:4px 8px;border-radius:6px;color:var(--text);font-size:12px;white-space:nowrap;font-weight:450}
-.wb-tool[aria-pressed=true]{background:var(--select)}
-.wb-tool.wb-primary{color:var(--primary-ink)}
 .wb-editor-bottom{grid-row:4;display:flex;min-width:0;min-height:28px;gap:9px;align-items:center;justify-content:flex-end;padding:4px 9px;border-top:1px solid var(--edge);color:var(--muted);font-size:11.5px;background:var(--rail);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wb-editor-bottom span:empty{display:none}
 #wb-editor-message{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -148,8 +142,6 @@ html[data-code-text-size=large] :is(.wb-code,.wb-gutter,.wb-diff-line){font-size
  .wb-editor-bottom{gap:6px;font-size:11px}
  .wb-editor-bottom #wb-language{display:none}
  .wb-empty{padding:20px 14px}
- .wb-toolbar{padding-inline:7px}
- .wb-toolbar-actions{justify-content:flex-start;margin-left:0}
  .wb-code-panel{grid-template-columns:38px minmax(0,1fr)}
  .wb-gutter{padding-inline-end:7px}
 }
@@ -288,7 +280,7 @@ html[data-accent]:not([data-accent=blue]) #shell[data-layout=workspace]{--wb-acc
   #shell[data-layout=workspace][data-workspace-agent=closed] .main{grid-template-columns:minmax(0,1fr)}
   #shell[data-layout=workspace][data-workspace-agent=closed] #chat{display:none!important}
 }
-#shell[data-layout=workspace] .wb-editor{grid-template-rows:auto auto minmax(0,1fr);background:var(--wb-editor)}
+#shell[data-layout=workspace] .wb-editor{grid-template-rows:auto minmax(0,1fr);background:var(--wb-editor)}
 #shell[data-layout=workspace] .wb-editor-top{min-height:27px;background:var(--wb-chrome)}
 #shell[data-layout=workspace] .wb-tab-wrap{border-top-width:1px}
 #shell[data-layout=workspace] .wb-tab-wrap:has([aria-selected=true]){background:var(--wb-editor);border-top-color:var(--wb-accent)}
@@ -296,9 +288,6 @@ html[data-accent]:not([data-accent=blue]) #shell[data-layout=workspace]{--wb-acc
 #shell[data-layout=workspace] .wb-tab[aria-selected=true]{font-weight:500}
 #shell[data-layout=workspace] .wb-tab-close{height:22px;width:22px;border-radius:3px}
 #shell[data-layout=workspace] .wb-tab-close .glyph{height:12px;width:12px}
-#shell[data-layout=workspace] .wb-toolbar{padding:1px 6px;gap:2px 5px;min-height:24px;background:var(--wb-editor)}
-#shell[data-layout=workspace] .wb-breadcrumb{flex-basis:90px;font-size:11px}
-#shell[data-layout=workspace] .wb-tool{padding:2px 6px;min-height:23px;border-radius:3px;font-size:11px;font-weight:400}
 #shell[data-layout=workspace] .wb-empty-icon .glyph{width:44px;height:44px;color:var(--muted);opacity:.72}
 #shell[data-layout=workspace] .wb-empty h1{font-size:18px;font-weight:400}
 #shell[data-layout=workspace] .wb-empty-actions{flex-direction:column;align-items:stretch;width:min(220px,100%);gap:5px}
@@ -387,7 +376,7 @@ html[data-chat-text-size=large] #shell[data-layout=workspace] :is(#prompt,.msg){
 html:is([data-ui-text-size=small],[data-ui-text-size=large]) #shell[data-layout=workspace] :is(.wb-row,.wb-tool,.wb-view-switch button,.wb-tab,.control-pill,.wb-chat-head strong){font-size:var(--relay-ui-size)}
 html[data-ui-text-size=large] #shell[data-layout=workspace]{--wb-activity-width:42px;--rail-width:220px;--top:36px;--foot:23px}
 html[data-ui-text-size=large] #shell[data-layout=workspace] .wb-row{height:27px}
-html[data-ui-text-size=large] #shell[data-layout=workspace] :is(.wb-tab,.wb-tool,.wb-view-switch button,.control-pill,.wb-chat-head){min-height:28px}
+html[data-ui-text-size=large] #shell[data-layout=workspace] :is(.wb-tab,.wb-view-switch button,.control-pill,.wb-chat-head){min-height:28px}
 @media(min-width:1051px){html[data-ui-text-size=large] #shell[data-layout=workspace]:not([data-workspace-agent=closed]) .main{grid-template-columns:minmax(0,1fr) clamp(328px,28%,420px)}}
 @media(max-width:860px){html[data-ui-text-size=large] #shell[data-layout=workspace]{--rail-width:min(80vw,270px);--top:42px}}
 @media(forced-colors:active){
@@ -398,10 +387,8 @@ html[data-ui-text-size=large] #shell[data-layout=workspace] :is(.wb-tab,.wb-tool
 /* Compact IDE chrome: keep the full path in tooltips and the file-safety
    descriptions available to assistive technology, not as permanent banners. */
 #shell[data-layout=workspace] #wb-window-title{visibility:hidden}
-#shell[data-layout=workspace] #wb-scope-path,
-#shell[data-layout=workspace] #wb-file-path{display:none}
+#shell[data-layout=workspace] #wb-scope-path{display:none}
 #shell[data-layout=workspace] .wb-scope>div{display:block}
-#shell[data-layout=workspace] .wb-toolbar{justify-content:flex-end}
 #shell[data-layout=workspace] #wb-local-note,
 #shell[data-layout=workspace] #wb-chat-note{padding:0;margin:0}
 /* Root-level fixed overlay is not clipped by the agent panel or bottom grid. */
@@ -445,3 +432,13 @@ html[data-code-text-size=large] #shell[data-layout=workspace] .wb-editor-host{fo
     grid-template-columns:minmax(0,1fr) var(--wb-agent-custom)
   }
 }
+
+/* Transient editor tab commands, invoked by right-click or Shift+F10. */
+#shell[data-layout=workspace]>.wb-tab-menu{position:fixed;z-index:35;inset:auto;min-width:min(236px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain;padding:4px;background:var(--wb-side);border:1px solid var(--subtle);border-radius:8px;box-shadow:0 6px 24px #0005;font-size:12px;color:var(--text);box-sizing:border-box}
+#shell[data-layout=workspace] .wb-tab-menu-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:29px;padding:4px 8px;text-align:left;border-radius:4px;background:none;color:var(--text);font:inherit}
+#shell[data-layout=workspace] .wb-tab-menu-row:hover:not(:disabled),#shell[data-layout=workspace] .wb-tab-menu-row:focus-visible{background:var(--hover)}
+#shell[data-layout=workspace] .wb-tab-menu-row:disabled{opacity:.42;cursor:default}
+#shell[data-layout=workspace] .wb-tab-menu-row>span{min-width:0;overflow-wrap:anywhere}
+#shell[data-layout=workspace] .wb-tab-menu-row>kbd{flex:none;font:11px var(--mono);color:var(--dim);background:none;border:0;padding:0;white-space:nowrap}
+#shell[data-layout=workspace] .wb-tab-menu-row[data-editor-command=close]{border-top:1px solid var(--edge);margin-top:3px;border-radius:0 0 4px 4px}
+#wb-diff:focus-visible{outline:2px solid var(--wb-accent,var(--accent));outline-offset:-2px}

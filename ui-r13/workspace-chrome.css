@@ -1,0 +1,83 @@
+/* Workbench chrome, independent of the Explorer, editor controls and agent state.
+   Keep the code surface dominant and native-sized. */
+#shell[data-layout=workspace] {
+  --wb-tab-strip:#0a0e14;
+  --wb-tab-size:27px;
+  --wb-scroll-thumb:color-mix(in srgb,var(--muted) 55%,var(--wb-editor));
+}
+:root[data-theme=light] #shell[data-layout=workspace] {
+  --wb-tab-strip:#f3f5f7;
+  --wb-scroll-thumb:color-mix(in srgb,var(--muted) 65%,var(--wb-editor));
+}
+@media (min-width:861px) {
+  #shell[data-layout=workspace]{--top:27px}
+  html[data-ui-text-size=large] #shell[data-layout=workspace]{--top:32px}
+}
+html[data-ui-text-size=large] #shell[data-layout=workspace]{--wb-tab-size:33px}
+
+/* One clear active state; keep the pointer target larger than the glyph. */
+#shell[data-layout=workspace] .wb-activity-mark .glyph{width:19px;height:19px}
+#shell[data-layout=workspace] .wb-activity-button{height:33px}
+#shell[data-layout=workspace] .wb-activity-button .glyph{width:17px;height:17px}
+#shell[data-layout=workspace] .wb-activity-button[aria-pressed=true]{background:var(--select)}
+#shell[data-layout=workspace] .wb-activity-button:hover:not(:disabled){background:var(--hover)}
+html[data-ui-text-size=large] #shell[data-layout=workspace] .wb-activity-button{height:38px}
+html[data-ui-text-size=large] #shell[data-layout=workspace] .wb-activity-button .glyph{width:19px;height:19px}
+#shell[data-layout=workspace] :is(.wb-activity-button,.topbar .icon,.wb-tab,.wb-tab-close,.wb-chat-head .icon):focus-visible{
+  outline-offset:-2px;
+}
+#shell[data-layout=workspace] #wb-agent-toggle[aria-pressed=true]{background:color-mix(in srgb,var(--select) 70%,transparent)}
+
+/* Tab label, dirty mark and close target share one compact strip.
+   Allow the strip to scroll when tabs no longer fit, rather than wrapping. */
+#shell[data-layout=workspace] .wb-editor-top{height:var(--wb-tab-size);min-height:var(--wb-tab-size);background:var(--wb-tab-strip)}
+#shell[data-layout=workspace] .wb-tab-wrap{border-top:0;min-width:0}
+#shell[data-layout=workspace] .wb-tab-wrap:has([aria-selected=true]){
+  box-shadow:inset 0 1px var(--wb-accent);background:var(--wb-editor);
+}
+#shell[data-layout=workspace] .wb-tab-wrap:not(:has([aria-selected=true])):hover{background:var(--hover)}
+#shell[data-layout=workspace] .wb-tab{gap:5px;max-width:min(180px,46vw);padding:2px 3px 2px 7px;line-height:1.2}
+#shell[data-layout=workspace] .wb-tab-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shell[data-layout=workspace] .wb-tab>.glyph{width:13px;height:13px}
+#shell[data-layout=workspace] .wb-tab-close{margin-inline-end:1px;color:var(--dim)}
+#shell[data-layout=workspace] .wb-tab-wrap:not(:has([aria-selected=true])) .wb-tab-close:not(:hover):not(:focus-visible){opacity:.78}
+#shell[data-layout=workspace] .wb-tab-close:hover,#shell[data-layout=workspace] .wb-tab-close:focus-visible{opacity:1;color:var(--text)}
+html[data-ui-text-size=large] #shell[data-layout=workspace] .wb-tab{max-width:min(220px,46vw)}
+html[data-ui-text-size=large] #shell[data-layout=workspace] .wb-tab>.glyph{width:15px;height:15px}
+
+/* Status information is kept available; labels need no extra boxes or badges. */
+#shell[data-layout=workspace] .statusline{border-top:1px solid var(--edge);gap:8px;line-height:1.2}
+#shell[data-layout=workspace] .wb-editor-bottom{gap:9px;min-width:0;line-height:1.2;font-size:11px}
+#shell[data-layout=workspace] #wb-position,#shell[data-layout=workspace] #wb-editor-message{color:var(--muted)}
+#shell[data-layout=workspace] #wb-position{font-variant-numeric:tabular-nums}
+/* The unchanged snapshot state stays available to assistive technology. */
+#shell[data-layout=workspace] #wb-dirty[data-dirty=false]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:720px){
+  #shell[data-layout=workspace] .wb-editor-bottom{gap:6px;font-size:10.5px}
+}
+html[data-ui-text-size=large] #shell[data-layout=workspace] .wb-editor-bottom{font-size:12px}
+
+/* An empty workbench is a tool surface, not a second branded landing page.
+   Keep instructions and connection/error actions; remove duplicate marks. */
+#shell[data-layout=workspace] :is(.wb-empty-icon,#wb-welcome-mark){display:none!important}
+#shell[data-layout=workspace] .wb-empty h1{font-size:16px;font-weight:500;line-height:1.25;color:var(--muted);margin:0}
+#shell[data-layout=workspace] .welcome h1{font-size:15px;font-weight:400;line-height:1.3;color:var(--muted)}
+#shell[data-layout=workspace] .welcome p{font-size:12.5px;line-height:1.5}
+
+/* Explicit compact rails in Chromium; never replace the system high-contrast bars.
+   A full 7px pointer rail and contrasting thumb remain available when content scrolls. */
+@media not (forced-colors:active){
+  #shell[data-layout=workspace] :is(.wb-tabs,#log,.wb-diff-lines,#prompt,.permissions,.sessions,#freefall){scrollbar-width:auto;scrollbar-color:auto}
+  #shell[data-layout=workspace] :is(.wb-tabs,#log,.wb-diff-lines,#prompt,.permissions,.sessions,#freefall)::-webkit-scrollbar{width:7px;height:7px;background:transparent}
+  #shell[data-layout=workspace] #wb-tabs::-webkit-scrollbar{height:4px}
+  #shell[data-layout=workspace] :is(.wb-tabs,#log,.wb-diff-lines,#prompt,.permissions,.sessions,#freefall)::-webkit-scrollbar-thumb{
+    border:1px solid transparent;background-color:var(--wb-scroll-thumb);background-clip:padding-box;border-radius:4px;
+  }
+  #shell[data-layout=workspace] #wb-tabs::-webkit-scrollbar-thumb{border:0;border-radius:2px}
+  #shell[data-layout=workspace] :is(.wb-tabs,#log,.wb-diff-lines,#prompt,.permissions,.sessions,#freefall)::-webkit-scrollbar-thumb:hover{background-color:var(--muted)}
+  #shell[data-layout=workspace] :is(.wb-tabs,#log,.wb-diff-lines,#prompt,.permissions,.sessions,#freefall)::-webkit-scrollbar-button{display:none;width:0;height:0}
+}
+@media (forced-colors:active){
+  #shell[data-layout=workspace] .wb-tab-wrap:has([aria-selected=true]){box-shadow:none;outline:1px solid Highlight;outline-offset:-1px}
+  #shell[data-layout=workspace] .wb-tab-close{opacity:1!important}
+}

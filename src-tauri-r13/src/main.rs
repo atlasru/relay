@@ -297,6 +297,12 @@ impl Sidecar {
                 cmd.env(key, v);
             }
         }
+        // Original host paths are discovery inputs only. The Node bridge does
+        // not forward these dedicated variables into the isolated OpenCode process.
+        for (host, discovery) in [("APPDATA", "RELAY_OPENCODE_DISCOVERY_APPDATA"),
+            ("USERPROFILE", "RELAY_OPENCODE_DISCOVERY_PROFILE")] {
+            if let Some(value) = std::env::var_os(host) { cmd.env(discovery, value); }
+        }
         let system = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
         let mut trusted_paths = vec![
             node.parent().unwrap().to_path_buf(),

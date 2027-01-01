@@ -29,3 +29,23 @@
 .relay-hl-comment{color:var(--hl-comment);font-style:italic}.relay-hl-keyword{color:var(--hl-keyword)}.relay-hl-string{color:var(--hl-string)}.relay-hl-number{color:var(--hl-number)}.relay-hl-type{color:var(--hl-type)}.relay-hl-function{color:var(--hl-function)}.relay-hl-property{color:var(--hl-property)}.relay-hl-heading{color:var(--hl-heading);font-weight:600}.relay-hl-meta{color:var(--hl-meta)}.relay-hl-punctuation{color:var(--hl-punctuation)}.relay-hl-emphasis{font-style:italic}.relay-hl-invalid{color:var(--hl-invalid);text-decoration:underline dotted}
 .relay-editor-fallback{box-sizing:border-box;width:100%;height:100%;resize:none;overflow:auto;background:var(--code-bg);color:var(--text);border:0;padding:7px 12px;outline:none;font:inherit;white-space:pre;tab-size:2}
 @media(forced-colors:active){.relay-editor-mount .cm-editor .cm-selectionBackground{background:Highlight!important}.relay-editor-mount .cm-editor .cm-cursor{border-left-color:CanvasText}.relay-editor-mount .cm-editor .cm-searchMatch{outline:1px solid CanvasText}}
+
+/* The editor uses a shadow root, so document-level scrollbar rules do not reach
+   its native scroller. Keep a slim pointer rail and an unambiguous active gutter. */
+.relay-editor-mount .cm-editor .cm-gutters{color:color-mix(in srgb,var(--dim) 81%,var(--code-bg))}
+:host-context(html[data-theme=light]) .relay-editor-mount .cm-editor .cm-gutters{color:var(--dim)}
+.relay-editor-mount .cm-editor .cm-activeLineGutter{color:var(--muted)}
+@media not (forced-colors:active){
+  .relay-editor-mount .cm-editor .cm-scroller,.relay-editor-fallback{scrollbar-width:auto;scrollbar-color:auto}
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar,.relay-editor-fallback::-webkit-scrollbar{width:7px;height:7px;background:transparent}
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-track,.relay-editor-fallback::-webkit-scrollbar-track,
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-corner,.relay-editor-fallback::-webkit-scrollbar-corner{background:transparent}
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-button,.relay-editor-fallback::-webkit-scrollbar-button{display:none;width:0;height:0}
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-thumb,.relay-editor-fallback::-webkit-scrollbar-thumb{
+    background-color:var(--wb-scroll-thumb,var(--subtle));border:1px solid transparent;background-clip:padding-box;border-radius:4px;
+  }
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-thumb:hover,.relay-editor-fallback::-webkit-scrollbar-thumb:hover{background-color:var(--muted)}
+}
+@media (forced-colors:active){
+  .relay-editor-mount .cm-editor .cm-gutters,.relay-editor-mount .cm-editor .cm-activeLineGutter{color:CanvasText}
+}

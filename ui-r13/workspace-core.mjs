@@ -4,8 +4,8 @@ const encoder=new TextEncoder();
 const unsafeText=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
 const unsafeNames=/^(?:\.|id_(?:rsa|dsa|ecdsa|ed25519)$|(?:credentials?|secrets?|tokens?|private[-_]?key|api[-_]?keys?|access[-_]?keys?|auth[-_]?tokens?|passwords?)(?:[._-]|$))/iu;
 const secretSegment=/(?:^|[-_\.])(?:credentials?|secrets?|passwords?|private[-_]?keys?|api[-_]?keys?)(?:[-_\.]|$)|^(?:auth|tokens?|keys?)\.(?:json|ya?ml|toml|ini|txt)$/iu;
-const textExtensions=new Set('txt md mdx rst js mjs cjs jsx ts mts cts tsx json jsonc py pyw rs toml yaml yml html htm css scss less xml svg c h cpp cc hpp hxx cs java kt kts go rb php lua sql sh zsh fish ps1 bat cmd ini cfg conf properties gradle make cmake csv tsv svelte vue swift dart zig nim lock'.split(' '));
-const specialText=new Set(['makefile','dockerfile','license','readme','changelog','rakefile','gemfile','procfile']);
+const textExtensions=new Set('txt md mdx rst js mjs cjs jsx ts mts cts tsx json jsonc py pyw rs toml yaml yml html htm css scss less xml xaml svg csproj c h cpp cc cxx hpp hxx cs java kt kts go rb php lua sql sh zsh fish ps1 bat cmd ini cfg conf properties gradle make cmake csv tsv svelte vue swift dart zig nim lock'.split(' '));
+const specialText=new Set(['makefile','dockerfile','containerfile','license','readme','changelog','rakefile','gemfile','procfile']);
 export function safeName(name) {
   return typeof name==='string'&&name.length>0&&name.length<=255&&name!=='.'&&name!=='..'&&name.isWellFormed()&&!/[\\/\p{Cc}\p{Cf}:]/u.test(name);
 }

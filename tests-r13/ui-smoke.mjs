@@ -176,7 +176,7 @@ try{
   assert.equal(await p.locator('.history-row').count(),1);
   await p.locator('#history-search').press('Enter');
   assert(await p.locator('#history-box').isHidden());
-  await p.keyboard.press('Control+p');
+  await p.keyboard.press('Control+Shift+p');
   await fill(p,'palette-search','Режим DeepSeek');
   assert.equal(await p.locator('.palette-row').count(),1);
   await p.keyboard.press('Escape');

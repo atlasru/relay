@@ -6,8 +6,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {installFixture} from './ui-fixture.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const target=path.join(root,'tests-r13','ui-capture');
-const allowed=new Set(['fonts.css','fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2','index.html','deskmate.html','styles.css','desktop-theme.css','workspace.css','workspace.mjs','workspace-core.mjs','workspace-editor.mjs','workspace-editor.css','workspace-codemirror.vendor.mjs','workspace-panes.mjs','effort.css','effort.mjs','settings.css','settings.mjs','deskmate.css','desk-voice.css','deskmate-freefall.css','app.js','projects.mjs','project.css','deskmate.mjs',
+const target=process.argv[4]?path.resolve(process.argv[4]):path.join(root,'tests-r13','ui-capture');
+const allowed=new Set(['fonts.css','fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2','index.html','deskmate.html','styles.css','desktop-theme.css','workspace.css','workspace-explorer.css','workspace-chrome.css','workspace-explorer.mjs','workspace.mjs','workspace-core.mjs','workspace-editor.mjs','workspace-editor.css','workspace-codemirror.vendor.mjs','workspace-panes.mjs','effort.css','effort.mjs','settings.css','settings.mjs','deskmate.css','desk-voice.css','deskmate-freefall.css','app.js','projects.mjs','project.css','deskmate.mjs',
   'desk-copy.mjs','i18n.mjs','desk-workflow.mjs','desk-intent.mjs','desk-screen.mjs','desk-voice.mjs','catalog.mjs','dom.mjs','icons.mjs',
   'orca-shape.mjs','orca-art.mjs','orca-intro.mjs','live.mjs','model.mjs','freefall.mjs','markdown.mjs',
   'markdown-marked.vendor.mjs','markdown-entities.vendor.mjs']);
@@ -177,9 +177,10 @@ try{
     if(url.hostname!=='local.adguard.org')outside.push(address);
     return r.abort();
   });
-  await c.addInitScript({content:'('+connectSim.toString()+')('+installFixture.toString()+');'});
+  await c.addInitScript({content:"localStorage.setItem('relay.language','ru');("+connectSim.toString()+')('+installFixture.toString()+');'});
   const main=await c.newPage();errorsFor(main);await main.goto(base+'/');
-  await main.getByText('DeepSeek готов',{exact:true}).waitFor();
+  await main.waitForFunction(()=>window.__fixture?.state.dsh.ready===true);
+  await main.locator('#engine-status').waitFor({state:'hidden'});
   assert.equal(await main.locator('nav [data-route=freefall]').count(),0);
   await click(main,'wb-activity-conversations');
   await click(main,'open-deskmate');
@@ -217,10 +218,12 @@ try{
   await click(desk,'pet');await fit(desk,'ask');
   assert.equal(await desk.locator('html').getAttribute('data-material'),'solid');
   assert.equal(await desk.locator('#desk-capsule').evaluate(el=>getComputedStyle(el).backdropFilter),'none');
-  await desk.evaluate(()=>window.__deskFixture.material='acrylic');
+  const solidBackground=await desk.locator('#desk-capsule').evaluate(el=>getComputedStyle(el).backgroundImage);
+  await desk.evaluate(()=>window.__deskFixture.material='panel-glass');
   await desk.keyboard.press('Escape');await fit(desk,'quick');
-  assert.equal(await desk.locator('html').getAttribute('data-material'),'acrylic');
-  assert.match(await desk.locator('#desk-capsule').evaluate(el=>getComputedStyle(el).backdropFilter),/blur\(16px\)/);
+  await desk.waitForFunction(()=>document.documentElement.dataset.material==='panel-glass');
+  assert.equal(await desk.locator('#desk-capsule').evaluate(el=>getComputedStyle(el).backdropFilter),'none');
+  assert.notEqual(await desk.locator('#desk-capsule').evaluate(el=>getComputedStyle(el).backgroundImage),solidBackground);
   pass('local variable Cyrillic font, dark and light glass, native opaque fallback and restoration');
   await click(desk,'pet');await fit(desk,'ask');assert(await desk.locator('#desk-menu').isVisible());
   await desk.keyboard.press('Escape');await fit(desk,'quick');
@@ -334,7 +337,7 @@ try{
   assert.equal(await desk.evaluate(()=>document.getAnimations().length),0);
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
   pass('minimum width, reduced motion, clean JS/CSP and blocked fixture egress');
-  await writeFile(path.join(root,'tests-r13','deskmate-ui-result.json'),JSON.stringify({checks:groups,errors,outside},null,2));
+  await writeFile(path.join(process.argv[4]?target:path.join(root,'tests-r13'),'deskmate-ui-result.json'),JSON.stringify({checks:groups,errors,outside},null,2));
 }finally{
   await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));
 }

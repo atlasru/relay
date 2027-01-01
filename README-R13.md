@@ -19,7 +19,10 @@ The older DSH account/runtime integration is preserved only through the explicit
 developer launch option `--legacy-dsh` and the exact older prepared layout.
 Do not overwrite existing installations or import account secrets. Direct API
 history is separate. OpenCode and GGUF are optional; no model weights are
-bundled. See [product quality gates](PRODUCT-QUALITY.md).
+bundled. On Windows, Relay discovers a verified, compatible locally installed
+OpenCode npm CLI (stable 2.x), using its signed executable directly rather than
+a shell shim. Relay never downloads or updates it. The verified legacy bundle
+is only a fallback. See [product quality gates](PRODUCT-QUALITY.md).
 
 ## Installer candidate
 
@@ -55,14 +58,21 @@ project stores remain unchanged. Freefall is a separate tool panel inside the
 workbench, not an alternate chat layout.
 
 The IDE includes a local file explorer and draft editor. Select a folder or individual text file in the
-native picker. Directory names are listed lazily; each file is read only when
-opened. Browse up to 160 entries per directory and keep up to 32 file snapshots
+native picker. The tree has type-specific icons, nested keyboard navigation,
+folder actions, path copying and explicit creation of a new empty file through
+the native Save As picker. Ctrl+P opens Quick Open over already-listed names
+and retained local drafts (no recursive scan); expand folders to list more.
+Ctrl+Shift+P opens commands. Directory names are listed lazily; each file is
+read only when opened. Browse up to 160 entries per directory and keep up to 32 file snapshots
 (128 KiB UTF-8/10,000 lines each). Once the folder's cache fills, a successful
 explicit file read may evict a clean, closed, still-listed snapshot. Dirty,
 open, or no-longer-listed snapshots are retained. The locally bundled CodeMirror 6
 editor provides syntax highlighting, line numbers, code folding where supported,
 matching brackets, search and indentation; no runtime network dependency. Use tabs,
-undo/redo and compare draft lines against the opened snapshot. Save as creates only a new file under the
+undo/redo and compare draft lines against the opened snapshot. Editor actions
+are available via the command palette, tab context menu and keyboard shortcuts
+(Ctrl+S or Ctrl+Shift+S for a copy, Ctrl+W to close, Ctrl+Tab to switch).
+Save as creates only a new file under the
 selected root, never overwriting the original. Drafts are held in memory;
 close/reload operations confirm changes before discarding them. Mixed line
 endings are normalized to LF in a changed copy; BOM and uniform line endings

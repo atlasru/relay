@@ -4,7 +4,7 @@ This is source, not an installer. The native shell is Rust/Tauri and uses WebVie
 
 ## Portable direct layout
 
-The new candidate is a self-contained folder with `Relay-R13.exe`, `bridge-r13.mjs`, `modules-r13/`, and `tools/node-v24.24.0-win-x64/node.exe` plus Node's license. The pinned Node checksum below applies. Optional OpenCode stays under `runtime/opencode/`; scoped OpenCode workspace tools also need the packaged WebSocket dependency. The existing sibling layout below remains supported for developers. No DSH credentials or Host are necessary for the direct route.
+The new candidate is a self-contained folder with `Relay-R13.exe`, `bridge-r13.mjs`, `modules-r13/`, and `tools/node-v24.24.0-win-x64/node.exe` plus Node's license. The pinned Node checksum below applies. The optional pinned OpenCode fallback stays under `runtime/opencode/`; scoped OpenCode workspace tools also need the packaged WebSocket dependency. The existing sibling layout below remains supported for developers. No DSH credentials or Host are necessary for the direct route.
 
 ## Legacy developer layout (only with --legacy-dsh)
 
@@ -23,7 +23,7 @@ RelayStage/
   tools/node-v24.24.0-win-x64/node.exe
 ```
 
-When launched with `--legacy-dsh`, Relay resolves the Node binary and Harness directory relative to the parent of the EXE's folder. Direct mode prefers its own bundled Node and does not launch Harness. OpenCode is under the client folder itself. Do not move the EXE on its own.
+When launched with `--legacy-dsh`, Relay resolves the Node binary and Harness directory relative to the parent of the EXE's folder. Direct mode prefers its own bundled Node and does not launch Harness. The pinned OpenCode fallback is under the client folder itself; a verified local npm install takes precedence. Do not move the EXE on its own.
 
 Install a Rust stable x86_64 MSVC toolchain, Visual Studio C++ Build Tools (x64 and a Windows SDK with C++/WinRT headers), the .NET Framework x64 C# compiler, Git, and Microsoft WebView2. Upstream Harness's artifact/primary-runtime scripts can also need Python, .NET 10 SDK and their documented native tools; use an empty build profile and plan for several GB. Downloading pinned build dependencies needs network access; chat using local models does not.
 
@@ -52,6 +52,10 @@ Check the publisher checksum before execution:
 | Extracted `opencode.exe` expected by Relay | `fa835dbab886b31ae05fd706e1a603131024d3a7c8abd9ab9ab0330074506080` |
 
 Check using `Get-FileHash -Algorithm SHA256 -LiteralPath <path>`. Place the extracted OpenCode binary in `$client\runtime\opencode`. Keep its [MIT license](https://github.com/anomalyco/opencode/blob/v2.6.3/LICENSE). The OpenCode Desktop installer or non-baseline binary is not a substitute.
+
+Relay also detects the locally installed official Windows x64 npm `@opencode/cli` runtime in the user's normal `%APPDATA%\npm\node_modules` installation (no PATH/CMD/PowerShell npm shim, downloads or auto-updates). It accepts stable 2.x versions at least as new as the 2.6.3 fallback, validates the CLI/native package metadata and native executable hardlink, verifies the embedded Authenticode signature against the expected Anomaly Innovations publisher and Microsoft verified code-signing issuer using Windows cache-only trust policy, and checks file identity/hash before startup. The runtime's authenticated loopback API must report that exact selected version, process ID and URL before Relay becomes ready; incompatible APIs fail closed. Local certificate-chain/revocation data must already be cached; if verification fails, the exact pinned bundled runtime is used when available. Alternative package-manager layouts, unsigned executables and redirected install roots are not automatically trusted. This fallback does not execute an unverified local file.
+
+The detected install paths are discovery-only; the launched OpenCode still receives the isolated Relay home/config/cache/data environment, no project config, disabled updates, and exact deny-rule enforcement. The reported `ready.version` is the actual checked runtime rather than the bundled version. `ready.source` distinguishes `installed` and `bundled`, with `fallbackReason` for rejected local candidates.
 
 ## 2. Prepare DeepSeek Harness's Host
 

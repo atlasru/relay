@@ -2,7 +2,7 @@ import {EditorState,EditorView,Compartment,Prec,EditorSelection,keymap,lineNumbe
   highlightActiveLine,drawSelection,dropCursor,defaultKeymap,search,searchKeymap,closeSearchPanel,searchPanelOpen,
   getSearchQuery,setSearchQuery,SearchQuery,findNext,findPrevious,
   HighlightStyle,syntaxHighlighting,tags,bracketMatching,indentUnit,foldGutter,foldKeymap,indentOnInput,StreamLanguage,
-  javascript,python,rust,json,html,css,markdown,c,cpp,csharp,java,kotlin,jsonStream,toml,yaml,shell,powerShell}
+  javascript,python,rust,json,html,css,markdown,c,cpp,csharp,java,kotlin,jsonStream,toml,yaml,shell,powerShell,xml,go,standardSQL,lua,dockerFile,ruby,swift}
   from './workspace-codemirror.vendor.mjs';
 import {MAX_BYTES,MAX_LINES,validateDraft,indentText} from './workspace-core.mjs';
 
@@ -15,10 +15,15 @@ const definitions=[
   ['TSX',['tsx'],()=>javascript({typescript:true,jsx:true})],
   ['Python',['py','pyw','python'],()=>python()],['Rust',['rs','rust'],()=>rust()],
   ['C#',['cs','csharp'],()=>StreamLanguage.define(csharp)],
-  ['C',['c','h'],()=>StreamLanguage.define(c)],['C++',['cpp','cc','hpp','hxx'],()=>StreamLanguage.define(cpp)],
+  ['C',['c','h'],()=>StreamLanguage.define(c)],['C++',['cpp','cc','cxx','hpp','hxx'],()=>StreamLanguage.define(cpp)],
   ['Java',['java'],()=>StreamLanguage.define(java)],['Kotlin',['kt','kts'],()=>StreamLanguage.define(kotlin)],
   ['JSON',['json'],()=>json()],['JSONC',['jsonc'],()=>StreamLanguage.define(jsonStream)],
   ['HTML',['html','htm'],()=>html()],['CSS',['css'],()=>css()],
+  ['XML',['xml','csproj','xaml','svg'],()=>StreamLanguage.define(xml)],
+  ['Go',['go'],()=>StreamLanguage.define(go)], ['SQL',['sql'],()=>StreamLanguage.define(standardSQL)],
+  ['Lua',['lua'],()=>StreamLanguage.define(lua)],['Dockerfile',['dockerfile','containerfile'],()=>StreamLanguage.define(dockerFile)],
+  ['Ruby',['rb','ruby','gemfile','rakefile'],()=>StreamLanguage.define(ruby)],
+  ['Swift',['swift'],()=>StreamLanguage.define(swift)],
   ['TOML',['toml'],()=>StreamLanguage.define(toml)],['YAML',['yaml','yml'],()=>StreamLanguage.define(yaml)],
   ['Shell',['sh','zsh','bash'],()=>StreamLanguage.define(shell)],['PowerShell',['ps1','powershell'],()=>StreamLanguage.define(powerShell)],
   ['Markdown',['md','markdown','mdx'],()=>markdown({codeLanguages:info=>{

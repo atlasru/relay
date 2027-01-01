@@ -302,7 +302,8 @@ function renderState(){
   if($('running-text').textContent!==(progressText??busyText))$('running-text').textContent=progressText??busyText;
   $('send').disabled=!projects.ready()||!prompt.value.trim()||isPending||x.submitting===true||x.creating||x.permissionUpdating||desk?.busy(route)===true;
   $('abort').disabled=!!currentPending?.aborting;
-  renderStatus(x.status,route==='dsh'&&!['starting','error'].includes(x.status)?'':engineState(route,x));
+  const opencodeReady=route==='opencode'&&x.status==='ready';
+  renderStatus(x.status,route==='dsh'&&!['starting','error'].includes(x.status)?'':opencodeReady&&x.source==='bundled'&&x.fallbackReason?t("OpenCode · резервная версия","OpenCode · bundled fallback"):engineState(route,x),opencodeReady?x.version:'');
   renderNotice(x);
   renderToolState();
   if($('chat-management')?.open)manageButtons();
@@ -1267,6 +1268,7 @@ for(const id of ['mode-picker','permission-mode-box']){
 }
 
 const actions=()=>[
+  ...workspaceView.paletteActions(),
   ...(route==='freefall'?[]:[
     [t("Новый чат","New chat"),'Ctrl+N',()=>freshChat(),'/new'],
     [t("Выбрать модель","Select model"),'Ctrl+M',()=>catalog.show('models','',{origin:'model'}),'/models'],
@@ -1513,10 +1515,19 @@ document.addEventListener('pointerdown',e=>{if(composeMenuOpen&&!$('compose-menu
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.isComposing)return;
   const withCtrl=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
-  if(withCtrl&&(k==='p'||k==='k')&&!e.altKey){
+  if(withCtrl&&(k==='p'||(k==='k'&&!e.shiftKey))&&!e.altKey){
     e.preventDefault();
-    if(k==='p'){if(!palette.open)openPalette();else palette.close();}
-    else if(!$('history-box').open)openHistory();else $('history-box').close();
+    const quick=$('wb-quick-open'),historyBox=$('history-box');
+    // Command and file palettes replace one another, never stack over a
+    // permission request, settings, discard confirmation, or other modal.
+    const allowed=k==='p'?[palette,quick]:[palette,quick,historyBox];
+    if([...document.querySelectorAll('dialog[open]')].some(dialog=>!allowed.includes(dialog)))return;
+    const closeQuick=()=>{if(typeof workspaceView.closeQuickOpen==='function')workspaceView.closeQuickOpen();else if(quick?.open)quick.close();};
+    if(k==='p'){
+      if(e.shiftKey||typeof workspaceView.quickOpen!=='function'){
+        closeQuick();if(!palette.open)openPalette();else palette.close();
+      }else{if(palette.open)palette.close();workspaceView.quickOpen();}
+    }else{if(palette.open)palette.close();closeQuick();if(!historyBox.open)openHistory();else historyBox.close();}
     return;
   }
   if(document.querySelector('dialog[open]'))return;
@@ -1576,6 +1587,9 @@ $('model').addEventListener('click',()=>effort.show());
 $('welcome-connect').addEventListener('click',()=>{if(activeProject)void switchRoute('opencode');else catalog.show('accounts','',{origin:'welcome'});});
 $('workspace').addEventListener('click',()=>void workspaceCommand());
 $('new-session').addEventListener('click',()=>void freshChat());
+$('open-palette').title=t('Команды (Ctrl+Shift+P)','Command palette (Ctrl+Shift+P)');
+$('open-palette').setAttribute('aria-label',t('Меню команд','Command palette'));
+$('open-palette').setAttribute('aria-keyshortcuts','Control+Shift+P');
 $('open-palette').addEventListener('click',openPalette);
 $('open-history').addEventListener('click',openHistory);
 $('abort').addEventListener('click',()=>void abort());

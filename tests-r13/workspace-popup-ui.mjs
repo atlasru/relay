@@ -88,12 +88,12 @@ try{
     const chrome=await p.evaluate(()=>({
       title:getComputedStyle(document.querySelector('#wb-window-title')).visibility,
       root:getComputedStyle(document.querySelector('#wb-scope-path')).display,
-      duplicate:getComputedStyle(document.querySelector('#wb-file-path')).display,
+      toolbar:document.querySelector('#wb-toolbar')?.getBoundingClientRect().height??0,
       notes:['wb-local-note','wb-chat-note'].map(id=>document.getElementById(id).getBoundingClientRect().width),
-      descriptions:[document.getElementById('composer').getAttribute('aria-describedby'),document.getElementById('wb-save-as').getAttribute('aria-describedby')]
+      descriptions:[document.getElementById('composer').getAttribute('aria-describedby'),document.getElementById('wb-editor').getAttribute('aria-describedby')]
     }))
     assert.deepEqual(chrome.descriptions,['wb-chat-note','wb-local-note'])
-    assert.equal(chrome.title,'hidden');assert.equal(chrome.root,'none');assert.equal(chrome.duplicate,'none')
+    assert.equal(chrome.title,'hidden');assert.equal(chrome.root,'none');assert.equal(chrome.toolbar,0)
     assert(chrome.notes.every(x=>x<=1),JSON.stringify(chrome))
     // This same geometry must work after a conversation starts (fixture only).
     if(w===1280){
