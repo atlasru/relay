@@ -20,6 +20,7 @@
 <body>
   <a class="skip" href="#composer">Перейти к сообщению</a>
   <div id="shell" class="shell" data-layout="workspace" data-workspace-rail="files" data-workspace-panel="editor" data-workspace-agent="open">
+    <div id="compose-menu" class="compose-menu" hidden></div>
     <nav id="wb-activity" class="wb-activity" aria-label="Workspace commands" hidden>
       <span class="wb-activity-mark" data-icon="relay" aria-hidden="true"></span>
       <button id="wb-activity-files" class="wb-activity-button" type="button" aria-controls="rail" aria-pressed="false" aria-label="Explorer"><span data-icon="files" aria-hidden="true"></span></button>
@@ -67,8 +68,9 @@
         <div id="wb-scope" class="wb-scope" hidden><span data-icon="folder" aria-hidden="true"></span><div><strong id="wb-scope-label"></strong><small id="wb-scope-path"></small></div></div>
         <div id="wb-tree" class="wb-tree" role="tree" aria-label="Files"></div>
         <p id="wb-explorer-status" class="wb-note" role="status"></p>
-        <div id="wb-local-note" class="wb-note" data-ru="Просмотр текста. Изменения хранятся в черновике, исходные файлы не перезаписываются.">Text preview. Edits stay in a draft; originals are not overwritten.</div>
+        <div id="wb-local-note" class="sr" data-ru="Просмотр текста. Изменения хранятся в черновике, исходные файлы не перезаписываются.">Text preview. Edits stay in a draft; originals are not overwritten.</div>
       </section>
+      <div id="wb-resize-rail" class="wb-pane-handle" role="separator" aria-orientation="vertical" aria-label="Resize Explorer" data-ru-label="Изменить ширину проводника" aria-controls="rail" tabindex="0"></div>
       <div class="rail-bottom">
         <div class="usage-line" id="usage-line" hidden></div>
         <div class="account-row">
@@ -110,7 +112,7 @@
             <button type="button" id="wb-revert" class="wb-tool" data-ru="Отменить правки">Revert</button>
             <button type="button" id="wb-diff-toggle" class="wb-tool" aria-pressed="false" data-ru="Изменения">Changes</button>
             <button type="button" id="wb-copy" class="wb-tool" data-ru="Копировать">Copy</button>
-            <button type="button" id="wb-save-as" class="wb-tool wb-primary" hidden data-ru="Сохранить как…">Save as…</button>
+            <button type="button" id="wb-save-as" class="wb-tool wb-primary" aria-describedby="wb-local-note" hidden data-ru="Сохранить как…">Save as…</button>
           </div>
         </div>
         <div id="wb-empty" class="wb-empty">
@@ -124,14 +126,13 @@
           <small data-ru="Файлы не добавляются в сообщения модели автоматически.">Files are never automatically included in model messages.</small>
         </div>
         <div id="wb-code-panel" class="wb-code-panel" hidden>
-          <pre id="wb-gutter" class="wb-gutter" aria-hidden="true"></pre>
-          <label for="wb-code" class="sr" data-ru="Редактируемый черновик файла">Editable file draft</label>
-          <textarea id="wb-code" class="wb-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Editable file draft"></textarea>
+          <div id="wb-code" class="wb-editor-host" aria-label="Editable file draft"></div>
         </div>
         <section id="wb-diff" class="wb-diff" aria-label="Draft changes" hidden><div class="wb-diff-head"><strong data-ru="Исходник → локальный черновик">Original → local draft</strong><span id="wb-diff-summary"></span></div><p id="wb-diff-note" class="wb-note"></p><div id="wb-diff-lines" class="wb-diff-lines"></div></section>
 
       </section>
       <section id="chat" class="chat" aria-label="Чат">
+        <div id="wb-resize-agent" class="wb-pane-handle" role="separator" aria-orientation="vertical" aria-label="Resize agent panel" data-ru-label="Изменить ширину панели агента" aria-controls="chat" tabindex="0"></div>
         <div id="wb-chat-head" class="wb-chat-head"><strong id="wb-chat-title" data-ru="Ассистент">Agent</strong><button id="wb-chat-history" class="icon wb-small-icon" type="button" aria-label="Assistant chat history" title="Assistant chat history"><span data-icon="search" aria-hidden="true"></span></button><button id="wb-chat-new" class="icon wb-small-icon" type="button" aria-label="New assistant chat" title="New assistant chat"><span data-icon="plus" aria-hidden="true"></span></button><button id="wb-agent-close" class="icon wb-small-icon" type="button" aria-label="Hide assistant" title="Hide assistant"><span data-icon="x" aria-hidden="true"></span></button></div>
         <div id="log" class="scroll" tabindex="0" role="region" aria-label="Сообщения">
           <div class="lane">
@@ -151,7 +152,7 @@
           <div id="tool-state" class="tool-state" role="status" hidden></div>
           <div id="running" class="running" data-active="false" role="status" hidden><span class="busy-symbol" data-icon="relay" aria-hidden="true"></span><span id="running-text" class="active-label">Готовлю ответ</span></div>
           <div id="permissions" class="permissions" data-resize-surface aria-label="Запросы доступа"></div>
-          <form id="composer" class="composer">
+          <form id="composer" class="composer" aria-describedby="wb-chat-note">
             <label class="sr" for="prompt">Сообщение</label>
             <div class="input-line">
               <textarea id="prompt" data-resize-surface rows="1" placeholder="Напиши сообщение" spellcheck="false"></textarea>
@@ -159,7 +160,6 @@
             <div class="composer-tools">
               <div class="composer-left">
                 <button id="compose-more" type="button" class="icon compose-more" title="Действия чата" aria-label="Действия чата" aria-haspopup="true" aria-controls="compose-menu" aria-expanded="false"><span data-icon="plus" aria-hidden="true"></span></button>
-                <div id="compose-menu" class="compose-menu" hidden></div>
                 <button id="mode-select" type="button" class="control-pill mode-select" aria-haspopup="dialog" title="Режим DeepSeek" hidden><span id="mode-select-text">Чат</span><span data-icon="chevron-down" aria-hidden="true"></span></button>
                 <button id="permission-mode" type="button" class="control-pill mode-select" aria-haspopup="dialog" title="Доступ к рабочей папке" hidden><span data-icon="shield" aria-hidden="true"></span><span id="permission-mode-text">С подтверждением</span></button>
               </div>
@@ -170,7 +170,7 @@
               </div>
             </div>
           </form>
-          <p id="wb-chat-note" class="wb-chat-note" data-ru="Файлы редактора не передаются модели автоматически." hidden>Editor files are not included in prompts automatically.</p>
+          <p id="wb-chat-note" class="sr" data-ru="Файлы редактора не передаются модели автоматически." hidden>Editor files are not included in prompts automatically.</p>
           <div class="compose-helper" aria-live="polite">
             <button id="local-setup" type="button" class="inline-button" hidden><span data-icon="chip" aria-hidden="true"></span>Загрузить модель</button>
           </div>

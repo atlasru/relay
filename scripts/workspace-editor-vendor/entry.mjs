@@ -1,0 +1,20 @@
+// Build-time entry for Relay's pinned, entirely local CodeMirror 6 bundle.
+export {EditorState, Compartment, Prec, Transaction, EditorSelection} from '@codemirror/state';
+export {EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightActiveLine, drawSelection, dropCursor, rectangularSelection} from '@codemirror/view';
+export {defaultKeymap, indentWithTab} from '@codemirror/commands';
+export {search, searchKeymap, openSearchPanel, closeSearchPanel, searchPanelOpen, getSearchQuery, setSearchQuery, SearchQuery, findNext, findPrevious, highlightSelectionMatches} from '@codemirror/search';
+export {syntaxHighlighting, HighlightStyle, bracketMatching, indentUnit, foldGutter, foldKeymap, indentOnInput, StreamLanguage, LanguageDescription} from '@codemirror/language';
+export {tags} from '@lezer/highlight';
+export {javascript} from '@codemirror/lang-javascript';
+export {python} from '@codemirror/lang-python';
+export {rust} from '@codemirror/lang-rust';
+export {json} from '@codemirror/lang-json';
+export {html} from '@codemirror/lang-html';
+export {css} from '@codemirror/lang-css';
+export {markdown} from '@codemirror/lang-markdown';
+export {c, cpp, csharp, java, kotlin} from '@codemirror/legacy-modes/mode/clike';
+export {json as jsonStream} from '@codemirror/legacy-modes/mode/javascript';
+export {toml} from '@codemirror/legacy-modes/mode/toml';
+export {yaml} from '@codemirror/legacy-modes/mode/yaml';
+export {shell} from '@codemirror/legacy-modes/mode/shell';
+export {powerShell} from '@codemirror/legacy-modes/mode/powershell';

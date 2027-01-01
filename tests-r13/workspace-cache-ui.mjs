@@ -5,6 +5,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {dirname,resolve,join,extname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {installFixture} from './ui-fixture.mjs';
+import {waitEditorText,fillCode} from './editor-ui-utils.mjs';
 
 const source=resolve(dirname(fileURLToPath(import.meta.url)),'../ui-r13');
 const types={'.woff2':'font/woff2','.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.svg':'image/svg+xml','.png':'image/png'};
@@ -60,8 +61,7 @@ try{
   await p.locator('#wb-empty-folder').click();
   const name=i=>'file-'+String(i).padStart(2,'0')+'.ts';
   const row=i=>p.locator('.wb-row[data-path="'+name(i)+'"]');
-  const code=p.locator('#wb-code');
-  const checkText=async value=>p.waitForFunction(v=>document.querySelector('#wb-code').value===v,value);
+  const checkText=async value=>waitEditorText(p,value,true);
   const close=async i=>{
     await p.locator('.wb-tab-wrap').filter({has:p.locator('.wb-tab[data-tab="'+name(i)+'"]')}).locator('.wb-tab-close').click();
     await p.locator('#wb-empty').waitFor();
@@ -70,7 +70,7 @@ try{
   const reads=()=>p.evaluate(()=>window.__cacheFixture.calls.filter(([cmd])=>cmd==='workspace_read').length);
   await row(35).waitFor();
   for(let i=1;i<=32;i++){
-    await open(i);if(i===1)await code.fill('keep this dirty draft');await close(i);
+    await open(i);if(i===1)await fillCode(p,'keep this dirty draft');await close(i);
   }
   assert.equal(await reads(),32);
   // An unsuccessful 33rd read must not evict before the new snapshot exists.

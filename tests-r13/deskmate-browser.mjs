@@ -7,7 +7,7 @@ import {installFixture} from './ui-fixture.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const target=path.join(root,'tests-r13','ui-capture');
-const allowed=new Set(['fonts.css','fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2','index.html','deskmate.html','styles.css','desktop-theme.css','workspace.css','workspace.mjs','workspace-core.mjs','effort.css','effort.mjs','settings.css','settings.mjs','deskmate.css','desk-voice.css','deskmate-freefall.css','app.js','projects.mjs','project.css','deskmate.mjs',
+const allowed=new Set(['fonts.css','fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2','index.html','deskmate.html','styles.css','desktop-theme.css','workspace.css','workspace.mjs','workspace-core.mjs','workspace-editor.mjs','workspace-editor.css','workspace-codemirror.vendor.mjs','workspace-panes.mjs','effort.css','effort.mjs','settings.css','settings.mjs','deskmate.css','desk-voice.css','deskmate-freefall.css','app.js','projects.mjs','project.css','deskmate.mjs',
   'desk-copy.mjs','i18n.mjs','desk-workflow.mjs','desk-intent.mjs','desk-screen.mjs','desk-voice.mjs','catalog.mjs','dom.mjs','icons.mjs',
   'orca-shape.mjs','orca-art.mjs','orca-intro.mjs','live.mjs','model.mjs','freefall.mjs','markdown.mjs',
   'markdown-marked.vendor.mjs','markdown-entities.vendor.mjs']);

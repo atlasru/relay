@@ -1,16 +1,17 @@
 import { $, node, toggle, modal, native } from './dom.mjs';
 import { icon } from './icons.mjs';
 import { t } from './i18n.mjs';
+import { createWorkspaceEditor } from './workspace-editor.mjs';
 import { MAX_BYTES, MAX_FILES, MAX_TREE_DEPTH, safeName, localTextFile, relativePath, childPath, makeDocument,
-  bytesForDraft, setDraft, historyStep, indentText, lineDiff, positionOf, languageFor, closedFolderCacheVictim } from './workspace-core.mjs';
+  bytesForDraft, setDraft, historyStep, lineDiff, positionOf, closedFolderCacheVictim } from './workspace-core.mjs';
 
 // The explorer is a user-only, local view. It never uses engine_call, project
 // grants, prompts, tool events, localStorage or model-managed file methods.
 export function initWorkspace({ensureChat,onFileOpen,onAssistant,newChat,history,copyText,setRailOpen,settings}) {
-  const shell=$('shell'), editor=$('wb-code'), tabsEl=$('wb-tabs'), tree=$('wb-tree'), picker=$('wb-picker');
+  const shell=$('shell'), editorHost=$('wb-code'), tabsEl=$('wb-tabs'), tree=$('wb-tree'), picker=$('wb-picker');
   const docs=new Map(), directories=new Map();
-  let scope=null,tabs=[],activeId=null,panel='editor',agentVisible=true,utility=false,pending=0,generation=0,view='code',beforeSelection=[0,0],tabFocus=false;
-  let editorDoc=null,lastNumberCount=0,notice='',fallbackAvailable=typeof window.__TAURI__?.core?.invoke!=='function';
+  let scope=null,tabs=[],activeId=null,panel='editor',agentVisible=true,utility=false,pending=0,generation=0,view='code';
+  let editorDoc=null,notice='',fallbackAvailable=typeof window.__TAURI__?.core?.invoke!=='function';
   const compact=window.matchMedia('(max-width:1050px)'),desktop=window.matchMedia('(min-width:861px)');
   const active=()=>docs.get(activeId);
   const dirty=d=>!!d&&d.draft!==d.original;
@@ -32,7 +33,23 @@ export function initWorkspace({ensureChat,onFileOpen,onAssistant,newChat,history
     ['wb-open-folder','Открыть папку','Open folder'],['wb-open-file','Открыть файл','Open file'],
     ['wb-confirm-close','Отмена','Cancel']
   ].forEach(([id,ru,en])=>label(id,ru,en));
-  editor.setAttribute('aria-label',t('Редактируемый черновик файла','Editable file draft'));
+  const editor=createWorkspaceEditor(editorHost,{
+    label:t('Редактируемый черновик файла','Editable file draft'),
+    onEdit(d,value,selection,oldSelection,kind){
+      if(active()!==d)return;
+      try{setDraft(d,value,selection,oldSelection,kind);say('');}
+      catch{queueMicrotask(()=>{if(active()===d)editor.load(d);});editorLimit();}
+      renderExplorer();renderTabs();renderMeta();
+    },
+    onCursor(d,selection){if(active()===d){d.selection=selection;showCursor(d);}},
+    onScroll(d,top,left){if(active()===d){d.scrollTop=top;d.scrollLeft=left;}},
+    onHistory(d,redo){if(active()===d&&historyStep(d,redo)){renderAll(true);say('');}},
+    onLimit:editorLimit,translate:t,onFileTransfer:()=>say(t('Открой файл через проводник.','Open files with the picker.')),
+    onSaveNotice:()=>{if(isNative()&&dirty(active())&&!pending){$('wb-save-as').click();return;}say(t('Исходник не перезаписывается. Используй «Сохранить как…» или «Копировать».','Originals are not overwritten. Use Save as… or Copy.'));},
+    onTabNotice:()=>say(t('Tab переместит фокус за пределы редактора.','Tab will move focus out of the editor.')),
+  });
+  function editorLimit(){say(t('Черновик превышает предел текста (128 КиБ или 10 000 строк).','Draft exceeds text limit (128 KiB or 10,000 lines).'));}
+  function showCursor(d){const pos=positionOf(d.draft,d.selection[0]);$('wb-position').textContent=t('Стр. ','Ln ')+pos.line+t(', ст. ', ', Col ')+pos.column;}
   tree.setAttribute('aria-label',t('Файлы рабочей области','Workspace files'));
   $('wb-editor').setAttribute('aria-label',t('Редактор кода','Code editor'));
   $('wb-diff').setAttribute('aria-label',t('Изменения локального черновика','Local draft changes'));
@@ -49,7 +66,7 @@ export function initWorkspace({ensureChat,onFileOpen,onAssistant,newChat,history
   }
   function updateButtons(){
     const d=active(),busy=pending>0;
-    editor.readOnly=busy;
+    editor.setReadOnly(busy);
     for(const id of ['wb-open-folder','wb-open-file','wb-empty-folder','wb-empty-file','wb-editor-open','wb-import','wb-close-scope','wb-refresh'])$(id).disabled=busy;
     toggle($('wb-import'),fallbackAvailable&&!scope?.token);
     toggle($('wb-refresh'),scope?.kind==='folder');
@@ -93,10 +110,10 @@ export function initWorkspace({ensureChat,onFileOpen,onAssistant,newChat,history
     t('Закрыть черновики','Discard drafts'));
   function capture(){
     const d=active();if(!d||editorDoc!==d.id)return;
-    d.selection=[editor.selectionStart,editor.selectionEnd];d.scrollTop=editor.scrollTop;d.scrollLeft=editor.scrollLeft;
+    d.selection=editor.selection;d.scrollTop=editor.scrollTop;d.scrollLeft=editor.scrollLeft;
   }
   function clearState(next){
-    generation++;docs.clear();directories.clear();tabs=[];activeId=null;editorDoc=null;scope=next;view='code';tabFocus=false;
+    generation++;docs.clear();directories.clear();tabs=[];activeId=null;editorDoc=null;scope=next;view='code';
     sourceNotice('');say('');renderAll(true);
   }
   function selectPanel(value,focus=false){
@@ -171,7 +188,7 @@ export function initWorkspace({ensureChat,onFileOpen,onAssistant,newChat,history
     return output;
   }
   function renderExplorer(){
-    toggle($('wb-scope'),!!scope);
+    toggle($('wb-scope'),!!scope);$('wb-scope').title=scope?.root??'';
     $('wb-scope-label').textContent=scope?.label??'';
     $('wb-scope-path').textContent=scope?.root??'';
     $('wb-scope-path').title=scope?.root??'';
@@ -283,23 +300,14 @@ export function initWorkspace({ensureChat,onFileOpen,onAssistant,newChat,history
     $('wb-window-title').textContent=title;$('wb-window-title').title=title;
     toggle($('wb-empty'),!d);toggle($('wb-toolbar'),!!d);toggle($('wb-code-panel'),!!d&&view==='code');toggle($('wb-diff'),!!d&&view==='diff');
     if(!d){
-      editor.value='';editorDoc=null;lastNumberCount=0;$('wb-gutter').textContent='';$('wb-file-path').textContent='';
+      editor.load(null);editorDoc=null;$('wb-file-path').textContent='';
       for(const id of ['wb-position','wb-language','wb-encoding','wb-dirty'])$(id).textContent='';
       updateButtons();return;
     }
     $('wb-file-path').textContent=d.path.replaceAll('/',' › ');$('wb-file-path').title=d.path;
-    if(sync||editorDoc!==d.id){
-      editor.value=d.draft;editorDoc=d.id;lastNumberCount=0;
-      editor.setSelectionRange(...d.selection);editor.scrollTop=d.scrollTop;editor.scrollLeft=d.scrollLeft;
-    }
-    if(view==='code'){
-      const count=d.draft.split('\n').length;
-      if(lastNumberCount!==count){$('wb-gutter').textContent=Array.from({length:count},(_,i)=>String(i+1)).join('\n');lastNumberCount=count;}
-      $('wb-gutter').scrollTop=editor.scrollTop;
-    }
-    const pos=positionOf(d.draft,d.selection[0]);
-    $('wb-position').textContent=t('Стр. ','Ln ')+pos.line+t(', ст. ', ', Col ')+pos.column;
-    $('wb-language').textContent=languageFor(d.name);
+    if(sync||editorDoc!==d.id){editor.load(d);editorDoc=d.id;}
+    showCursor(d);
+    $('wb-language').textContent=editor.language(d);
     $('wb-encoding').textContent='UTF-8'+(d.bom?' BOM':'')+' · '+d.eol;
     $('wb-dirty').dataset.dirty=String(dirty(d));$('wb-dirty').textContent=dirty(d)?t('Черновик','Draft'):t('Снимок файла','File snapshot');
     updateButtons();
@@ -311,7 +319,7 @@ export function initWorkspace({ensureChat,onFileOpen,onAssistant,newChat,history
       if(tabs.length>=MAX_FILES){say(t('Достигнут предел вкладок.','Tab limit reached.'));return;}
       tabs.push(id);
     }
-    activeId=id;view='code';tabFocus=false;say('');selectPanel('editor');renderAll(true);onFileOpen();
+    activeId=id;view='code';say('');selectPanel('editor');renderAll(true);onFileOpen();
     if(focus)editor.focus({preventScroll:true});
   }
   function closeTab(id){
@@ -414,34 +422,6 @@ export function initWorkspace({ensureChat,onFileOpen,onAssistant,newChat,history
   });
   $('wb-refresh').onclick=async()=>{if(scope?.kind!=='folder'||pending)return;directories.clear();await listDirectory('.',true);sourceNotice('');};
   $('wb-close-scope').onclick=async()=>{if(!pending&&await allowReplace())await tracked(async()=>{if(await closeScope())clearState(null);});};
-  editor.addEventListener('beforeinput',()=>{beforeSelection=[editor.selectionStart,editor.selectionEnd];});
-  editor.addEventListener('input',e=>{
-    const d=active();if(!d)return;
-    try{setDraft(d,editor.value,[editor.selectionStart,editor.selectionEnd],beforeSelection,e.inputType||'edit');say('');}
-    catch{editor.value=d.draft;editor.setSelectionRange(...d.selection);say(t('Черновик превышает предел текста (128 КиБ или 10 000 строк).','Draft exceeds text limit (128 KiB or 10,000 lines).'));}
-    renderExplorer();renderTabs();renderMeta();
-  });
-  const updateCursor=()=>{const d=active();if(!d||editorDoc!==d.id)return;d.selection=[editor.selectionStart,editor.selectionEnd];const p=positionOf(d.draft,d.selection[0]);$('wb-position').textContent=t('Стр. ','Ln ')+p.line+t(', ст. ', ', Col ')+p.column;};
-  editor.addEventListener('click',updateCursor);editor.addEventListener('keyup',updateCursor);editor.addEventListener('select',updateCursor);
-  editor.addEventListener('scroll',()=>{$('wb-gutter').scrollTop=editor.scrollTop;const d=active();if(d){d.scrollTop=editor.scrollTop;d.scrollLeft=editor.scrollLeft;}});
-  editor.addEventListener('keydown',e=>{
-    if(e.isComposing)return;const d=active();if(!d)return;
-    if(editor.readOnly)return;
-    const key=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
-    if(e.key==='Escape'){e.preventDefault();tabFocus=true;say(t('Tab переместит фокус за пределы редактора.','Tab will move focus out of the editor.'));return;}
-    if(e.key==='Tab'&&!ctrl&&!e.altKey){
-      if(tabFocus){tabFocus=false;return;}
-      e.preventDefault();const edit=indentText(d.draft,editor.selectionStart,editor.selectionEnd,e.shiftKey);
-      try{setDraft(d,edit.value,edit.selection,[editor.selectionStart,editor.selectionEnd],'indent');renderAll(true);}
-      catch{say(t('Достигнут предел черновика.','Draft limit reached.'));}
-      return;
-    }
-    tabFocus=false;
-    if(ctrl&&!e.altKey&&(key==='z'||key==='y')){
-      e.preventDefault();if(historyStep(d,key==='y'||e.shiftKey&&key==='z')){renderAll(true);say('');}return;
-    }
-    if(ctrl&&!e.altKey&&key==='s'){e.preventDefault();say(t('Исходник не перезаписывается. Используй «Сохранить как…» или «Копировать».','Originals are not overwritten. Use Save as… or Copy.'));}
-  });
   $('wb-diff-toggle').onclick=()=>{
     const d=active();if(!d||!dirty(d))return;capture();view=view==='code'?'diff':'code';
     renderMeta(view==='code');if(view==='diff')renderDiff(d);else editor.focus({preventScroll:true});

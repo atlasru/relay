@@ -1,6 +1,7 @@
 import { $,node,btn,toggle,modal,native,call } from './dom.mjs';
 import { initSettings } from './settings.mjs';
 import { initWorkspace } from './workspace.mjs';
+import { initWorkspacePanes } from './workspace-panes.mjs';
 import { t, getLanguage, localizeStatic } from './i18n.mjs';
 import { engines,listOf,asStatus,asSession,asMessage,asProviders,sessionTime,filename,errorText } from './model.mjs';
 import { initProjects } from './projects.mjs';
@@ -33,6 +34,7 @@ const localFiles={executable:null,modelPath:null,mmprojPath:null};
 localizeStatic();
 if(window.__TAURI__?.core?.invoke) void native('ui_language',{language:getLanguage()}).catch(()=>{});
 hydrateIcons();
+initWorkspacePanes(shell);
 const ff=initFreefall();
 let desk=null;
 const catalog=initCatalog({
@@ -1458,6 +1460,32 @@ function closeComposerMenu({focus=false}={}){
   $('compose-more').setAttribute('aria-expanded','false');
   if(focus)$('compose-more').focus({preventScroll:true});
 }
+// The IDE composer is always at the bottom, including a new conversation.
+// Anchor the menu outside the chat's clipping/size-container context.
+function positionComposerMenu(){
+  if(!composeMenuOpen)return;
+  const anchor=$('compose-more'),menu=$('compose-menu');
+  if(!anchor.getClientRects().length){closeComposerMenu();return;}
+  const r=anchor.getBoundingClientRect(),vp=window.visualViewport;
+  const left=vp?.offsetLeft??0,top=vp?.offsetTop??0;
+  const right=left+(vp?.width??window.innerWidth),bottom=top+(vp?.height??window.innerHeight);
+  const gap=6,pad=8,above=Math.max(0,r.top-top-gap-pad),below=Math.max(0,bottom-r.bottom-gap-pad);
+  menu.style.maxWidth=Math.max(1,right-left-2*pad)+'px';
+  menu.style.minWidth=Math.min(205,Math.max(1,right-left-2*pad))+'px';
+  // Measure the natural height before constraining the scrolling box.
+  menu.style.maxHeight='none';
+  const need=menu.offsetHeight;
+  const upward=above>=need||above>=below;
+  menu.style.maxHeight=Math.max(1,upward?above:below)+'px';
+  const x=Math.max(left+pad,Math.min(r.left,right-pad-menu.offsetWidth));
+  const y=upward?r.top-gap-menu.offsetHeight:r.bottom+gap;
+  menu.style.left=x+'px';
+  menu.style.top=Math.max(top+pad,Math.min(y,bottom-pad-menu.offsetHeight))+'px';
+}
+window.addEventListener('resize',positionComposerMenu,{passive:true});
+window.visualViewport?.addEventListener('resize',positionComposerMenu,{passive:true});
+window.visualViewport?.addEventListener('scroll',positionComposerMenu,{passive:true});
+new ResizeObserver(positionComposerMenu).observe($('composer'));
 function openComposerMenu(){
   if(composeMenuOpen){closeComposerMenu();return;}
   const settings=[
@@ -1471,6 +1499,7 @@ function openComposerMenu(){
     b.setAttribute('role','menuitem');b.append(icon(glyph),node('span','',label));return b;
   });
   menu.replaceChildren(...items);toggle(menu,true);composeMenuOpen=true;
+  positionComposerMenu();
   $('compose-more').setAttribute('aria-expanded','true');items[0]?.focus({preventScroll:true});
 }
 $('compose-menu').addEventListener('keydown',e=>{

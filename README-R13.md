@@ -48,8 +48,9 @@ and [IDE interface guide](https://codelabs.developers.google.com/getting-started
 The IDE is the only main layout. The activity bar switches the sidebar between
 Explorer and Agent conversations (existing projects and conversations), opens
 conversation search, reviews real draft changes and opens Settings. The agent
-panel can be hidden independently; narrow windows switch between the editor
-and agent within the same IDE. The conversation, provider/model, effort and
+panel can be hidden independently; the Explorer and Agent widths can be dragged
+or adjusted with the keyboard (Enter or double-click resets). Narrow windows
+switch between the editor and agent within the same IDE. The conversation, provider/model, effort and
 project stores remain unchanged. Freefall is a separate tool panel inside the
 workbench, not an alternate chat layout.
 
@@ -58,8 +59,10 @@ native picker. Directory names are listed lazily; each file is read only when
 opened. Browse up to 160 entries per directory and keep up to 32 file snapshots
 (128 KiB UTF-8/10,000 lines each). Once the folder's cache fills, a successful
 explicit file read may evict a clean, closed, still-listed snapshot. Dirty,
-open, or no-longer-listed snapshots are retained. Use tabs, undo/redo and compare draft
-lines against the opened snapshot. Save as creates only a new file under the
+open, or no-longer-listed snapshots are retained. The locally bundled CodeMirror 6
+editor provides syntax highlighting, line numbers, code folding where supported,
+matching brackets, search and indentation; no runtime network dependency. Use tabs,
+undo/redo and compare draft lines against the opened snapshot. Save as creates only a new file under the
 selected root, never overwriting the original. Drafts are held in memory;
 close/reload operations confirm changes before discarding them. Mixed line
 endings are normalized to LF in a changed copy; BOM and uniform line endings

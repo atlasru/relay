@@ -394,3 +394,54 @@ html[data-ui-text-size=large] #shell[data-layout=workspace] :is(.wb-tab,.wb-tool
   .wb-activity-button[aria-pressed=true]{border-inline-start-color:Highlight}
   #shell[data-layout=workspace] .wb-tab-wrap:has([aria-selected=true]){border-top-color:Highlight}
 }
+
+/* Compact IDE chrome: keep the full path in tooltips and the file-safety
+   descriptions available to assistive technology, not as permanent banners. */
+#shell[data-layout=workspace] #wb-window-title{visibility:hidden}
+#shell[data-layout=workspace] #wb-scope-path,
+#shell[data-layout=workspace] #wb-file-path{display:none}
+#shell[data-layout=workspace] .wb-scope>div{display:block}
+#shell[data-layout=workspace] .wb-toolbar{justify-content:flex-end}
+#shell[data-layout=workspace] #wb-local-note,
+#shell[data-layout=workspace] #wb-chat-note{padding:0;margin:0}
+/* Root-level fixed overlay is not clipped by the agent panel or bottom grid. */
+#shell[data-layout=workspace]>#compose-menu{
+  position:fixed;inset:auto;z-index:30;
+  width:max-content;max-width:min(320px,calc(100vw - 16px));
+  min-width:min(205px,calc(100vw - 16px));
+  margin:0;padding:4px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+  border-radius:8px;background:var(--wb-side);border-color:var(--subtle);
+  animation:none;box-shadow:0 6px 24px #0005;
+}
+#shell[data-layout=workspace]>#compose-menu .navrow{
+  min-height:30px;font-size:12px;padding:4px 8px;gap:7px;border-radius:4px;
+  max-width:100%;overflow-wrap:anywhere;white-space:normal;
+}
+
+#shell[data-layout=workspace] .wb-code-panel{grid-template-columns:minmax(0,1fr)}
+#shell[data-layout=workspace] .wb-editor-host{
+  display:block;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;
+  font:12.5px/19px var(--mono);
+}
+html[data-code-text-size=small] #shell[data-layout=workspace] .wb-editor-host{font-size:12px}
+html[data-code-text-size=large] #shell[data-layout=workspace] .wb-editor-host{font-size:16px;line-height:23px}
+
+/* Subtle fixed-edge handles; widths are bounded and remembered locally. */
+.wb-pane-handle{display:none;position:absolute;top:0;bottom:0;width:6px;z-index:5;cursor:col-resize;touch-action:none;outline-offset:-1px}
+.wb-pane-handle::after{content:'';position:absolute;top:0;bottom:0;width:1px;background:transparent}
+.wb-pane-handle:hover::after,.wb-pane-handle:focus-visible::after{background:var(--wb-accent)}
+#wb-resize-rail{right:0}#wb-resize-rail::after{right:0}
+#wb-resize-agent{left:0}#wb-resize-agent::after{left:0}
+#shell.wb-pane-dragging,#shell.wb-pane-dragging *{cursor:col-resize!important;user-select:none!important}
+@media(min-width:861px){
+  #shell[data-layout=workspace].rail-open[data-wb-rail-width=true]{grid-template-columns:var(--wb-activity-width) var(--wb-rail-custom) minmax(0,1fr)}
+  #shell[data-layout=workspace] .rail{position:relative}
+  #shell[data-layout=workspace].rail-open #wb-resize-rail{display:block}
+}
+@media(min-width:1051px){
+  #shell[data-layout=workspace] #chat{position:relative}
+  #shell[data-layout=workspace]:not([data-workspace-agent=closed]):not([data-workspace-utility=freefall]) #wb-resize-agent{display:block}
+  #shell[data-layout=workspace][data-wb-agent-width=true]:not([data-workspace-agent=closed]):not([data-workspace-utility=freefall]) .main{
+    grid-template-columns:minmax(0,1fr) var(--wb-agent-custom)
+  }
+}

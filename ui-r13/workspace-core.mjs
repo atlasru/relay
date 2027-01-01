@@ -72,11 +72,15 @@ function patchBetween(before,after,oldSel,newSel,kind,time){
   return {start,old:before.slice(start,endBefore),next:after.slice(start,endAfter),before:selection(before,oldSel),after:selection(after,newSel),kind,time};
 }
 function cost(p){return (p.old.length+p.next.length)*2+64;}
-export function setDraft(doc,value,newSel,oldSel=doc.selection,kind='edit',time=Date.now()){
-  // The text box uses normalized LF. The original BOM/EOL are retained separately.
+export function validateDraft(doc,value){
+  // The local editor uses normalized LF; original BOM/EOL remain separate.
   if(typeof value!=='string'||!value.isWellFormed()||value.includes('\r')||unsafeText.test(value)||value.split('\n').length>MAX_LINES||encoder.encode(value).length>MAX_BYTES)throw Error('Draft limit');
   const candidate=(doc.bom?'\ufeff':'')+value.replace(/\n/gu,doc.eol==='CRLF'?'\r\n':doc.eol==='CR'?'\r':'\n');
   if(encoder.encode(candidate).length>MAX_BYTES)throw Error('Draft byte limit');
+  return value;
+}
+export function setDraft(doc,value,newSel,oldSel=doc.selection,kind='edit',time=Date.now()){
+  validateDraft(doc,value);
   if(doc.draft===value){doc.selection=selection(value,newSel);return false;}
   const change=patchBetween(doc.draft,value,oldSel,newSel,kind,time),last=doc.undo.at(-1);
   if(last&&kind==='insertText'&&last.kind===kind&&!last.old&&!change.old&&change.start===last.start+last.next.length
