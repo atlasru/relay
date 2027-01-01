@@ -1,0 +1,114 @@
+name: Windows effort preview
+
+on:
+  push:
+    branches: [inference/effort-preview]
+    paths:
+      - 'ui-r13/**'
+      - 'bridge-r13.mjs'
+      - 'installer/**'
+      - '.github/workflows/windows-installer.yml'
+      - 'modules-r13/**'
+      - 'src-tauri-r13/**'
+      - 'tests-r13/**'
+      - 'scripts/**'
+      - '.github/workflows/windows-effort-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-effort-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Audit tracked source
+        run: |
+          python scripts/audit-release.py --index
+          if ($LASTEXITCODE) { throw 'source audit failed' }
+
+      - name: Stage and verify pinned Node
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'node-win-x64.zip'
+          Invoke-WebRequest -Uri 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc') { throw 'Node archive hash mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
+          $node = Join-Path $env:RUNNER_TEMP 'node-v24.24.0-win-x64\node.exe'
+          if ((Get-FileHash -LiteralPath $node -Algorithm SHA256).Hash -ne '48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e') { throw 'Node hash mismatch' }
+          "RELAY_TEST_NODE=$node" >> $env:GITHUB_ENV
+
+      - name: Compile native helpers from checked-in sources
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $install = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$install) { throw 'MSVC not found' }
+          $msvc = Get-ChildItem (Join-Path $install 'VC\Tools\MSVC') -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'bin\Hostx64\x64\cl.exe') } | Sort-Object Name -Descending | Select-Object -First 1
+          $sdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
+          $sdk = Get-ChildItem (Join-Path $sdkRoot 'Include') -Directory | Where-Object { (Test-Path (Join-Path $_.FullName 'cppwinrt\winrt\Windows.Graphics.Capture.h')) -and (Test-Path (Join-Path $sdkRoot ('Lib\'+$_.Name+'\um\x64\windowsapp.lib'))) } | Sort-Object Name -Descending | Select-Object -First 1
+          if (!$msvc -or !$sdk) { throw 'Required native compiler/SDK not found' }
+          Write-Host "MSVC: $($msvc.Name); SDK: $($sdk.Name)"
+          .\scripts\Build-RelayHelpers.ps1 -Revision r13 -Msvc $msvc.FullName -SdkRoot $sdkRoot -SdkVersion $sdk.Name
+
+      - name: Test effort and local transport
+        run: |
+          & $env:RELAY_TEST_NODE --test tests-r13/deepseek-direct.test.mjs tests-r13/effort.test.mjs tests-r13/inference-profiles.test.mjs tests-r13/inference-opencode.test.mjs tests-r13/persistent.test.mjs tests-r13/local-engine.test.mjs tests-r13/directory-broker.test.mjs tests-r13/directory-guard.test.mjs tests-r13/workspace-browser.test.mjs tests-r13/workspace-core.test.mjs tests-r13/workspace-explorer.test.mjs tests-r13/opencode-runtime.test.mjs
+          if ($LASTEXITCODE) { throw 'regression tests failed' }
+          & $env:RELAY_TEST_NODE tests-r13/direct-bridge-smoke.mjs
+          if ($LASTEXITCODE) { throw 'clean bridge check failed' }
+
+      - name: Build Windows native client
+        env:
+          CARGO_INCREMENTAL: 0
+          CARGO_BUILD_JOBS: 2
+        run: |
+          rustc --version
+          cargo --version
+          $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'relay-target'
+          cargo test --locked --release --manifest-path src-tauri-r13/Cargo.toml
+          if ($LASTEXITCODE) { throw 'native unit tests failed' }
+          cargo build --locked --release --manifest-path src-tauri-r13/Cargo.toml
+          if ($LASTEXITCODE) { throw 'native build failed' }
+          $out = Join-Path $env:RUNNER_TEMP 'relay-effort-client'
+          New-Item -ItemType Directory -Path $out,(Join-Path $out 'modules-r13'),(Join-Path $out 'tools/node-v24.24.0-win-x64') | Out-Null
+          Copy-Item -LiteralPath $env:RELAY_TEST_NODE,(Join-Path (Split-Path $env:RELAY_TEST_NODE) 'LICENSE') -Destination (Join-Path $out 'tools/node-v24.24.0-win-x64')
+          Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\relay-native.exe') -Destination (Join-Path $out 'Relay-R13.exe')
+          Copy-Item -LiteralPath 'bridge-r13.mjs' -Destination $out
+          foreach ($f in (git ls-files modules-r13)) {
+            Copy-Item -LiteralPath $f -Destination (Join-Path $out $f)
+          }
+          foreach ($f in @('dsh-file-guard.exe','freefall-capture.exe')) {
+            Copy-Item -LiteralPath (Join-Path 'modules-r13' $f) -Destination (Join-Path $out 'modules-r13')
+          }
+          Copy-Item -LiteralPath 'README-R13.md','THIRD_PARTY.md','BUILD-WINDOWS.md','PRODUCT-QUALITY.md' -Destination $out
+          @(
+            'Relay desktop direct API preview; portable, self-contained Node, requires WebView2.'
+            'DeepSeek API key required for online chat. DSH Host is optional and is never started by default.'
+            'Do not overwrite an existing profile. Optional OpenCode and local-model runtime not included. No account data or model weights.'
+            ('Source: '+$env:GITHUB_SHA)
+          ) | Set-Content -LiteralPath (Join-Path $out 'PREVIEW.txt')
+          $payload = @(Get-ChildItem -LiteralPath $out -Recurse -File | Sort-Object FullName)
+          $payload | ForEach-Object {
+            (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+$_.FullName.Substring($out.Length+1).Replace('\','/')
+          } | Set-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
+          "RELAY_PREVIEW_DIR=$out" >> $env:GITHUB_ENV
+
+      - name: Upload temporary client-only preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: relay-effort-client-${{ github.sha }}
+          path: ${{ env.RELAY_PREVIEW_DIR }}
+          retention-days: 3
+          if-no-files-found: error

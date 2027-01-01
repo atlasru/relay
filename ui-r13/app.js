@@ -1,9 +1,12 @@
 import { $,node,btn,toggle,modal,native,call } from './dom.mjs';
 import { initSettings } from './settings.mjs';
+import { initWorkspace } from './workspace.mjs';
+import { initWorkspacePanes } from './workspace-panes.mjs';
 import { t, getLanguage, localizeStatic } from './i18n.mjs';
 import { engines,listOf,asStatus,asSession,asMessage,asProviders,sessionTime,filename,errorText } from './model.mjs';
 import { initProjects } from './projects.mjs';
 import { initCatalog } from './catalog.mjs';
+import { initEffort,inferenceProgress } from './effort.mjs';
 import { initFreefall } from './freefall.mjs';
 import { initDeskWorkflow } from './desk-workflow.mjs';
 import { renderMarkdown } from './markdown.mjs';
@@ -12,7 +15,7 @@ import { resizeFrom,settleResize,firstStreamReveal,patchStreamBody } from './liv
 
 const chatRoutes=['opencode','dsh','local'];
 const map=Object.fromEntries(chatRoutes.map(k=>[k,{
-  title:engines[k].title,status:'unknown',sessions:[],selected:null,providers:[],sessionID:null,
+  title:engines[k].title,status:'unknown',sessions:[],archivedSessions:[],selected:null,providers:[],sessionID:null,
   histories:new Map(),streams:new Map(),pending:new Map(),permissions:new Map(),messageLoads:new Map(),
   draft:'',drafts:new Map(),workspace:'',workspaceChoice:'',workspaceGrants:new Set(),nextMode:'chat',toolTrail:new Map(),version:'',error:'',readyJob:null,startup:false,creating:false,
   sessionLoads:0,scroll:0,notice:'',bad:false
@@ -31,6 +34,7 @@ const localFiles={executable:null,modelPath:null,mmprojPath:null};
 localizeStatic();
 if(window.__TAURI__?.core?.invoke) void native('ui_language',{language:getLanguage()}).catch(()=>{});
 hydrateIcons();
+initWorkspacePanes(shell);
 const ff=initFreefall();
 let desk=null;
 const catalog=initCatalog({
@@ -45,6 +49,10 @@ const catalog=initCatalog({
   notify,
   select:selectCatalogModel
 });
+const effort=initEffort({
+  context:()=>{const x=map[route];return {engine:route,model:x?.selected,blocked:!!(x?.submitting||x?.creating||x?.startup||x?.permissionUpdating||x?.pending.has(x.sessionID)||desk?.busy(route))};},
+  onChange:()=>renderState(),openCatalog:()=>catalog.show('models','',{origin:'model'})
+});
 
 let activeProject='';
 const projectSlots=new Map();
@@ -55,8 +63,18 @@ const projects=initProjects({
   onChange:()=>{renderSessions();renderState();if($('history-box').open)renderHistoryResults();}
 });
 const active=()=>map[route];
+const workspaceView=initWorkspace({
+  ensureChat:async()=>{if(!active())await switchRoute(lastChat);return !!active();},
+  onFileOpen:closeRailOverlay,
+  setRailOpen:open=>setRail(open,{persist:true}),
+  settings:()=>openSettings(),
+  onAssistant:()=>{if(active())prompt.focus({preventScroll:true});},
+  newChat:()=>void freshChat(),history:openHistory,copyText
+});
 const sessionOf=x=>x?.sessions.find(s=>s.id===x.sessionID);
-const dshMode=x=>sessionOf(x)?.mode??x.nextMode;
+const directApi=x=>x?.mode==='direct-api';
+const directChat=(r,s)=>r==='dsh'&&directApi(map.dsh)&&typeof s?.id==='string'&&s.id.startsWith('direct-');
+const dshMode=x=>directApi(x)?'chat':sessionOf(x)?.mode??x.nextMode;
 const namedMode=(r,x)=>r==='dsh'||r==='opencode'&&activeProject?dshMode(x):null;
 const engineLabel=r=>engines[r]?.title??'Relay';
 function notify(r,t,bad=false) {
@@ -76,12 +94,16 @@ function setStatus(name,status) {
     x.modelEpoch=(x.modelEpoch??0)+1;
     if(normalized.status!=='ready'){x.providers=[];x.selected=null;}
   }
+  if(directApi(x)&&normalized.mode==='direct-api'&&x.credentialPersistence)normalized.credentialPersistence=true;
   Object.assign(x,normalized, {workspace:normalized.workspace||x.workspace});
+  if(directApi(x)){x.nextMode='chat';x.workspaceChoice='';}
   catalog.update();
   if(x.status==='error'&&x.error) notify(name,x.error,true);
+  else if(normalized.credentialWarning)notify(name,normalized.credentialWarning,true);
   if(name===route){
     renderState();
     if(x.sessions.length===0)renderSessions();
+    if(directApi(x)&&$('chat').classList.contains('home'))renderWelcome();
   }
 }
 function renderStatus(status,label='',version='') {
@@ -112,6 +134,8 @@ function setRail(open,{persist=false}={}) {
   }
   shell.classList.toggle('rail-open',open);
   $('rail-toggle').setAttribute('aria-expanded',String(open));
+  $('wb-activity-files').setAttribute('aria-pressed',String(open&&shell.dataset.workspaceRail==='files'));
+  $('wb-activity-conversations').setAttribute('aria-pressed',String(open&&shell.dataset.workspaceRail==='agents'));
   $('rail-toggle').setAttribute('aria-label',open?t("Скрыть панель","Hide sidebar"):t("Показать панель","Show sidebar"));
   $('rail-toggle').title=open?t("Скрыть панель","Hide sidebar"):t("Показать панель","Show sidebar");
   toggle($('rail-shade'),open&&!desktop.matches);
@@ -135,7 +159,7 @@ function flipTheme(){setTheme(document.documentElement.dataset.theme==='light'?'
 
 async function selectProject(id,{focus=true}={}){
   if(!projects.ready()||(id&&!projects.get(id)))return false;
-  if(id===activeProject){closeRailOverlay();return true;}
+  if(id===activeProject){closeRailOverlay();if(focus)workspaceView.showAssistant();return true;}
   if(Object.values(map).some(x=>x.creating||x.submitting||x.permissionUpdating||x.choosingFolder||x.startup&&x!==map.dsh)){
     notify(active()?route:lastChat,t("Дождись завершения текущего действия.","Wait for the current action to finish."),true);return false;
   }
@@ -156,7 +180,7 @@ async function selectProject(id,{focus=true}={}){
   prompt.value=active().draft;resizeInput();followScroll=true;
   renderSessions();renderMessages();closeRailOverlay();
   if(active().scroll>0)log.scrollTop=active().scroll;
-  if(focus)prompt.focus({preventScroll:true});
+  if(focus){workspaceView.showAssistant();prompt.focus({preventScroll:true});}
   if(active().sessionID)void refreshMessages(route,active().sessionID);
   return true;
 }
@@ -165,7 +189,7 @@ async function openScopedSession(r,id){
   if(wanted!==activeProject&&!(await selectProject(wanted,{focus:false})))return;
   if(route!==r)await switchRoute(r);
   if(wanted!==activeProject)return;
-  closeRailOverlay();
+  closeRailOverlay();workspaceView.showAssistant();
   if(wanted&&r==='opencode'&&map[r].sessions.some(s=>s.id===id&&s.mode==='project')&&
      !projects.folderMatches(wanted,map[r].workspace)){
     openMode('project');return;
@@ -185,7 +209,7 @@ function renderSessions(){
     item.append(icon(s.mode==='project'?'folder':'chat'),node('span','session-name',s.title));
     item.title=[s.title,engineLabel(r),filename(s.workspace)].filter(Boolean).join(' · ');
     if(r===route&&s.id===x.sessionID)item.setAttribute('aria-current','true');
-    return item;
+    return directChat(r,s)?sessionWithActions(item,r,s,'rail'):item;
   });
   if(hiddenOC){
     const access=btn(t("Подключить папку OpenCode","Connect OpenCode folder"),()=>void connectProjectFolder(),'navrow project-link');
@@ -205,6 +229,7 @@ const permissionLabels=Object.freeze({
 });
 function canSetPermission(r,x,s){
   if(s&&!Object.hasOwn(permissionLabels,s.permissionMode))return false;
+  if(r==='dsh'&&directApi(x))return false;
   if(r==='dsh')return s?(s.mode==='project'&&s.workspaceGranted):
     x.nextMode==='project'&&x.workspaceGrants.has(x.workspaceChoice);
   return r==='opencode'&&s?.mode!=='chat'&&!!x.workspaceChoice&&x.workspaceChoice.toLowerCase()===x.workspace.toLowerCase();
@@ -220,12 +245,21 @@ function renderState(){
     else item.removeAttribute('aria-current');
   }
   toggle($('chat'),isChat);toggle($('freefall'),!isChat);
+  workspaceView.routeAvailable(isChat);
+  $('wb-chat-title').textContent=session?.title||t('Ассистент','Agent');
+  $('wb-chat-title').title=session?.title||t('Ассистент','Agent');
+  $('wb-chat-note').textContent=current==='project'
+    ?t('Ассистент использует свой проект и разрешения. Черновики редактора не передаются автоматически.','Agent uses its own selected project and permissions. Editor drafts are not sent automatically.')
+    :t('Файлы редактора не передаются модели автоматически.','Editor files are not included in prompts automatically.');
   $('main').dataset.screen=isChat&&$('chat').classList.contains('home')?'home':isChat?'session':'freefall';
   const railRoute=section==='chat'?route:lastChat,railState=map[railRoute];
   const workspace=railRoute==='dsh'
     ? (dshMode(railState)==='project'?(sessionOf(railState)?.workspace||railState.workspaceChoice):'')
     : (railState.workspaceChoice||railState.workspace);
   const savedFolder=projects.get(activeProject)?.workspace;
+  const showWorkspace=!(railRoute==='dsh'&&directApi(railState)&&!activeProject);
+  toggle($('workspace'),showWorkspace);
+  toggle(document.querySelector('.workspace-label'),showWorkspace);
   const shownFolder=activeProject?savedFolder:workspace;
   $('workspace-text').textContent=shownFolder?filename(shownFolder):t("Выбрать папку","Choose folder");
   $('workspace').title=shownFolder||t("Выбрать рабочую папку","Choose a working folder");
@@ -238,10 +272,11 @@ function renderState(){
   $('model-text').textContent=x.selected?.name||t("Выбрать модель","Select model");
   $('model').dataset.empty=String(!x.selected);
   $('model').title=x.selected ? x.selected.name:t("Выбрать модель (Ctrl+M)","Select model (Ctrl+M)");
-  toggle($('mode-select'),route==='dsh'||route==='opencode'&&!!activeProject);
-  $('mode-select-text').textContent=current==='project'?(activeProject?t("Файлы","Files"):t("Проект","Project")):t("Чат","Chat");
+  effort.sync();
+  toggle($('mode-select'),route==='dsh'&&!directApi(x)||route==='opencode'&&!!activeProject);
+  $('mode-select-text').textContent=current==='project'?(activeProject?t("Файлы","Files"):t("Проект","Project")):t("Вопрос","Ask");
   $('mode-select').dataset.project=String(current==='project');
-  $('mode-select').title=current==='project'?t("Режим «Проект»","Project mode"):t("Режим «Чат»","Chat mode");
+  $('mode-select').title=current==='project'?t("Доступ агента к проекту","Agent project access"):t("Вопрос без доступа к файлам","Ask without file access");
   $('mode-select').setAttribute('aria-label',engineLabel(route)+t(" · режим: "," mode: ")+$('mode-select-text').textContent);
   const currentPending=x.sessionID&&x.pending.get(x.sessionID);
   const isPending=!!currentPending||x.startup;
@@ -263,12 +298,15 @@ function renderState(){
   toggle(busy,showBusy);busy.dataset.active=String(showBusy);
   const busyText=x.startup?t("Запускаю ","Starting ")+engineLabel(route):currentPending?.aborting?t("Останавливаю ответ","Stopping response"):
     x.streams.get(x.sessionID)?.size?t("Пишу ответ","Writing response"):t("Готовлю ответ","Preparing response");
-  if($('running-text').textContent!==busyText)$('running-text').textContent=busyText;
+  const progressText=currentPending?.aborting?null:currentPending?.inference?.label;
+  if($('running-text').textContent!==(progressText??busyText))$('running-text').textContent=progressText??busyText;
   $('send').disabled=!projects.ready()||!prompt.value.trim()||isPending||x.submitting===true||x.creating||x.permissionUpdating||desk?.busy(route)===true;
   $('abort').disabled=!!currentPending?.aborting;
-  renderStatus(x.status,route==='dsh'&&!['starting','error'].includes(x.status)?'':engineState(route,x));
+  const opencodeReady=route==='opencode'&&x.status==='ready';
+  renderStatus(x.status,route==='dsh'&&!['starting','error'].includes(x.status)?'':opencodeReady&&x.source==='bundled'&&x.fallbackReason?t("OpenCode · резервная версия","OpenCode · bundled fallback"):engineState(route,x),opencodeReady?x.version:'');
   renderNotice(x);
   renderToolState();
+  if($('chat-management')?.open)manageButtons();
 }
 function renderWelcome(){
   const x=active();if(!x)return;
@@ -276,7 +314,13 @@ function renderWelcome(){
   $('welcome-title').textContent=local?t("Локальный чат","Local chat"):t("Чем займёмся?","What can I help with?");
   const text=$('welcome-text');
   text.textContent=t("Выбери модель GGUF, чтобы начать чат на этом компьютере.","Choose a GGUF model to start a chat on this computer.");
-  toggle(text,local&&x.status!=='ready');
+  const connect=$('welcome-connect');
+  toggle(connect,directApi(x)&&x.status==='ready'&&(activeProject||!x.connected));
+  connect.textContent=activeProject?t('Перейти в OpenCode','Switch to OpenCode'):t('Подключить DeepSeek','Connect DeepSeek');
+  if(directApi(x)){
+    text.textContent=activeProject?t('Для работы с проектом выбери OpenCode.','Choose OpenCode for project work.'):!x.connected?t('Подключи API-ключ DeepSeek, чтобы начать.','Connect a DeepSeek API key to start.'):'';
+    toggle(text,!!text.textContent);
+  }else toggle(text,local&&x.status!=='ready');
 }
 function renderSettings(){
   const r=active()?route:lastChat,x=map[r];
@@ -665,6 +709,7 @@ async function newSession(r=route,{carry=false,matches=()=>true}={}){
   if(!map[r]||!projects.ready())return null;
   const x=map[r];if(x.creating)return null;
   const previous=x.sessionID, projectId=activeProject;
+  if(r==='dsh'&&directApi(x)&&projectId){notify(r,t('Для работы с проектом выбери OpenCode.','Choose OpenCode for project work.'),true);return null;}
   const stillCurrent=()=>route===r&&activeProject===projectId&&x.sessionID===previous&&matches();
   const wanted=namedMode(r,x);
   const fromSession=sessionOf(x), intended=fromSession?.mode==='project'?fromSession.workspace:x.workspaceChoice;
@@ -805,6 +850,7 @@ async function catalogProviders(r,{explicit=false}={}){
   const x=map[r];
   if(x.status==='unknown')await refreshStatus(r);
   if(x.readyJob)await x.readyJob;
+  if(r==='opencode'&&directApi(map.dsh)&&!explicit&&route!=='opencode'&&x.status!=='ready')return;
   if(x.status!=='ready'&&r!=='local'){
     if(explicit||!x.explicitStop&&x.status!=='error'&&(r==='opencode'||autostart)){
       if(!await ensureReady(r))throw Error(x.error||t("Не удалось запустить ","Could not start ")+engineLabel(r)+'.');
@@ -900,7 +946,7 @@ function openOpenCodeMode(preferred){
     if(dshMode(x)!=='chat'){changeDraft('opencode',null);x.nextMode='chat';renderSessions();renderMessages();}
     prompt.focus({preventScroll:true});
   },'mode-row');
-  chat.append(node('strong','',t("Чат","Chat")),node('span','',t("Без инструментов и доступа к рабочей папке.","No tools or access to the working folder.")));
+  chat.append(node('strong','',t("Вопрос","Ask")),node('span','',t("Без инструментов и доступа к рабочей папке.","No tools or access to the working folder.")));
   const files=btn('',()=>{
     dialog.close();
     if(route!=='opencode'||activeProject!==scope)return;
@@ -968,14 +1014,14 @@ async function pickDshWorkspace(bind=false){
 }
 function openMode(preferred){
   if(route==='opencode'&&activeProject){openOpenCodeMode(preferred);return;}
-  if(route!=='dsh')return;
+  if(route!=='dsh'||directApi(map.dsh))return;
   const x=map.dsh, current=sessionOf(x), currentMode=dshMode(x), dialog=$('mode-picker'), container=$('mode-options');
   const chat=btn('',()=>{
     dialog.close();
     if(currentMode!=='chat')startDshDraft('chat');
     else prompt.focus({preventScroll:true});
   },'mode-row');
-  chat.append(node('strong','',t("Чат","Chat")),node('span','',t("Без доступа к рабочей папке.","No access to the working folder.")));
+  chat.append(node('strong','',t("Вопрос","Ask")),node('span','',t("Без доступа к рабочей папке.","No access to the working folder.")));
   const project=btn('',()=>{
     dialog.close();
     if(current?.mode==='project'&&!current.workspaceGranted)void pickDshWorkspace(true);
@@ -1041,6 +1087,7 @@ async function startLocal(){
 let lastPromptID=0;
 async function sendPrompt(){
   const r=route,x=active();if(!x||!projects.ready()||x.submitting||x.permissionUpdating||desk?.busy(r))return;
+  if(r==='dsh'&&directApi(x)&&activeProject){notify(r,t('Для работы с проектом выбери OpenCode.','Choose OpenCode for project work.'),true);return;}
   const raw=prompt.value, text=raw.trim();
   if(!text)return;
   const selectedSession=x.sessionID, projectId=activeProject;
@@ -1067,6 +1114,7 @@ async function sendPrompt(){
       catalog.show('models',bound?t("Прежняя модель недоступна. Выбери модель для этого чата.","The previous model is unavailable. Select a model for this chat."):'',{origin:'model'});
       return;
     }
+    const effortArgs=effort.payload(r,model);
     id=selectedSession??await newSession(r,{matches:()=>canSend(),carry:true});
     if(!id||!canSend(id)||x.pending.has(id))return;
     bindSessionModel(r,id,model);
@@ -1079,7 +1127,7 @@ async function sendPrompt(){
     if(route===r&&prompt.value===raw){prompt.value='';resizeInput();}
     notify(r,'');
     if(route===r&&x.sessionID===id){followScroll=true;renderMessages();prompt.focus({preventScroll:true});}
-    const params=r==='local'?{sessionId:id,text}:{sessionID:id,text,model:{providerID:model.providerID,modelID:model.id}};
+    const params=r==='local'?{sessionId:id,text,...effortArgs}:{sessionID:id,text,model:{providerID:model.providerID,modelID:model.id,...effortArgs}};
     if(projectId)params.projectId=projectId;
     const answer=await call(r,'prompt',params);
     if(answer?.error)notify(r,String(answer.error),true);
@@ -1143,6 +1191,10 @@ function handleEvent(evt){
   const x=map[r];if(!x||!data)return;
   const id=data.sessionID??data.sessionId??data.session?.id;
   if(type==='status')setStatus(r,data);
+  if(type==='inference-progress'&&r==='local'&&x.pending.has(id)){
+    const progress=inferenceProgress(data.inference);
+    if(progress){x.pending.get(id).inference=progress;if(route===r&&x.sessionID===id)renderState();}
+  }
   if(type==='text'||type==='delta'||type==='text-delta')putStream(r,id,data,true);
   if(type==='message')putStream(r,id,data,false);
   if((type==='idle'||type==='done')&&typeof id==='string'&&x.pending.has(id))finish(r,id);
@@ -1178,14 +1230,14 @@ function toolAction(value){
 async function switchRoute(requested){
   const next=requested==='chat'?lastChat:requested;
   if(!Object.hasOwn(engines,next))return;
-  if(next===route){closeRailOverlay();return;}
+  if(next===route){closeRailOverlay();if(active())workspaceView.showAssistant();return;}
   if(active()){active().draft=prompt.value;active().scroll=log.scrollTop;}
   if(route==='freefall')ff.leave();
   route=next;if(next==='opencode'||next==='dsh'){lastChat=next;savePref('relay-r12-engine',next);}
   closeRailOverlay();closeComposerMenu();followScroll=true;
   renderSessions();
   if(active()){
-    prompt.value=active().draft;resizeInput();renderMessages();
+    prompt.value=active().draft;resizeInput();renderMessages();workspaceView.showAssistant();
     if(active().scroll>0)log.scrollTop=active().scroll;
     if(active().status!=='starting')void refreshStatus(route);
   }else{renderState();await ff.refresh();}
@@ -1195,11 +1247,12 @@ async function freshChat(){
   const x=active();if(!x||!projects.ready()||x.creating)return;
   changeDraft(route,null,{blank:true});x.scroll=0;
   if(route==='dsh'||route==='opencode'&&activeProject)x.nextMode='chat';
-  prompt.value='';followScroll=true;closeRailOverlay();
+  prompt.value='';followScroll=true;closeRailOverlay();workspaceView.showAssistant();
   notify(route,'');renderSessions();renderMessages();resizeInput();prompt.focus({preventScroll:true});
 }
 async function workspaceCommand(){
   if(!['opencode','dsh'].includes(route))await switchRoute(lastChat);
+  if(route==='dsh'&&directApi(map.dsh)){closeRailOverlay();await switchRoute('opencode');if(activeProject)openMode('project');else await pickWorkspace();return;}
   if(route==='dsh'){closeRailOverlay();openMode('project');return;}
   if(route==='opencode'&&activeProject){closeRailOverlay();openMode('project');return;}
   if(route==='opencode')await pickWorkspace();
@@ -1215,6 +1268,7 @@ for(const id of ['mode-picker','permission-mode-box']){
 }
 
 const actions=()=>[
+  ...workspaceView.paletteActions(),
   ...(route==='freefall'?[]:[
     [t("Новый чат","New chat"),'Ctrl+N',()=>freshChat(),'/new'],
     [t("Выбрать модель","Select model"),'Ctrl+M',()=>catalog.show('models','',{origin:'model'}),'/models'],
@@ -1223,9 +1277,10 @@ const actions=()=>[
       [[t("Запустить движок","Start engine"),'',()=>setup(),'/start']]),
     ...(active()?.status==='ready'?[[t("Остановить движок","Stop engine"),'',()=>stopEngine(),'/stop']]:[])
   ]),
-  ...(route==='dsh'?[[t("Режим DeepSeek","DeepSeek mode"),'',()=>openMode(),'/mode']]:[]),
+  ...(route==='dsh'&&!directApi(map.dsh)?[[t("Режим DeepSeek","DeepSeek mode"),'',()=>openMode(),'/mode']]:[]),
   [t("Открыть рабочую папку","Open working folder"),'',()=>workspaceCommand(),'/folder'],
-  [t("Перейти в чат","Go to chat"),'',()=>switchRoute('chat'),'/chat'],
+  [t("Открыть ассистента","Show assistant"),'',()=>switchRoute('chat'),'/chat'],
+  ...(route==='freefall'?[]:[[t("Freefall: помощь по экрану","Freefall: visual help"),'',()=>switchRoute('freefall'),'/freefall']]),
   [t("Открыть DeskMate","Open DeskMate"),t("Ctrl+Shift+Пробел","Ctrl+Shift+Space"),openDeskMate,'/desk'],
   [t("Перейти в локальные модели","Go to local models"),'',()=>switchRoute('local'),'/local'],
   [t("Использовать OpenCode","Use OpenCode"),'',()=>switchRoute('opencode'),'/opencode'],
@@ -1266,26 +1321,129 @@ palette.addEventListener('keydown',e=>{
   if(e.key==='Enter')runCommand(commandIndex);
   else if(commands.length){commandIndex=(commandIndex+(e.key==='ArrowDown'?1:-1)+commands.length)%commands.length;renderPalette();$('cmd-'+commandIndex)?.scrollIntoView({block:'nearest'});}
 });
-let historyIndex=0,historyButtons=[];
+let historyIndex=0,historyButtons=[],historyArchive=false,archiveSeq=0,archiveLoading=false,archiveError='',managedChat=null,managementBusy=false;
+
+function sessionWithActions(row,r,session,origin){
+  const wrapper=node('div','session-item '+(origin==='history'?'history-item':''));
+  if(session.archived)wrapper.dataset.archived='true';
+  const actions=btn('',()=>openChatManagement(r,session,origin),'session-actions icon');
+  const label=t('Действия с чатом: ','Chat actions: ')+session.title;
+  actions.setAttribute('aria-label',label);actions.title=label;
+  actions.append(icon('more'));
+  row.addEventListener('contextmenu',ev=>{ev.preventDefault();openChatManagement(r,session,origin);});
+  wrapper.append(row,actions);return wrapper;
+}
+function currentManaged(){
+  const m=managedChat;if(!m)return null;
+  const x=map[m.r];
+  return [...x.sessions,...x.archivedSessions].find(s=>s.id===m.id)??m.session;
+}
+function manageStatus(text='',bad=false){
+  const el=$('chat-management-status');el.textContent=text;el.classList.toggle('error',bad);toggle(el,!!text);
+}
+function manageButtons(){
+  const s=currentManaged(),busy=managementBusy,blocked=!s||map.dsh.pending.size>0||map.dsh.backendBusy||map.dsh.submitting;
+  const input=$('chat-management-name');
+  $('chat-management-rename').disabled=busy||blocked||!input.value.trim()||input.value.trim()===s?.title;
+  $('chat-management-archive').disabled=busy||blocked;
+  $('chat-management-text').disabled=busy||blocked;
+  $('chat-management-json').disabled=busy||blocked;
+  input.disabled=busy||blocked;
+  $('chat-management').querySelector('[data-dismiss=chat-management]').disabled=busy;
+  if(s)$('chat-management-archive-label').textContent=s.archived?t('Восстановить чат','Restore chat'):t('Архивировать чат','Archive chat');
+}
+function openChatManagement(r,s,origin){
+  if(!directChat(r,s)||managementBusy)return;
+  managedChat={r,id:s.id,session:s,origin};
+  $('chat-management-title').textContent=t('Управление чатом','Manage chat');
+  $('chat-management').querySelector('[data-dismiss=chat-management]').setAttribute('aria-label',t('Закрыть','Close'));
+  $('chat-management-label').textContent=t('Название','Title');
+  $('chat-management-rename').textContent=t('Сохранить','Save');
+  $('chat-management-text-label').textContent=t('Экспорт в TXT','Export TXT');
+  $('chat-management-json-label').textContent=t('Экспорт в JSON','Export JSON');
+  $('chat-management-name').value=s.title;
+  manageStatus(map.dsh.pending.size||map.dsh.backendBusy?t('Дождись завершения ответа.','Wait for the current response to finish.'):'');
+  manageButtons();modal($('chat-management'));
+  $('chat-management-name').focus({preventScroll:true});
+}
+async function refreshArchived(){
+  if(!directApi(map.dsh)||activeProject)return;
+  const seq=++archiveSeq;archiveLoading=true;archiveError='';renderHistoryResults();
+  try{
+    const rows=listOf(await call('dsh','sessions',{archived:true}),'sessions').map(asSession).filter(s=>s&&s.archived);
+    if(seq===archiveSeq)map.dsh.archivedSessions=rows;
+  }catch(e){if(seq===archiveSeq)archiveError=errorText(e);}
+  finally{if(seq===archiveSeq){archiveLoading=false;renderHistoryResults();}}
+}
+async function updateManaged(method,args){
+  const m=managedChat,s=currentManaged(),x=map.dsh;
+  if(!m||!s||managementBusy||x.pending.size||x.backendBusy||x.submitting)return;
+  if(method==='archiveSession'&&args.archived&&((x.sessionID===s.id?route==='dsh'?prompt.value:x.draft:x.drafts.get(draftKey(s.id)))||'').trim()){
+    manageStatus(t('Отправь или очисти черновик перед архивированием.','Send or clear the draft before archiving.'),true);return;
+  }
+  managementBusy=true;manageButtons();manageStatus(t('Сохранение…','Saving…'));
+  try{
+    const result=asSession(await call('dsh',method,{sessionID:s.id,...args}));
+    if(!result||result.id!==s.id)throw Error(t('Не удалось подтвердить изменение.','Could not confirm the change.'));
+    ++x.sessionLoads;++archiveSeq;archiveLoading=false;
+    x.sessions=x.sessions.filter(v=>v.id!==s.id);
+    x.archivedSessions=x.archivedSessions.filter(v=>v.id!==s.id);
+    (result.archived?x.archivedSessions:x.sessions).unshift(result);managedChat.session=result;
+    if(result.archived&&x.sessionID===s.id){
+      changeDraft('dsh',null,{blank:true});if(route==='dsh')renderMessages();
+    }
+    $('chat-management-name').value=result.title;
+    renderSessions();renderState();renderHistoryResults();manageStatus(method==='renameSession'?t('Название сохранено.','Title saved.'):result.archived?t('Чат в архиве. Его можно восстановить.','Chat archived. You can restore it.'):t('Чат восстановлен.','Chat restored.'));
+  }catch(e){manageStatus(errorText(e),true);}
+  finally{managementBusy=false;manageButtons();}
+}
+async function exportManaged(format){
+  const s=currentManaged(),x=map.dsh;if(!s||managementBusy||x.pending.size||x.backendBusy||x.submitting)return;
+  managementBusy=true;manageButtons();manageStatus('');
+  try{
+    const r=await native('export_direct_chat',{sessionId:s.id,format});
+    if(r?.saved===true)manageStatus(t('Экспорт сохранён: ','Export saved: ')+String(r.filename??''));
+    else if(r?.cancelled!==true)throw Error(t('Не удалось подтвердить экспорт.','Could not confirm the export.'));
+  }catch(e){manageStatus(errorText(e),true);}
+  finally{managementBusy=false;manageButtons();}
+}
+$('chat-management-name').addEventListener('input',manageButtons);
+$('chat-management-form').addEventListener('submit',ev=>{ev.preventDefault();void updateManaged('renameSession',{title:$('chat-management-name').value.trim()});});
+$('chat-management-archive').addEventListener('click',()=>{const s=currentManaged();if(s)void updateManaged('archiveSession',{archived:!s.archived});});
+$('chat-management-text').addEventListener('click',()=>void exportManaged('text'));
+$('chat-management-json').addEventListener('click',()=>void exportManaged('json'));
+$('chat-management').addEventListener('cancel',e=>{if(managementBusy)e.preventDefault();});
+$('chat-management').addEventListener('close',()=>{if(managementBusy)return;const m=managedChat;managedChat=null;if(m?.origin==='history'){renderHistoryResults();modal($('history-box'));$('history-search').focus();}});
+$('history-active').textContent=t('Чаты','Chats');$('history-archived').textContent=t('Архив','Archived');
+$('history-active').addEventListener('click',()=>{historyArchive=false;historyIndex=0;renderHistoryResults();});
+$('history-archived').addEventListener('click',()=>{historyArchive=true;historyIndex=0;void refreshArchived();});
 function renderHistoryResults(){
   const input=$('history-search'),result=$('history-list'),q=input.value.trim().toLocaleLowerCase();
-  const matches=(projects.ready()?chatRoutes.flatMap(r=>map[r].sessions.map(session=>({r,session}))):[])
+  const canArchive=directApi(map.dsh)&&!activeProject;
+  if(!canArchive)historyArchive=false;
+  toggle($('history-filters'),canArchive);
+  $('history-active').setAttribute('aria-pressed',String(!historyArchive));
+  $('history-archived').setAttribute('aria-pressed',String(historyArchive));
+  const matches=(projects.ready()?(historyArchive?map.dsh.archivedSessions.map(session=>({r:'dsh',session})):chatRoutes.flatMap(r=>map[r].sessions.map(session=>({r,session})))):[])
     .filter(({r,session})=>projects.belongs(r,session.id)===activeProject)
     .filter(({r,session})=>!q||[session.title,engines[r].title,filename(session.workspace)].join(' ').toLocaleLowerCase().includes(q))
     .sort((a,b)=>sessionTime(b.session.updatedAt)-sessionTime(a.session.updatedAt)).slice(0,100);
   historyIndex=Math.max(0,Math.min(historyIndex,matches.length-1));
   historyButtons=matches.map(({r,session},i)=>{
     const row=btn('',async()=>{
+      if(session.archived&&directChat(r,session)){openChatManagement(r,session,'history');return;}
       $('history-box').close();
       await openScopedSession(r,session.id);
     },'history-row'+(i===historyIndex?' keyboard-active':''));
     row.append(icon(session.mode==='project'?'folder':'chat'),node('span','history-name',session.title),node('small','',engines[r].title));
     return row;
   });
-  result.replaceChildren(...(historyButtons.length?historyButtons:[node('p','session-empty',q?t("Ничего не найдено","No results"):t("Здесь появятся сохранённые чаты","Saved chats will appear here"))]));
+  const content=historyButtons.map((row,i)=>directChat(matches[i].r,matches[i].session)?sessionWithActions(row,matches[i].r,matches[i].session,'history'):row);
+  const empty=historyArchive&&(archiveLoading||archiveError)?archiveError||t('Загрузка архива…','Loading archive…'):q?t('Ничего не найдено','No results'):historyArchive?t('Нет архивных чатов','No archived chats'):t('Здесь появятся сохранённые чаты','Saved chats will appear here');
+  result.replaceChildren(...(content.length?content:[node('p','session-empty',empty)]));
 }
 function openHistory(){
-  closeRailOverlay();closeComposerMenu();$('history-search').value='';historyIndex=0;
+  closeRailOverlay();closeComposerMenu();$('history-search').value='';historyIndex=0;historyArchive=false;
   renderHistoryResults();modal($('history-box'));$('history-search').focus();
   for(const r of chatRoutes)if(map[r].status==='ready'||r==='local')void refreshSessions(r);
 }
@@ -1304,6 +1462,32 @@ function closeComposerMenu({focus=false}={}){
   $('compose-more').setAttribute('aria-expanded','false');
   if(focus)$('compose-more').focus({preventScroll:true});
 }
+// The IDE composer is always at the bottom, including a new conversation.
+// Anchor the menu outside the chat's clipping/size-container context.
+function positionComposerMenu(){
+  if(!composeMenuOpen)return;
+  const anchor=$('compose-more'),menu=$('compose-menu');
+  if(!anchor.getClientRects().length){closeComposerMenu();return;}
+  const r=anchor.getBoundingClientRect(),vp=window.visualViewport;
+  const left=vp?.offsetLeft??0,top=vp?.offsetTop??0;
+  const right=left+(vp?.width??window.innerWidth),bottom=top+(vp?.height??window.innerHeight);
+  const gap=6,pad=8,above=Math.max(0,r.top-top-gap-pad),below=Math.max(0,bottom-r.bottom-gap-pad);
+  menu.style.maxWidth=Math.max(1,right-left-2*pad)+'px';
+  menu.style.minWidth=Math.min(205,Math.max(1,right-left-2*pad))+'px';
+  // Measure the natural height before constraining the scrolling box.
+  menu.style.maxHeight='none';
+  const need=menu.offsetHeight;
+  const upward=above>=need||above>=below;
+  menu.style.maxHeight=Math.max(1,upward?above:below)+'px';
+  const x=Math.max(left+pad,Math.min(r.left,right-pad-menu.offsetWidth));
+  const y=upward?r.top-gap-menu.offsetHeight:r.bottom+gap;
+  menu.style.left=x+'px';
+  menu.style.top=Math.max(top+pad,Math.min(y,bottom-pad-menu.offsetHeight))+'px';
+}
+window.addEventListener('resize',positionComposerMenu,{passive:true});
+window.visualViewport?.addEventListener('resize',positionComposerMenu,{passive:true});
+window.visualViewport?.addEventListener('scroll',positionComposerMenu,{passive:true});
+new ResizeObserver(positionComposerMenu).observe($('composer'));
 function openComposerMenu(){
   if(composeMenuOpen){closeComposerMenu();return;}
   const settings=[
@@ -1317,6 +1501,7 @@ function openComposerMenu(){
     b.setAttribute('role','menuitem');b.append(icon(glyph),node('span','',label));return b;
   });
   menu.replaceChildren(...items);toggle(menu,true);composeMenuOpen=true;
+  positionComposerMenu();
   $('compose-more').setAttribute('aria-expanded','true');items[0]?.focus({preventScroll:true});
 }
 $('compose-menu').addEventListener('keydown',e=>{
@@ -1330,10 +1515,19 @@ document.addEventListener('pointerdown',e=>{if(composeMenuOpen&&!$('compose-menu
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.isComposing)return;
   const withCtrl=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
-  if(withCtrl&&(k==='p'||k==='k')&&!e.altKey){
+  if(withCtrl&&(k==='p'||(k==='k'&&!e.shiftKey))&&!e.altKey){
     e.preventDefault();
-    if(k==='p'){if(!palette.open)openPalette();else palette.close();}
-    else if(!$('history-box').open)openHistory();else $('history-box').close();
+    const quick=$('wb-quick-open'),historyBox=$('history-box');
+    // Command and file palettes replace one another, never stack over a
+    // permission request, settings, discard confirmation, or other modal.
+    const allowed=k==='p'?[palette,quick]:[palette,quick,historyBox];
+    if([...document.querySelectorAll('dialog[open]')].some(dialog=>!allowed.includes(dialog)))return;
+    const closeQuick=()=>{if(typeof workspaceView.closeQuickOpen==='function')workspaceView.closeQuickOpen();else if(quick?.open)quick.close();};
+    if(k==='p'){
+      if(e.shiftKey||typeof workspaceView.quickOpen!=='function'){
+        closeQuick();if(!palette.open)openPalette();else palette.close();
+      }else{if(palette.open)palette.close();workspaceView.quickOpen();}
+    }else{if(palette.open)palette.close();closeQuick();if(!historyBox.open)openHistory();else historyBox.close();}
     return;
   }
   if(document.querySelector('dialog[open]'))return;
@@ -1354,7 +1548,7 @@ $('rail-toggle').addEventListener('click',()=>{
   const open=!shell.classList.contains('rail-open');setRail(open,{persist:true});
   if(open)$('rail-close').focus({preventScroll:true});
 });
-$('rail-close').addEventListener('click',()=>{setRail(false,{persist:true});$('rail-toggle').focus({preventScroll:true});});
+$('rail-close').addEventListener('click',()=>{setRail(false,{persist:true});(desktop.matches?$(shell.dataset.workspaceRail==='agents'?'wb-activity-conversations':'wb-activity-files'):$('rail-toggle')).focus({preventScroll:true});});
 $('rail-shade').addEventListener('click',()=>{setRail(false);$('rail-toggle').focus({preventScroll:true});});
 $('top-settings').addEventListener('click',openSettings);
 $('autostart').addEventListener('click',()=>{
@@ -1379,6 +1573,8 @@ $('jump-latest').addEventListener('click',()=>{
 const settingsUI=initSettings({
   openProviders:()=>catalog.show('accounts','',{origin:'settings'}),
   canReload:()=>{
+    if(workspaceView.busy())return 'busy';
+    if(workspaceView.hasDirty())return 'draft';
     if(Object.entries(map).some(([r,x])=>x.pending.size||x.submitting||x.backendBusy||
       x.creating||x.startup||x.choosingFolder||x.permissionUpdating||
       ['starting','stopping'].includes(x.status)||desk?.busy(r)))return 'busy';
@@ -1387,9 +1583,13 @@ const settingsUI=initSettings({
     return '';
   }
 });
-$('model').addEventListener('click',()=>catalog.show('models','',{origin:'model'}));
+$('model').addEventListener('click',()=>effort.show());
+$('welcome-connect').addEventListener('click',()=>{if(activeProject)void switchRoute('opencode');else catalog.show('accounts','',{origin:'welcome'});});
 $('workspace').addEventListener('click',()=>void workspaceCommand());
 $('new-session').addEventListener('click',()=>void freshChat());
+$('open-palette').title=t('Команды (Ctrl+Shift+P)','Command palette (Ctrl+Shift+P)');
+$('open-palette').setAttribute('aria-label',t('Меню команд','Command palette'));
+$('open-palette').setAttribute('aria-keyshortcuts','Control+Shift+P');
 $('open-palette').addEventListener('click',openPalette);
 $('open-history').addEventListener('click',openHistory);
 $('abort').addEventListener('click',()=>void abort());
@@ -1400,7 +1600,7 @@ $('local-mmproj-clear').addEventListener('click',()=>{
   localFiles.mmprojPath=null;updateLocalPicker();renderLocalSummary();$('local-mmproj').focus();
 });
 $('local-start').addEventListener('click',()=>void startLocal());
-document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();if(active())prompt.focus();else $('open-palette').focus();});
+document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();if(active()){workspaceView.showAssistant();prompt.focus();}else $('open-palette').focus();});
 $('composer').addEventListener('submit',e=>{e.preventDefault();void sendPrompt();});
 prompt.addEventListener('input',()=>{
   if(active())active().draft=prompt.value;

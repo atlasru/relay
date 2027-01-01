@@ -1,4 +1,5 @@
 import {t} from './i18n.mjs';
+import {effortMetadata} from './effort.mjs';
 export const engines=Object.freeze({
   opencode:{title:'OpenCode',runtime:'OpenCode',description:t("Работа с проектом и инструментами OpenCode","Project work with OpenCode tools")},
   dsh:{title:'DeepSeek',runtime:'DeepSeek',description:t("Чат и работа с файлами через DeepSeek Harness","Chat and file tools through DeepSeek Harness")},
@@ -14,7 +15,7 @@ export function asStatus(value) {
   if (!value || typeof value !== 'object') return {status:'unknown'};
   const raw = value.status ?? value.phase ?? (value.ready === true ? 'ready' : value.ready === false ? 'stopped' : 'unknown');
   const status = ['ready','stopped','starting','stopping','error'].includes(raw) ? raw : 'unknown';
-  return {status,backendBusy:value.busy===true,version:String(value.version ?? ''),workspace:String(value.workspace ?? ''),label:String(value.label ?? ''),error:String(value.error ?? value.message ?? '')};
+  return {status,source:['installed','bundled'].includes(value.source)?value.source:'',fallbackReason:typeof value.fallbackReason==='string'?value.fallbackReason.slice(0,200):'',backendBusy:value.busy===true,version:String(value.version ?? ''),workspace:String(value.workspace ?? ''),label:String(value.label ?? ''),error:String(value.error ?? value.message ?? ''),...(value.mode==='direct-api'?{mode:'direct-api',connected:value.connected===true,credentialPersistence:value.capabilities?.credentialPersistence===true,credentialWarning:typeof value.credentialWarning==='string'?value.credentialWarning.slice(0,200):''}: {})};
 }
 
 export function asSession(value) {
@@ -23,7 +24,7 @@ export function asSession(value) {
   return {id:x.id,title:String(x.title??'').trim()||t("Без названия","Untitled"),updatedAt:x.updatedAt??0,
     mode:x.mode==='project'?'project':x.mode==='chat'?'chat':null,
     workspace:typeof x.workspace==='string'?x.workspace:'',
-    workspaceGranted:x.workspaceGranted===true,
+    workspaceGranted:x.workspaceGranted===true,archived:x.archived===true,
     permissionMode:['read-only','ask','workspace'].includes(x.permissionMode)?x.permissionMode:null};
 }
 
@@ -40,7 +41,7 @@ export function asProviders(value) {
     id:p.id,name:String(p.name||p.id),connected:typeof p.connected==='boolean' ? p.connected : null,
     models:(Array.isArray(p.models) ? p.models : Object.values(p.models ?? {}))
       .filter(m=>m && typeof m.id==='string' && m.id)
-      .map(m=>({id:m.id,name:String(m.name||m.id),providerID:String(m.providerID||p.id)}))
+      .map(m=>({id:m.id,name:String(m.name||m.id),providerID:String(m.providerID||p.id),...effortMetadata(m)}))
   }));
 }
 

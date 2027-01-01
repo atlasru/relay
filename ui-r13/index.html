@@ -8,20 +8,40 @@
   <title>Relay</title>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="effort.css">
   <link rel="stylesheet" href="project.css">
   <link rel="stylesheet" href="settings.css">
   <link rel="stylesheet" href="deskmate-freefall.css">
+  <link rel="stylesheet" href="desktop-theme.css">
+  <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="workspace-explorer.css">
+  <link rel="stylesheet" href="workspace-chrome.css">
   <script type="module" src="app.js"></script>
   <script type="module" src="orca-intro.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#composer">Перейти к сообщению</a>
-  <div id="shell" class="shell">
+  <div id="shell" class="shell" data-layout="workspace" data-workspace-rail="files" data-workspace-panel="editor" data-workspace-agent="open">
+    <div id="compose-menu" class="compose-menu" hidden></div>
+    <div id="wb-explorer-menu" class="wb-explorer-menu" role="menu" hidden></div>
+    <nav id="wb-activity" class="wb-activity" aria-label="Workspace commands" hidden>
+      <span class="wb-activity-mark" data-icon="relay" aria-hidden="true"></span>
+      <button id="wb-activity-files" class="wb-activity-button" type="button" aria-controls="rail" aria-pressed="false" aria-label="Explorer"><span data-icon="files" aria-hidden="true"></span></button>
+      <button id="wb-activity-conversations" class="wb-activity-button" type="button" aria-controls="rail" aria-pressed="false" aria-label="Agent conversations"><span data-icon="chat" aria-hidden="true"></span></button>
+      <button id="wb-activity-history" class="wb-activity-button" type="button" aria-label="Search conversations"><span data-icon="search" aria-hidden="true"></span></button>
+      <button id="wb-activity-diff" class="wb-activity-button" type="button" aria-label="Review local draft changes" aria-pressed="false"><span data-icon="diff" aria-hidden="true"></span></button>
+      <button id="wb-activity-agent" class="wb-activity-button" type="button" aria-label="Show assistant"><span data-icon="side-panel" aria-hidden="true"></span></button>
+      <button id="wb-activity-settings" class="wb-activity-button wb-activity-bottom" type="button" aria-label="Settings"><span data-icon="gear" aria-hidden="true"></span></button>
+    </nav>
     <aside id="rail" class="rail" aria-label="Навигация">
       <div class="rail-head">
         <div class="brand">
           <span class="brand-mark" data-icon="relay" aria-hidden="true"></span>
           <span class="wordmark">Relay</span>
+        </div>
+        <div id="wb-rail-switch" class="wb-rail-switch" role="group" aria-label="Sidebar content">
+          <button id="wb-rail-files" class="icon wb-small-icon" type="button" aria-label="Explorer" aria-pressed="true"><span data-icon="files" aria-hidden="true"></span></button>
+          <button id="wb-rail-agents" class="icon wb-small-icon" type="button" aria-label="Agent conversations" aria-pressed="false"><span data-icon="chat" aria-hidden="true"></span></button>
         </div>
         <button id="rail-close" class="icon rail-close" type="button" aria-label="Скрыть панель" title="Скрыть панель"><span data-icon="panel" aria-hidden="true"></span></button>
       </div>
@@ -35,11 +55,25 @@
         <div class="section-label project-heading"><span>Проекты</span><button id="project-create" class="icon project-add" type="button" aria-label="Новый проект" title="Новый проект"><span data-icon="plus" aria-hidden="true"></span></button></div>
         <div id="project-list" class="project-list" aria-label="Проекты"></div>
         <p id="project-load-status" class="session-empty" role="status" hidden></p>
-        <div class="section-label workspace-label"><span>Рабочая папка</span></div>
+        <div class="section-label workspace-label"><span data-ru="Папка агента">Agent folder</span></div>
         <button id="workspace" class="navrow workspace" type="button" title="Выбрать рабочую папку"><span data-icon="folder" aria-hidden="true"></span><span id="workspace-text">Выбрать папку</span></button>
         <div class="section-label session-label"><span id="session-label">Личные чаты</span></div>
         <div id="session-list" class="sessions"></div>
       </div>
+      <section id="wb-explorer" class="wb-explorer" aria-label="Explorer" hidden>
+        <div class="wb-explorer-title"><h2 data-ru="Проводник">Explorer</h2><button id="wb-new-file" class="icon wb-small-icon" type="button" aria-label="New empty file" title="New empty file" hidden><span data-icon="plus" aria-hidden="true"></span></button><button id="wb-find-files" class="icon wb-small-icon" type="button" aria-label="Find listed files" title="Find listed files (Ctrl+P)" hidden><span data-icon="search" aria-hidden="true"></span></button><button id="wb-collapse-all" class="icon wb-small-icon" type="button" aria-label="Collapse folders" title="Collapse folders" hidden><span class="wb-collapse-icon" aria-hidden="true">&#8722;</span></button><button id="wb-refresh" class="icon wb-small-icon" type="button" aria-label="Refresh file names" title="Refresh file names" hidden><span data-icon="repeat" aria-hidden="true"></span></button><button id="wb-close-scope" class="icon wb-small-icon" type="button" aria-label="Close selected workspace" title="Close selected workspace" hidden><span data-icon="x" aria-hidden="true"></span></button></div>
+        <div class="wb-open-actions">
+          <button id="wb-open-folder" class="wb-action" type="button"><span data-icon="folder" aria-hidden="true"></span><span data-ru="Открыть папку">Open folder</span></button>
+          <button id="wb-open-file" class="wb-action" type="button"><span data-icon="file" aria-hidden="true"></span><span data-ru="Открыть файл">Open file</span></button>
+          <button id="wb-import" class="wb-action" type="button" hidden><span data-icon="file" aria-hidden="true"></span><span data-ru="Выбрать локальные файлы">Choose local files</span></button>
+          <input id="wb-picker" type="file" multiple hidden>
+        </div>
+        <div id="wb-scope" class="wb-scope" role="button" tabindex="0" aria-haspopup="menu" aria-label="Workspace actions" hidden><span data-icon="folder" aria-hidden="true"></span><div><strong id="wb-scope-label"></strong><small id="wb-scope-path"></small></div><span class="wb-scope-actions" data-icon="chevron-down" aria-hidden="true"></span></div>
+        <div id="wb-tree" class="wb-tree" role="tree" aria-label="Files"></div>
+        <p id="wb-explorer-status" class="wb-note" role="status"></p>
+        <div id="wb-local-note" class="sr" data-ru="Просмотр текста. Изменения хранятся в черновике, исходные файлы не перезаписываются.">Text preview. Edits stay in a draft; originals are not overwritten.</div>
+      </section>
+      <div id="wb-resize-rail" class="wb-pane-handle" role="separator" aria-orientation="vertical" aria-label="Resize Explorer" data-ru-label="Изменить ширину проводника" aria-controls="rail" tabindex="0"></div>
       <div class="rail-bottom">
         <div class="usage-line" id="usage-line" hidden></div>
         <div class="account-row">
@@ -51,6 +85,12 @@
     <main id="main" class="main" data-screen="home">
       <header class="topbar">
         <button id="rail-toggle" class="icon rail-toggle" type="button" aria-label="Показать панель" title="Показать панель" aria-controls="rail" aria-expanded="false"><span data-icon="panel" aria-hidden="true"></span></button>
+
+        <div id="wb-compact-switch" class="wb-view-switch wb-compact-switch" role="group" aria-label="Workspace panel" hidden>
+          <button id="wb-panel-editor" type="button" aria-pressed="true"><span data-ru="Редактор">Editor</span></button>
+          <button id="wb-panel-chat" type="button" aria-pressed="false"><span data-ru="Ассистент">Assistant</span></button>
+        </div>
+        <div id="wb-window-title" class="wb-window-title" aria-hidden="true">Relay IDE</div>
         <div id="engine-label" class="engine-select"><span id="engine-text">Relay</span></div>
         <div id="project-crumb" class="project-crumb" hidden>
           <span data-icon="folder" aria-hidden="true"></span><span id="project-label"></span>
@@ -58,17 +98,43 @@
         </div>
         <div id="trail" class="crumb"><span id="trail-title"></span></div>
         <div class="top-actions">
-          <button id="open-palette" class="icon top-button" type="button" aria-label="Команды" title="Команды (Ctrl+P)"><span data-icon="command" aria-hidden="true"></span></button>
+          <button id="wb-agent-toggle" class="icon top-button" type="button" aria-label="Toggle assistant" aria-controls="chat" aria-pressed="true" hidden><span data-icon="side-panel" aria-hidden="true"></span></button>
+          <button id="open-palette" class="icon top-button" type="button" aria-label="Команды" title="Команды (Ctrl+Shift+P)"><span data-icon="command" aria-hidden="true"></span></button>
           <button id="top-settings" class="icon top-button" type="button" aria-label="Настройки" title="Настройки" hidden><span data-icon="gear" aria-hidden="true"></span></button>
         </div>
       </header>
+      <section id="wb-editor" class="wb-editor" aria-label="Code editor" aria-describedby="wb-local-note">
+        <div class="wb-editor-top">
+          <div id="wb-tabs" class="wb-tabs" role="tablist" aria-label="Open editors"></div>
+          <button id="wb-editor-open" type="button" class="icon wb-small-icon" aria-label="Open file" title="Open file"><span data-icon="plus" aria-hidden="true"></span></button>
+        </div>
+        <div id="wb-empty" class="wb-empty">
+          <span class="wb-empty-icon" data-icon="relay" aria-hidden="true"></span>
+          <h1>Relay IDE</h1>
+          <p data-ru="Выбери текстовый файл или открой папку, чтобы просмотреть исходники.">Choose a text file or open a folder to browse source files.</p>
+          <div class="wb-empty-actions">
+            <button id="wb-empty-folder" type="button" class="wb-action wb-primary"><span data-icon="folder" aria-hidden="true"></span><span data-ru="Открыть папку">Open folder</span></button>
+            <button id="wb-empty-file" type="button" class="wb-action"><span data-icon="file" aria-hidden="true"></span><span data-ru="Открыть файл">Open file</span></button>
+          </div>
+          <small data-ru="Файлы не добавляются в сообщения модели автоматически.">Files are never automatically included in model messages.</small>
+        </div>
+        <div id="wb-code-panel" class="wb-code-panel" hidden>
+          <div id="wb-code" class="wb-editor-host" aria-label="Editable file draft"></div>
+        </div>
+        <section id="wb-diff" class="wb-diff" aria-label="Draft changes" tabindex="0" hidden><div class="wb-diff-head"><strong data-ru="Исходник → локальный черновик">Original → local draft</strong><span id="wb-diff-summary"></span></div><p id="wb-diff-note" class="wb-note"></p><div id="wb-diff-lines" class="wb-diff-lines"></div></section>
+
+      </section>
       <section id="chat" class="chat" aria-label="Чат">
+        <div id="wb-resize-agent" class="wb-pane-handle" role="separator" aria-orientation="vertical" aria-label="Resize agent panel" data-ru-label="Изменить ширину панели агента" aria-controls="chat" tabindex="0"></div>
+        <div id="wb-chat-head" class="wb-chat-head"><strong id="wb-chat-title" data-ru="Ассистент">Agent</strong><button id="wb-chat-history" class="icon wb-small-icon" type="button" aria-label="Assistant chat history" title="Assistant chat history"><span data-icon="search" aria-hidden="true"></span></button><button id="wb-chat-new" class="icon wb-small-icon" type="button" aria-label="New assistant chat" title="New assistant chat"><span data-icon="plus" aria-hidden="true"></span></button><button id="wb-agent-close" class="icon wb-small-icon" type="button" aria-label="Hide assistant" title="Hide assistant"><span data-icon="x" aria-hidden="true"></span></button></div>
         <div id="log" class="scroll" tabindex="0" role="region" aria-label="Сообщения">
           <div class="lane">
             <section id="welcome" class="welcome" aria-label="Новый чат">
               <pre id="orca-intro" class="orca-intro" aria-hidden="true" hidden></pre>
+              <span id="wb-welcome-mark" class="wb-welcome-mark" data-icon="relay" aria-hidden="true" hidden></span>
               <h1 id="welcome-title">Чем займёмся?</h1>
               <p id="welcome-text" hidden></p>
+              <button id="welcome-connect" class="welcome-connect" type="button" hidden><span data-ru="Подключить DeepSeek">Connect DeepSeek</span></button>
             </section>
             <div id="messages" class="messages"></div>
           </div>
@@ -79,7 +145,7 @@
           <div id="tool-state" class="tool-state" role="status" hidden></div>
           <div id="running" class="running" data-active="false" role="status" hidden><span class="busy-symbol" data-icon="relay" aria-hidden="true"></span><span id="running-text" class="active-label">Готовлю ответ</span></div>
           <div id="permissions" class="permissions" data-resize-surface aria-label="Запросы доступа"></div>
-          <form id="composer" class="composer">
+          <form id="composer" class="composer" aria-describedby="wb-chat-note">
             <label class="sr" for="prompt">Сообщение</label>
             <div class="input-line">
               <textarea id="prompt" data-resize-surface rows="1" placeholder="Напиши сообщение" spellcheck="false"></textarea>
@@ -87,17 +153,17 @@
             <div class="composer-tools">
               <div class="composer-left">
                 <button id="compose-more" type="button" class="icon compose-more" title="Действия чата" aria-label="Действия чата" aria-haspopup="true" aria-controls="compose-menu" aria-expanded="false"><span data-icon="plus" aria-hidden="true"></span></button>
-                <div id="compose-menu" class="compose-menu" hidden></div>
                 <button id="mode-select" type="button" class="control-pill mode-select" aria-haspopup="dialog" title="Режим DeepSeek" hidden><span id="mode-select-text">Чат</span><span data-icon="chevron-down" aria-hidden="true"></span></button>
                 <button id="permission-mode" type="button" class="control-pill mode-select" aria-haspopup="dialog" title="Доступ к рабочей папке" hidden><span data-icon="shield" aria-hidden="true"></span><span id="permission-mode-text">С подтверждением</span></button>
               </div>
               <div class="send-line">
-                <button id="model" type="button" class="control-pill model-button" aria-haspopup="dialog"><span id="model-text">Выбрать модель</span><span data-icon="chevron-down" aria-hidden="true"></span></button>
+                <button id="model" type="button" class="control-pill model-button" aria-haspopup="dialog"><span id="model-text">Выбрать модель</span><span id="model-effort-text" hidden></span><span data-icon="chevron-down" aria-hidden="true"></span></button>
                 <button id="send" class="send send-round" type="submit" disabled aria-label="Отправить" title="Отправить (Enter)"><span data-icon="up" aria-hidden="true"></span></button>
                 <button id="abort" class="send send-round abort" type="button" aria-label="Остановить ответ" title="Остановить ответ (Esc)" hidden><span data-icon="stop" aria-hidden="true"></span></button>
               </div>
             </div>
           </form>
+          <p id="wb-chat-note" class="sr" data-ru="Файлы редактора не передаются модели автоматически." hidden>Editor files are not included in prompts automatically.</p>
           <div class="compose-helper" aria-live="polite">
             <button id="local-setup" type="button" class="inline-button" hidden><span data-icon="chip" aria-hidden="true"></span>Загрузить модель</button>
           </div>
@@ -106,7 +172,7 @@
 
       <section id="freefall" class="freefall" aria-labelledby="freefall-title" hidden>
         <div class="freefall-lane">
-          <div class="ff-heading">
+          <div class="ff-heading"><button id="wb-freefall-back" class="inline-button wb-freefall-back" type="button"><span data-icon="chat" aria-hidden="true"></span><span data-ru="К ассистенту">Back to assistant</span></button>
             <h1 id="freefall-title">Freefall</h1>
             <p class="ff-intro">Выбери окно, проверь кадр, получи подсказки от модели. Relay ничего не нажимает сам.</p>
           </div>
@@ -166,9 +232,16 @@
       <footer class="statusline" aria-label="Состояние Relay">
         <div class="status-meta"><span id="signal" class="signal" aria-hidden="true"></span><span id="engine-status" role="status">Проверяю движок…</span></div>
         <span id="engine-version" class="version"></span>
+        <div id="wb-editor-bottom" class="wb-editor-bottom" hidden><span id="wb-editor-message" role="status"></span><span id="wb-position"></span><span id="wb-language"></span><span id="wb-encoding"></span><span id="wb-dirty"></span></div>
       </footer>
     </main>
+    <div id="wb-tab-menu" class="wb-tab-menu" role="menu" tabindex="-1" hidden></div>
   </div>
+  <dialog id="wb-confirm" class="overlay wb-confirm" aria-labelledby="wb-confirm-title">
+    <div class="dialog-head"><h2 id="wb-confirm-title"></h2><button class="icon" type="button" id="wb-confirm-close" aria-label="Cancel"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <p id="wb-confirm-text"></p>
+    <div class="wb-confirm-actions"><button type="button" id="wb-confirm-cancel" class="inline-button" data-ru="Отмена">Cancel</button><button type="button" id="wb-confirm-apply" class="primary-button"></button></div>
+  </dialog>
   <dialog id="project-dialog" class="overlay project-dialog" aria-labelledby="project-dialog-title">
     <div class="dialog-head"><h2 id="project-dialog-title">Новый проект</h2><button class="icon" type="button" data-dismiss="project-dialog" aria-label="Закрыть"><span data-icon="x" aria-hidden="true"></span></button></div>
     <form id="project-form" class="project-form">
@@ -190,7 +263,26 @@
   <dialog id="history-box" class="overlay search-dialog" aria-labelledby="history-title">
     <div class="dialog-head"><h2 id="history-title">Поиск чатов</h2><button class="icon" type="button" data-dismiss="history-box" aria-label="Закрыть поиск"><span data-icon="x" aria-hidden="true"></span></button></div>
     <div class="search-wrap"><span data-icon="search" aria-hidden="true"></span><input id="history-search" class="dialog-search" type="search" placeholder="Поиск по названию" aria-label="Поиск по названию" autocomplete="off"></div>
+    <div id="history-filters" class="history-filters" hidden>
+      <button id="history-active" class="history-filter" type="button" aria-pressed="true"></button>
+      <button id="history-archived" class="history-filter" type="button" aria-pressed="false"></button>
+    </div>
     <div id="history-list" class="history-list"></div>
+  </dialog>
+  <dialog id="chat-management" class="overlay chat-management" aria-labelledby="chat-management-title">
+    <div class="dialog-head"><h2 id="chat-management-title"></h2><button class="icon" type="button" data-dismiss="chat-management" aria-label="Close"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div class="chat-management-body">
+      <form id="chat-management-form">
+        <label id="chat-management-label" for="chat-management-name"></label>
+        <div class="chat-rename-row"><input id="chat-management-name" type="text" maxlength="160" autocomplete="off" required><button id="chat-management-rename" class="inline-button" type="submit"></button></div>
+      </form>
+      <div class="chat-management-actions">
+        <button id="chat-management-archive" class="chat-manage-action" type="button"><span data-icon="archive"></span><span id="chat-management-archive-label"></span></button>
+        <button id="chat-management-text" class="chat-manage-action" type="button"><span data-icon="file"></span><span id="chat-management-text-label"></span></button>
+        <button id="chat-management-json" class="chat-manage-action" type="button"><span data-icon="file"></span><span id="chat-management-json-label"></span></button>
+      </div>
+      <p id="chat-management-status" role="status" class="chat-management-status" hidden></p>
+    </div>
   </dialog>
   <dialog id="palette" class="overlay search-dialog" aria-labelledby="palette-title">
     <div class="dialog-head"><h2 id="palette-title">Команды</h2><button class="icon" type="button" data-dismiss="palette" aria-label="Закрыть команды"><span data-icon="x" aria-hidden="true"></span></button></div>
@@ -202,6 +294,21 @@
     <div class="dialog-head"><h2 id="catalog-title">Модели</h2><button class="icon" type="button" data-dismiss="catalog" aria-label="Закрыть каталог"><span data-icon="x" aria-hidden="true"></span></button></div>
     <div id="catalog-body" class="catalog-body"></div>
     <div id="catalog-status" class="dial-foot" role="status" hidden></div>
+  </dialog>
+  <dialog id="effort-box" class="overlay" aria-labelledby="effort-title">
+    <div class="effort-heading">
+      <span class="icon" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-9 12h7l-1 8 10-13h-7z"/></svg></span>
+      <div class="effort-headings">
+        <h2 id="effort-title">Default</h2>
+        <button id="effort-model" type="button" aria-label="Select model"><span id="effort-model-name"></span><span data-icon="angle" aria-hidden="true"></span></button>
+      </div>
+      <button id="effort-reset" type="button" class="icon" title="Reset to default" aria-label="Reset to default"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 7.5M4 4v6h6"/></svg></button>
+    </div>
+    <p id="effort-hint" aria-live="polite"></p>
+    <div class="effort-controls">
+      <div id="effort-track"><div class="effort-fill" aria-hidden="true"></div><div id="effort-ticks" aria-hidden="true"></div><input id="effort-range" type="range" min="0" max="0" step="1" value="0" aria-label="Reasoning effort"></div>
+      <button id="effort-persistent" type="button" aria-label="Persistent" aria-pressed="false" disabled>∞</button>
+    </div>
   </dialog>
   <dialog id="mode-picker" class="overlay" aria-labelledby="mode-title">
     <div class="dialog-head"><h2 id="mode-title">Режим DeepSeek</h2><button class="icon" type="button" data-dismiss="mode-picker" aria-label="Закрыть режим DeepSeek"><span data-icon="x" aria-hidden="true"></span></button></div>
@@ -221,8 +328,15 @@
         <nav class="settings-tabs"><button type="button" data-settings-tab="general"><span data-icon="gear" aria-hidden="true"></span><span data-ru="Основные">General</span></button><button type="button" data-settings-tab="appearance"><span data-icon="sliders" aria-hidden="true"></span><span data-ru="Оформление">Appearance</span></button><button type="button" data-settings-tab="providers"><span data-icon="chip" aria-hidden="true"></span><span data-ru="Провайдеры">Providers</span></button><button type="button" data-settings-tab="deskmate"><span data-icon="deskmate" aria-hidden="true"></span><span data-ru="DeskMate">DeskMate</span></button><button type="button" data-settings-tab="shortcuts"><span data-icon="command" aria-hidden="true"></span><span data-ru="Сочетания клавиш">Keyboard shortcuts</span></button></nav>
         <p id="status-end" class="settings-version">Relay Desktop 0.2.9</p>
       </aside>
-      <div id="settings-content" class="settings-content"><section class="settings-page" data-settings-page="general" hidden><h2><span data-ru="Основные">General</span></h2><p class="settings-subtitle"><span data-ru="Язык приложения и поведение движков.">Manage app preferences and engine behavior.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="settings-language-label"><span data-ru="Язык приложения">App language</span></strong><p><span data-ru="Язык меню и кнопок.">Language used for menus and controls.</span></p></div><div class="settings-value"><select id="settings-language" aria-labelledby="settings-language-label"><option value="en" data-ru="English">English</option><option value="ru" data-ru="Русский">Русский</option></select></div></div><p id="settings-language-status" class="settings-helper" role="status"></p><div class="settings-row"><div><strong id="autostart-label"><span data-ru="Запускать DeepSeek вместе с Relay">Start DeepSeek with Relay</span></strong><p><span data-ru="Готовить движок в фоновом режиме.">Warm up the engine in the background.</span></p></div><div class="settings-value"><button type="button" class="settings-switch" role="switch" aria-checked="false" aria-labelledby="autostart-label" id="autostart"><span class="toggle-switch" aria-hidden="true"></span></button></div></div><div class="settings-row"><div><strong id="state-engine-label"><span data-ru="Текущий движок">Current engine</span></strong><p><span data-ru="Запустить или остановить движок текущего чата.">Start or stop the engine for your current chat.</span></p></div><div class="settings-value"><button id="state-engine" type="button" class="inline-button"><span id="state-engine-text">Start</span></button></div></div></div></section><section class="settings-page" data-settings-page="appearance" hidden><h2><span data-ru="Оформление">Appearance</span></h2><p class="settings-subtitle"><span data-ru="Цвета, анимации и размер текста.">Adjust colors, motion and reading size.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="theme-label"><span data-ru="Цветовой режим">Color mode</span></strong><p><span data-ru="Светлая, тёмная или системная тема.">Use light or dark colors, or follow Windows.</span></p></div><div class="settings-value"><select id="theme" aria-labelledby="theme-label"><option value="system" data-ru="Системная">System</option><option value="light" data-ru="Светлая">Light</option><option value="dark" data-ru="Тёмная">Dark</option></select></div></div><div class="settings-row"><div><strong id="settings-accent-label"><span data-ru="Цвет акцента">Accent color</span></strong><p><span data-ru="Цвет выделения кнопок и ссылок.">Choose the highlight color for controls and links.</span></p></div><div class="settings-value"><select id="settings-accent" aria-labelledby="settings-accent-label"><option value="blue" data-ru="Синий">Blue</option><option value="teal" data-ru="Бирюзовый">Teal</option><option value="amber" data-ru="Янтарный">Amber</option><option value="purple" data-ru="Фиолетовый">Purple</option></select></div></div><div class="settings-row"><div><strong id="settings-motion-label"><span data-ru="Уменьшить движение">Reduce motion</span></strong><p><span data-ru="Сокращает переходы и декоративные анимации. Системное ограничение Windows всегда действует.">Reduce transitions and decorative animations. Windows accessibility settings always apply.</span></p></div><div class="settings-value"><button type="button" class="settings-switch" role="switch" aria-checked="false" aria-labelledby="settings-motion-label" id="settings-motion"><span class="toggle-switch" aria-hidden="true"></span></button></div></div><h3 class="settings-group-title"><span data-ru="Размер текста">Text size</span></h3><div class="settings-row"><div><strong id="settings-ui-size-label"><span data-ru="Размер текста интерфейса">Interface text size</span></strong><p><span data-ru="Размер текста меню, навигации и настроек.">Adjust menus, navigation and settings labels.</span></p></div><div class="settings-value"><select id="settings-ui-size" aria-labelledby="settings-ui-size-label"><option value="small" data-ru="Мелкий">Small</option><option value="default" data-ru="Обычный">Default</option><option value="large" data-ru="Крупный">Large</option></select></div></div><div class="settings-row"><div><strong id="settings-text-size-label"><span data-ru="Размер текста в чате">Chat text size</span></strong><p><span data-ru="Размер текста сообщений и поля ввода.">Adjust the size of messages and the composer.</span></p></div><div class="settings-value"><select id="settings-text-size" aria-labelledby="settings-text-size-label"><option value="small" data-ru="Мелкий">Small</option><option value="default" data-ru="Обычный">Default</option><option value="large" data-ru="Крупный">Large</option></select></div></div><div class="settings-row"><div><strong id="settings-code-size-label"><span data-ru="Размер текста кода">Code text size</span></strong><p><span data-ru="Отдельный размер текста в блоках кода.">Adjust the size of code blocks independently.</span></p></div><div class="settings-value"><select id="settings-code-size" aria-labelledby="settings-code-size-label"><option value="small" data-ru="Мелкий">Small</option><option value="default" data-ru="Обычный">Default</option><option value="large" data-ru="Крупный">Large</option></select></div></div><div class="settings-row"><div><strong id="settings-reset-appearance-label"><span data-ru="Сбросить оформление">Reset appearance</span></strong><p><span data-ru="Вернуть стандартные цвета, размеры и анимации.">Restore the default colors, text sizes and motion.</span></p></div><div class="settings-value"><button type="button" class="inline-button" id="settings-reset-appearance"><span data-ru="Сбросить">Reset</span></button></div></div></div></section><section class="settings-page" data-settings-page="providers" hidden><h2><span data-ru="Провайдеры">Providers</span></h2><p class="settings-subtitle"><span data-ru="Подключение аккаунтов и управление провайдерами моделей.">Connect accounts and manage available model providers.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="settings-provider-label"><span data-ru="Подключения провайдеров">Provider connections</span></strong><p><span data-ru="Аккаунты, подключения API и движки.">Manage existing accounts, API connections and engines.</span></p></div><div class="settings-value"><button type="button" class="inline-button" id="settings-provider"><span data-ru="Управлять">Manage</span></button></div></div></div></section><section class="settings-page" data-settings-page="deskmate" hidden><h2><span data-ru="DeskMate">DeskMate</span></h2><p class="settings-subtitle"><span data-ru="Настройки компактного помощника.">Configure the compact companion.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="desk-shortcut-label"><span data-ru="Открывать DeskMate из любого окна">Open DeskMate from any app</span></strong><p><span data-ru="Ctrl+Shift+Пробел открывает помощника, даже если Relay в фоне.">Ctrl+Shift+Space opens the companion even when Relay is in the background.</span></p></div><div class="settings-value"><button type="button" class="settings-switch" role="switch" aria-checked="false" aria-labelledby="desk-shortcut-label" id="desk-shortcut"><span class="toggle-switch" aria-hidden="true"></span></button></div></div><p class="settings-helper" id="desk-shortcut-status" role="status"></p></div></section><section class="settings-page" data-settings-page="shortcuts" hidden><h2><span data-ru="Сочетания клавиш">Keyboard shortcuts</span></h2><p class="settings-subtitle"><span data-ru="Сочетания клавиш внутри Relay.">Shortcuts available inside Relay.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="shortcut-0-label"><span data-ru="Новый чат">New chat</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + N</kbd></div></div><div class="settings-row"><div><strong id="shortcut-1-label"><span data-ru="Поиск чатов">Search chats</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + K</kbd></div></div><div class="settings-row"><div><strong id="shortcut-2-label"><span data-ru="Меню команд">Command palette</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + P</kbd></div></div><div class="settings-row"><div><strong id="shortcut-3-label"><span data-ru="Настройки">Settings</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + ,</kbd></div></div><div class="settings-row"><div><strong id="shortcut-4-label"><span data-ru="Отправить сообщение">Send message</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Enter</kbd></div></div><div class="settings-row"><div><strong id="shortcut-5-label"><span data-ru="Новая строка">New line</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Shift + Enter</kbd></div></div></div></section><p id="settings-empty" hidden><span data-ru="Ничего не найдено.">No matching settings.</span></p></div>
+      <div id="settings-content" class="settings-content"><section class="settings-page" data-settings-page="general" hidden><h2><span data-ru="Основные">General</span></h2><p class="settings-subtitle"><span data-ru="Язык приложения и поведение движков.">Manage app preferences and engine behavior.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="settings-language-label"><span data-ru="Язык приложения">App language</span></strong><p><span data-ru="Язык меню и кнопок.">Language used for menus and controls.</span></p></div><div class="settings-value"><select id="settings-language" aria-labelledby="settings-language-label"><option value="en" data-ru="English">English</option><option value="ru" data-ru="Русский">Русский</option></select></div></div><p id="settings-language-status" class="settings-helper" role="status"></p><div class="settings-row"><div><strong id="autostart-label"><span data-ru="Запускать DeepSeek вместе с Relay">Start DeepSeek with Relay</span></strong><p><span data-ru="Готовить движок в фоновом режиме.">Warm up the engine in the background.</span></p></div><div class="settings-value"><button type="button" class="settings-switch" role="switch" aria-checked="false" aria-labelledby="autostart-label" id="autostart"><span class="toggle-switch" aria-hidden="true"></span></button></div></div><div class="settings-row"><div><strong id="state-engine-label"><span data-ru="Текущий движок">Current engine</span></strong><p><span data-ru="Запустить или остановить движок текущего чата.">Start or stop the engine for your current chat.</span></p></div><div class="settings-value"><button id="state-engine" type="button" class="inline-button"><span id="state-engine-text">Start</span></button></div></div></div></section><section class="settings-page" data-settings-page="appearance" hidden><h2><span data-ru="Оформление">Appearance</span></h2><p class="settings-subtitle"><span data-ru="Цвета, анимации и размер текста.">Adjust colors, motion and reading size.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="theme-label"><span data-ru="Цветовой режим">Color mode</span></strong><p><span data-ru="Светлая, тёмная или системная тема.">Use light or dark colors, or follow Windows.</span></p></div><div class="settings-value"><select id="theme" aria-labelledby="theme-label"><option value="system" data-ru="Системная">System</option><option value="light" data-ru="Светлая">Light</option><option value="dark" data-ru="Тёмная">Dark</option></select></div></div><div class="settings-row"><div><strong id="settings-accent-label"><span data-ru="Цвет акцента">Accent color</span></strong><p><span data-ru="Цвет выделения кнопок и ссылок.">Choose the highlight color for controls and links.</span></p></div><div class="settings-value"><select id="settings-accent" aria-labelledby="settings-accent-label"><option value="blue" data-ru="Синий">Blue</option><option value="teal" data-ru="Бирюзовый">Teal</option><option value="amber" data-ru="Янтарный">Amber</option><option value="purple" data-ru="Фиолетовый">Purple</option></select></div></div><div class="settings-row"><div><strong id="settings-motion-label"><span data-ru="Уменьшить движение">Reduce motion</span></strong><p><span data-ru="Сокращает переходы и декоративные анимации. Системное ограничение Windows всегда действует.">Reduce transitions and decorative animations. Windows accessibility settings always apply.</span></p></div><div class="settings-value"><button type="button" class="settings-switch" role="switch" aria-checked="false" aria-labelledby="settings-motion-label" id="settings-motion"><span class="toggle-switch" aria-hidden="true"></span></button></div></div><h3 class="settings-group-title"><span data-ru="Размер текста">Text size</span></h3><div class="settings-row"><div><strong id="settings-ui-size-label"><span data-ru="Размер текста интерфейса">Interface text size</span></strong><p><span data-ru="Размер текста меню, навигации и настроек.">Adjust menus, navigation and settings labels.</span></p></div><div class="settings-value"><select id="settings-ui-size" aria-labelledby="settings-ui-size-label"><option value="small" data-ru="Мелкий">Small</option><option value="default" data-ru="Обычный">Default</option><option value="large" data-ru="Крупный">Large</option></select></div></div><div class="settings-row"><div><strong id="settings-text-size-label"><span data-ru="Размер текста в чате">Chat text size</span></strong><p><span data-ru="Размер текста сообщений и поля ввода.">Adjust the size of messages and the composer.</span></p></div><div class="settings-value"><select id="settings-text-size" aria-labelledby="settings-text-size-label"><option value="small" data-ru="Мелкий">Small</option><option value="default" data-ru="Обычный">Default</option><option value="large" data-ru="Крупный">Large</option></select></div></div><div class="settings-row"><div><strong id="settings-code-size-label"><span data-ru="Размер текста кода">Code text size</span></strong><p><span data-ru="Отдельный размер текста в блоках кода.">Adjust the size of code blocks independently.</span></p></div><div class="settings-value"><select id="settings-code-size" aria-labelledby="settings-code-size-label"><option value="small" data-ru="Мелкий">Small</option><option value="default" data-ru="Обычный">Default</option><option value="large" data-ru="Крупный">Large</option></select></div></div><div class="settings-row"><div><strong id="settings-reset-appearance-label"><span data-ru="Сбросить оформление">Reset appearance</span></strong><p><span data-ru="Вернуть стандартные цвета, размеры и анимации.">Restore the default colors, text sizes and motion.</span></p></div><div class="settings-value"><button type="button" class="inline-button" id="settings-reset-appearance"><span data-ru="Сбросить">Reset</span></button></div></div></div></section><section class="settings-page" data-settings-page="providers" hidden><h2><span data-ru="Провайдеры">Providers</span></h2><p class="settings-subtitle"><span data-ru="Подключение аккаунтов и управление провайдерами моделей.">Connect accounts and manage available model providers.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="settings-provider-label"><span data-ru="Подключения провайдеров">Provider connections</span></strong><p><span data-ru="Аккаунты, подключения API и движки.">Manage existing accounts, API connections and engines.</span></p></div><div class="settings-value"><button type="button" class="inline-button" id="settings-provider"><span data-ru="Управлять">Manage</span></button></div></div></div></section><section class="settings-page" data-settings-page="deskmate" hidden><h2><span data-ru="DeskMate">DeskMate</span></h2><p class="settings-subtitle"><span data-ru="Настройки компактного помощника.">Configure the compact companion.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="desk-shortcut-label"><span data-ru="Открывать DeskMate из любого окна">Open DeskMate from any app</span></strong><p><span data-ru="Ctrl+Shift+Пробел открывает помощника, даже если Relay в фоне.">Ctrl+Shift+Space opens the companion even when Relay is in the background.</span></p></div><div class="settings-value"><button type="button" class="settings-switch" role="switch" aria-checked="false" aria-labelledby="desk-shortcut-label" id="desk-shortcut"><span class="toggle-switch" aria-hidden="true"></span></button></div></div><p class="settings-helper" id="desk-shortcut-status" role="status"></p></div></section><section class="settings-page" data-settings-page="shortcuts" hidden><h2><span data-ru="Сочетания клавиш">Keyboard shortcuts</span></h2><p class="settings-subtitle"><span data-ru="Сочетания клавиш внутри Relay.">Shortcuts available inside Relay.</span></p><div class="settings-rows"><div class="settings-row"><div><strong id="shortcut-0-label"><span data-ru="Новый чат">New chat</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + N</kbd></div></div><div class="settings-row"><div><strong id="shortcut-1-label"><span data-ru="Поиск чатов">Search chats</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + K</kbd></div></div><div class="settings-row"><div><strong id="shortcut-2-label"><span data-ru="Меню команд">Command palette</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + Shift + P</kbd></div></div><div class="settings-row"><div><strong id="shortcut-6-label"><span data-ru="Быстрое открытие файлов">Quick Open (files)</span></strong><p><span data-ru="Найти файл из просмотренного списка.">Find an already listed file.</span></p></div><div class="settings-value"><kbd>Ctrl + P</kbd></div></div><div class="settings-row"><div><strong id="shortcut-3-label"><span data-ru="Настройки">Settings</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + ,</kbd></div></div><div class="settings-row"><div><strong id="shortcut-4-label"><span data-ru="Отправить сообщение">Send message</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Enter</kbd></div></div><div class="settings-row"><div><strong id="shortcut-5-label"><span data-ru="Новая строка">New line</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Shift + Enter</kbd></div></div></div><h3 class="settings-group-title"><span data-ru="Редактор">Editor</span></h3><div class="settings-rows"><div class="settings-row"><div><strong id="shortcut-7-label"><span data-ru="Сохранить копию черновика">Save draft as a copy</span></strong><p><span data-ru="Создаётся новый файл; исходник не меняется.">Creates a new file; original unchanged.</span></p></div><div class="settings-value"><kbd>Ctrl + S</kbd></div></div><div class="settings-row"><div><strong id="shortcut-8-label"><span data-ru="Сохранить новую копию">Save as new copy</span></strong><p><span data-ru="Явное сохранение копии, включая неизменённый снимок.">Explicit Save As, including an unchanged snapshot.</span></p></div><div class="settings-value"><kbd>Ctrl + Shift + S</kbd></div></div><div class="settings-row"><div><strong id="shortcut-9-label"><span data-ru="Перечитать исходник">Reload original</span></strong><p><span data-ru="Для изменённого черновика нужно подтверждение.">Dirty drafts require confirmation.</span></p></div><div class="settings-value"><kbd>Ctrl + Alt + R</kbd></div></div><div class="settings-row"><div><strong id="shortcut-10-label"><span data-ru="Отменить черновик">Discard draft</span></strong><p><span data-ru="Требует подтверждения.">Requires confirmation.</span></p></div><div class="settings-value"><kbd>Ctrl + Alt + Z</kbd></div></div><div class="settings-row"><div><strong id="shortcut-11-label"><span data-ru="Посмотреть изменения">Review draft changes</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + Shift + D</kbd></div></div><div class="settings-row"><div><strong id="shortcut-12-label"><span data-ru="Копировать весь черновик">Copy entire draft</span></strong><p><span data-ru="Ctrl + C по-прежнему копирует выделение.">Ctrl + C still copies the selection.</span></p></div><div class="settings-value"><kbd>Ctrl + Alt + C</kbd></div></div><div class="settings-row"><div><strong id="shortcut-13-label"><span data-ru="Закрыть вкладку">Close editor tab</span></strong><p><span data-ru="Черновик остаётся в проводнике.">Keeps the draft in the explorer.</span></p></div><div class="settings-value"><kbd>Ctrl + W</kbd></div></div><div class="settings-row"><div><strong id="shortcut-14-label"><span data-ru="Следующая вкладка">Next editor tab</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + Tab</kbd></div></div><div class="settings-row"><div><strong id="shortcut-15-label"><span data-ru="Предыдущая вкладка">Previous editor tab</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + Shift + Tab</kbd></div></div><div class="settings-row"><div><strong id="shortcut-16-label"><span data-ru="Поиск в файле">File search</span></strong><p><span data-ru=""></span></p></div><div class="settings-value"><kbd>Ctrl + F</kbd></div></div><div class="settings-row"><div><strong id="shortcut-17-label"><span data-ru="Команды вкладки">Tab actions</span></strong><p><span data-ru="При фокусе на вкладке; также доступно правой кнопкой мыши.">When a tab is focused; right-click also works.</span></p></div><div class="settings-value"><kbd>Shift + F10</kbd></div></div></div></section><p id="settings-empty" hidden><span data-ru="Ничего не найдено.">No matching settings.</span></p></div>
     </div>
+  </dialog>
+  <dialog id="wb-quick-open" class="wb-quick-open" aria-labelledby="wb-quick-title">
+    <div class="wb-quick-head"><h2 id="wb-quick-title" data-ru="Поиск файлов">Quick Open</h2><button class="icon wb-small-icon" type="button" data-dismiss="wb-quick-open" aria-label="Close" data-ru-label="Закрыть"><span data-icon="x" aria-hidden="true"></span></button></div>
+    <div class="wb-quick-field"><span data-icon="search" aria-hidden="true"></span><input id="wb-quick-input" type="search" role="combobox" aria-autocomplete="list" aria-controls="wb-quick-results" aria-expanded="true" aria-label="Find listed files" data-ru-label="Найти файл" maxlength="256" spellcheck="false" autocomplete="off" placeholder="Name or relative path" data-ru-placeholder="Имя или путь"></div>
+    <div id="wb-quick-results" class="wb-quick-results" role="listbox" aria-label="Listed files"></div>
+    <p id="wb-quick-status" class="wb-quick-status" role="status"></p>
+    <button id="wb-quick-pick" class="wb-action" type="button" hidden><span data-icon="folder" aria-hidden="true"></span><span data-ru="Открыть папку">Open folder</span></button>
   </dialog>
   <dialog id="desk-handoff" class="overlay" aria-labelledby="desk-handoff-title">
     <div class="dialog-head"><h2 id="desk-handoff-title">В чате уже есть черновик</h2><button class="icon" type="button" data-dismiss="desk-handoff" aria-label="Закрыть"><span data-icon="x" aria-hidden="true"></span></button></div>

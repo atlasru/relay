@@ -4,12 +4,13 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {dirname,extname,join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {installFixture} from './ui-fixture.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const ui=join(root,'ui-r13');
 const assets={
-  'fonts/InterVariable.woff2':'693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3',
-  'fonts/InterVariable-Italic.woff2':'e564f652916db6c139570fefb9524a77c4d48f30c92928de9db19b6b5c7a262a'
+  'fonts/GoogleSans.woff2':'c16442410e76972a65c2e0b783bd9c87a78b3ca35e44fff5ea9d3f9d50d03653',
+  'fonts/GoogleSans-Italic.woff2':'c713409ea0e74ee2377761dc4105181d725cc541a7deb07e3442139d1aaa9f87'
 };
 for(const [asset,sha] of Object.entries(assets)){
   const body=await readFile(join(ui,asset));
@@ -58,9 +59,10 @@ try{
     const probes=await page.evaluate(async()=>{
       const family=getComputedStyle(document.body).fontFamily;
       const samples=[
-        ['ru','normal','450','\u0401\u0436 \u0411\u044B\u0441\u0442\u0440\u044B\u0439 \u043E\u0442\u0432\u0435\u0442'],
-        ['latin','normal','650','Small UI text'],
-        ['italic','italic','430','\u041F\u0440\u0438\u043C\u0435\u0447\u0430\u043D\u0438\u0435'],
+        ['ru','normal','450','Съешь ещё этих мягких французских булок. Ёж: 123, ёлка́.'],
+        ['latin','normal','600','The quick brown fox jumps over the lazy dog. 123!'],
+        ['ru-italic','italic','430','Примечание: Ё/ё, русский и кириллица.'],
+        ['latin-italic','italic','500','Variable italic and punctuation: 0123456789, — «».'],
       ];
       for(const [id,style,weight,value] of samples){
         const node=document.createElement('span');
@@ -82,14 +84,69 @@ try{
     for(const id of probes.ids){
       const {nodeId}=await cdp.send('DOM.querySelector',{nodeId:document.nodeId,selector:'#font-probe-'+id});
       const {fonts}=await cdp.send('CSS.getPlatformFontsForNode',{nodeId});
-      assert.ok(fonts.length>0&&fonts.every(x=>x.isCustomFont&&/Inter/.test(x.familyName)&&x.glyphCount>0),JSON.stringify({pageName,id,fonts}));
+      assert.ok(fonts.length>0&&fonts.every(x=>x.isCustomFont&&/^Google Sans(?:$| )/.test(x.familyName)&&x.glyphCount>0),JSON.stringify({pageName,id,fonts}));
       results.push({page:pageName,probe:id,fonts});
     }
     assert.deepEqual([...new Set(fontPaths)].sort(),Object.keys(assets).sort(),pageName+' should load both files locally');
     assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
     await context.close();
   }
-  console.log(JSON.stringify({passed:results.length,results},null,2));
+  // Force the local asset to fail on a fresh context. The app must remain
+  // usable and select Windows' installed Segoe UI family, not a remote font.
+  const fallback=[];
+  for(const pageName of ['index.html','deskmate.html']){
+    const context=await browser.newContext({viewport:{width:640,height:540},serviceWorkers:'block',reducedMotion:'reduce'});
+    try{
+      const intentionallyBlocked=[],outside=[],errors=[];
+      await context.route('**/*',route=>{
+        const url=new URL(route.request().url()), asset=url.pathname.slice(1);
+        if(url.origin===origin){
+          if(Object.hasOwn(assets,asset)){intentionallyBlocked.push(asset);return route.abort('failed');}
+          return route.continue();
+        }
+        if(!(url.hostname==='local.adguard.org'&&['content-script','user-script'].includes(url.searchParams.get('type'))))outside.push(url.href);
+        return route.abort();
+      });
+      if(pageName==='index.html')await context.addInitScript(installFixture);
+      const page=await context.newPage();
+      page.on('pageerror',err=>errors.push(err.message));
+      page.on('console',msg=>{if(/content security policy|CSP/i.test(msg.text()))errors.push(msg.text());});
+      await page.goto(origin+'/'+pageName,{waitUntil:'domcontentloaded'});
+      if(pageName==='index.html'){
+        await page.locator('#wb-panel-chat').click();
+        await page.locator('#welcome-title').waitFor();
+        await page.waitForFunction(()=>window.__fixture.state.dsh.ready===true);
+      }
+      const input=page.locator(pageName==='index.html'?'#prompt':'#desk-input');
+      const text='Fallback ёлка Ёж English 123';
+      await input.fill(text);
+      assert.equal(await input.inputValue(),text);
+      await page.evaluate(async({text,inputId})=>{
+        const family=getComputedStyle(document.getElementById(inputId)).fontFamily;
+        for(const style of ['normal','italic']){
+          const span=document.createElement('span');
+          span.id='fallback-font-'+style;
+          Object.assign(span.style,{fontFamily:family,fontSize:'14px',fontWeight:'400',fontStyle:style,position:'fixed',top:'0',left:'0',zIndex:'10000'});
+          span.textContent=text;
+          document.body.append(span);
+          await document.fonts.load(style+' 400 14px "Relay Sans"',text).catch(()=>[]);
+        }
+        await document.fonts.ready;
+      },{text,inputId:pageName==='index.html'?'prompt':'desk-input'});
+      const cdp=await context.newCDPSession(page);
+      await cdp.send('DOM.enable');await cdp.send('CSS.enable');
+      const {root:document}=await cdp.send('DOM.getDocument');
+      for(const style of ['normal','italic']){
+        const {nodeId}=await cdp.send('DOM.querySelector',{nodeId:document.nodeId,selector:'#fallback-font-'+style});
+        const {fonts}=await cdp.send('CSS.getPlatformFontsForNode',{nodeId});
+        assert(fonts.length>0&&fonts.every(f=>!f.isCustomFont&&/^Segoe UI(?:$| )/i.test(f.familyName)&&f.glyphCount>0),JSON.stringify({pageName,style,fonts}));
+        fallback.push({page:pageName,style,fonts});
+      }
+      assert.deepEqual([...new Set(intentionallyBlocked)].sort(),Object.keys(assets).sort());
+      assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+    }finally{await context.close();}
+  }
+  console.log(JSON.stringify({passed:results.length,results,fallbackPassed:fallback.length,fallback},null,2));
 }finally{
   await browser?.close();
   server.close();server.closeAllConnections();

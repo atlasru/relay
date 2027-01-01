@@ -10,7 +10,7 @@ const target=join(root,'tests-r13','visual-captures');
 const types={'.woff2':'font/woff2','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.svg':'image/svg+xml'};
 const server=createServer(async(req,res)=>{
   const pathname=req.url==='/'?'index.html':req.url.slice(1);
-  if(!['fonts/InterVariable.woff2','fonts/InterVariable-Italic.woff2'].includes(pathname)&&(!/^[a-z0-9][a-z0-9.-]*$/i.test(pathname)||!Object.hasOwn(types,extname(pathname)))){res.writeHead(404).end();return;}
+  if(!['fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2'].includes(pathname)&&(!/^[a-z0-9][a-z0-9.-]*$/i.test(pathname)||!Object.hasOwn(types,extname(pathname)))){res.writeHead(404).end();return;}
   try{
     const content=await readFile(join(ui,pathname));
     res.writeHead(200,{'content-type':types[extname(pathname)],'cache-control':'no-store'});

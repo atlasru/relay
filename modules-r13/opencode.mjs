@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { lstat, mkdir, realpath, unlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
@@ -10,10 +9,10 @@ import { DshProjectTools, inspectProjectWorkspace, sameProject } from './dsh-pro
 import { projectToolSchemas } from './dsh-project-plugin.mjs';
 
 import { projectInstruction } from './project-instructions.mjs';
+import { openCodeVariants, openCodeSelection, inferenceProfile } from './inference-profiles.mjs';
 
-export const OPENCODE_VERSION = "2.6.3";
-const EXE_SHA256 = "fa835dbab886b31ae05fd706e1a603131024d3a7c8abd9ab9ab0330074506080";
-const EXE_SIZE = 271771528;
+import { OPENCODE_VERSION, resolveOpenCodeRuntime, recheckOpenCodeRuntime } from "./opencode-runtime.mjs";
+export { OPENCODE_VERSION }; // exact fallback bundle version, not the current runtime version
 const INTEGRATIONS = ["openai", "github-copilot"];
 // Deny all stock model tools. Only the exact transient client-MCP names for the
 // current picked project are added, and all their operations stay in the shared
@@ -117,16 +116,6 @@ function privateEnv(folders) {
 
   };
 }
-async function pinnedRuntime(file) {
-  let stat;
-  try { stat = await lstat(file); } catch { throw new EngineError("OpenCode 2.6.3 is missing from this Relay build."); }
-  if (!stat.isFile() || stat.isSymbolicLink() || stat.size !== EXE_SIZE)
-    throw new EngineError("The bundled OpenCode executable failed verification.");
-  const hash = createHash("sha256");
-  for await (const chunk of createReadStream(file)) hash.update(chunk);
-  if (hash.digest("hex") !== EXE_SHA256) throw new EngineError("The bundled OpenCode executable changed.");
-  return file;
-}
 function bootURL(child, signal) {
   return new Promise((ok, no) => {
     let output = "";
@@ -141,7 +130,7 @@ function bootURL(child, signal) {
       if (error) no(error); else ok(value);
     };
     const onAbort = () => finish(new EngineError("OpenCode did not start before the deadline."));
-    const onError = () => finish(new EngineError("Windows could not start the bundled OpenCode."));
+    const onError = () => finish(new EngineError("Windows could not start the verified OpenCode executable."));
     const onExit = () => finish(new EngineError("OpenCode closed before it was ready."));
     const onStdout = (chunk) => {
       output = (output + chunk.toString("utf8")).slice(-4096);
@@ -253,7 +242,7 @@ function oauthInstructions(x) {
 export class OpenCodeEngine {
   #stateDir; #baseDir; #emit; #runtime; #version; #test; #projectTools;
   #live = null; #startPromise = null; #stopping = null; #bootAbort = null;
-  #work = new Map(); #attempts = new Map(); #permissionModes = new Map(); #sessions = new Map(); #models = new Set();
+  #work = new Map(); #attempts = new Map(); #permissionModes = new Map(); #sessions = new Map(); #models = new Set(); #modelVariants = new Map();
   #phase = { status: "stopped" };
 
   constructor({ stateDir, baseDir, emit = () => {}, [TEST_RUNTIME]: test = null }) {
@@ -292,14 +281,24 @@ export class OpenCodeEngine {
         const binding = workspace !== undefined
           ? await this.#inspectWorkspace(workspace) : undefined;
         const dir = binding?.workspace ?? folders.workspace;
-        const exe = this.#test?.exe ?? await pinnedRuntime(this.#runtime);
+        let candidate;
+        try {
+          candidate = this.#test?.exe ? { path: this.#test.exe, version: this.#test.version ?? OPENCODE_VERSION, source: "fixture" }
+            : await resolveOpenCodeRuntime({ bundled: this.#runtime, scratch: folders.tmp,
+              profile: process.env.RELAY_OPENCODE_DISCOVERY_PROFILE, appdata: process.env.RELAY_OPENCODE_DISCOVERY_APPDATA });
+        } catch(e) { throw new EngineError(e.message); }
+        this.#version = candidate.version;
         const password = randomBytes(32).toString("base64url");
         boot.signal.throwIfAborted();
         config = join(folders.tmp, "relay-opencode-" + randomUUID() + ".json");
         await writeFile(config, JSON.stringify({ update: "disable", ...this.#test?.config, permissions: PERMISSIONS }), { flag: "wx", mode: 0o600 });
         const env = { ...privateEnv(folders), ...this.#test?.env, OPENCODE_PASSWORD: password, OPENCODE_CONFIG: config };
         const args = [...(this.#test?.prefixArgs ?? []), "serve", "--hostname", "127.0.0.1", "--port", "0"];
-        child = spawn(exe, args, { cwd: dir, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+        if (!this.#test?.exe) {
+          try { await recheckOpenCodeRuntime(candidate); } catch(e) { throw new EngineError(e.message); }
+        }
+        boot.signal.throwIfAborted();
+        child = spawn(candidate.path, args, { cwd: dir, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
         // Never forward process output: it may contain model names, paths, or auth data.
         child.stderr.resume(); child.stdout.resume();
         child.on("error", () => {});
@@ -308,9 +307,11 @@ export class OpenCodeEngine {
           child, url, config, workspace: dir, privateWorkspace: folders.workspace, binding, close: new AbortController(),
           auth: "Basic " + Buffer.from("opencode:" + password).toString("base64"),
         };
-        const info = await this.#request(live, "/api/info", { signal: boot.signal, timeout: 5000 });
+        let info;
+        try { info = await this.#request(live, "/api/info", { signal: boot.signal, timeout: 5000 }); }
+        catch { throw new EngineError("Relay could not verify the installed OpenCode API version or local process."); }
         if (info?.version !== this.#version || info?.pid !== child.pid || !list(info?.urls).includes(url))
-          throw new EngineError("Relay could not verify its local OpenCode process.");
+          throw new EngineError("Relay could not verify its local OpenCode process or the installed version is incompatible with its API.");
         boot.signal.throwIfAborted();
         if (child.exitCode !== null || child.signalCode !== null) throw new EngineError("OpenCode closed during startup.");
         this.#live = live;
@@ -326,7 +327,7 @@ export class OpenCodeEngine {
             this.#state("error", { message: "The local OpenCode server stopped." });
           }
         });
-        return this.#state("ready", { version: this.#version, workspace: dir });
+        return this.#state("ready", { version: this.#version, source: candidate.source, ...(candidate.fallbackReason ? {fallbackReason:candidate.fallbackReason} : {}), workspace: dir });
       } catch (e) {
         await stopChild(child).catch(() => {});
         if (config) await unlink(config).catch(() => {});
@@ -342,7 +343,7 @@ export class OpenCodeEngine {
       this.#projectTools.end(id);
       run.signal.abort();
     }
-    this.#work.clear(); this.#attempts.clear(); this.#permissionModes.clear(); this.#sessions.clear(); this.#models.clear();
+    this.#work.clear(); this.#attempts.clear(); this.#permissionModes.clear(); this.#sessions.clear(); this.#models.clear(); this.#modelVariants.clear();
   }
   async #stop() {
     if (this.#stopping) return this.#stopping;
@@ -435,7 +436,7 @@ export class OpenCodeEngine {
     const [providers, models] = await Promise.all([
       this.#request(live, "/api/provider"), this.#request(live, "/api/model"),
     ]);
-    const active = new Map(), seen = new Set();
+    const active = new Map(), seen = new Set(), variants = new Map();
     for (const m of list(models?.data)) {
       if (m?.enabled === false || (m?.type && m.type !== "chat") || !ACTIVE_ID.test(m?.providerID ?? "")) continue;
       const modelID = short(m.id ?? m.modelID, 200);
@@ -444,11 +445,13 @@ export class OpenCodeEngine {
       if (seen.has(k)) continue;
       seen.add(k);
       const rows = active.get(m.providerID) ?? [];
-      rows.push({ id: modelID, name: short(m.name, 150) || modelID, providerID: m.providerID });
+      const metadata=openCodeVariants(m);
+      if(metadata)variants.set(k,metadata);
+      rows.push({ id: modelID, name: short(m.name, 150) || modelID, providerID: m.providerID, ...(metadata??{}) });
       active.set(m.providerID, rows);
       if (seen.size >= 750) break;
     }
-    this.#models = seen;
+    this.#models = seen; this.#modelVariants = variants;
     const merged = new Map();
     for (const provider of list(providers?.data)) {
       if (!ACTIVE_ID.test(provider?.id ?? "") || provider.activation === "disabled") continue;
@@ -767,6 +770,8 @@ export class OpenCodeEngine {
     })().catch(()=>{});
   }
   async #prompt(live, p) {
+    inferenceProfile(p.inferenceProfile,"opencode");
+    if(p.model?.reasoningEffort!==undefined)throw new EngineError("OpenCode uses variant, not DSH reasoningEffort.");
     const sessionID = await this.#session(live, p.sessionID);
     const text = requireValue(p.text, "prompt", 50000);
     const system = projectInstruction(p);
@@ -795,11 +800,16 @@ export class OpenCodeEngine {
       if (p.model !== undefined) {
         const providerID = asID(p.model?.providerID, "provider ID");
         const modelID = requireValue(p.model?.modelID, "model ID", 200);
-        if (!this.#models.has(modelKey(providerID, modelID))) {
-          await this.#providers(live);
-          if (!this.#models.has(modelKey(providerID, modelID))) throw new EngineError("Choose an available OpenCode model.");
+        const key=modelKey(providerID,modelID);
+        if(p.model?.variant!==undefined||!this.#models.has(key))await this.#providers(live);
+        if(!this.#models.has(key))throw new EngineError("Choose an available OpenCode model.");
+        const selection=openCodeSelection(providerID,modelID,p.model?.variant,this.#modelVariants.get(key));
+        await this.#request(live, "/api/session/" + sessionID + "/model", { method: "POST", body: { model: selection } });
+        if(selection.variant!==undefined){
+          const selected=(await this.#request(live,"/api/session/"+sessionID))?.data?.model;
+          if(selected?.providerID!==providerID||selected.id!==modelID||selected.variant!==selection.variant)
+            throw new EngineError("OpenCode did not confirm the selected model variant. The prompt was not sent.");
         }
-        await this.#request(live, "/api/session/" + sessionID + "/model", { method: "POST", body: { model: { providerID, id: modelID } } });
       }
       const before = await this.#messages(live, sessionID);
       run.known = new Set(before.map(m => m.id));

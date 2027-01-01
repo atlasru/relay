@@ -35,7 +35,7 @@ pass('Nine internally valid 32-bit Windows icon frames');
 const types={'.woff2':'font/woff2','.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript'};
 const server=createServer(async(req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
-  if(!['fonts/InterVariable.woff2','fonts/InterVariable-Italic.woff2'].includes(name)&&!/^[A-Za-z0-9_.-]+\.(?:html|css|m?js)$/.test(name)){res.writeHead(404).end();return;}
+  if(!['fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2'].includes(name)&&!/^[A-Za-z0-9_.-]+\.(?:html|css|m?js)$/.test(name)){res.writeHead(404).end();return;}
   try{res.writeHead(200,{'content-type':types[extname(name)]+'; charset=utf-8','cache-control':'no-store'}).end(await readFile(join(root,'ui-r13',name)));}
   catch{res.writeHead(404).end();}
 });
@@ -45,7 +45,7 @@ const pw=await import(pathToFileURL(process.argv[2]).href);
 const browser=await pw.chromium.launch({executablePath:process.argv[3],headless:true,args:['--disable-background-networking','--disable-sync','--disable-component-update','--no-default-browser-check']});
 const errors=[],outside=[];
 async function open(options={},light=false){
-  const ctx=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',...options});
+  const ctx=await browser.newContext({viewport:{width:1280,height:800},colorScheme:light?'light':'dark',serviceWorkers:'block',...options});
   await ctx.route('**/*',route=>{
     const url=route.request().url();
     if(url.startsWith(base+'/')||url.startsWith('data:'))return route.continue();
@@ -99,7 +99,7 @@ try{
     const css=getComputedStyle(x);
     return [css.backdropFilter,css.backgroundImage,css.color,document.querySelectorAll('canvas').length];
   });
-  assert.deepEqual(material.slice(2),['rgb(244, 244, 244)',0]);
+  assert.deepEqual(material.slice(2),['rgb(243, 243, 243)',0]);
   assert(material[0]==='none'||material[0].startsWith('blur(9px)'));
   assert(material[1]==='none'||material[1].startsWith('linear-gradient'));
   await p.screenshot({path:join(target,'relay-r12-glass-models-1440.png'),animations:'disabled'});

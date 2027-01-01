@@ -182,8 +182,17 @@ test('Stop cancels prior approval, other child cannot act, weather opts in separ
     await absent(join(root,'not-selected'))
   } finally {h.end()}
 })
-test('cannot pick application-owned R12 source or runtime folders',windows,async()=> {
-  const desktop=join(baseDir,'r4-native')
-  for(const name of ['modules-r7','src-tauri-r7','ui-r7','tests-r7','modules-r13','src-tauri-r13','ui-r13','tests-r13','runtime','Data','licenses',''])
-    await assert.rejects(inspectProjectWorkspace(join(desktop,name),{baseDir,stateDir:join(fixture,'state')}),/specific project/u)
+test('cannot pick the current application checkout or stage-owned runtime folders',windows,async()=> {
+  // The headless source checkout may have any name, and need not contain old revisions.
+  const desktop=await realpath(join(import.meta.dirname,'..'))
+  const stateDir=join(fixture,'state')
+  for(const name of ['modules-r13','src-tauri-r13','ui-r13','tests-r13','licenses',''])
+    await assert.rejects(inspectProjectWorkspace(join(desktop,name),{baseDir,stateDir}),/specific project/u)
+  // Exercise actual existing stage-owned directories; never create them beside a real user checkout.
+  for(const name of ['source','tools','RelayData','state']) {
+    const owned=join(fixture,name)
+    await mkdir(owned,{recursive:true})
+    await assert.rejects(inspectProjectWorkspace(owned,{baseDir:fixture,stateDir}),/specific project/u)
+  }
+  await assert.rejects(inspectProjectWorkspace(join(fixture,'not-created'),{baseDir:fixture,stateDir}),/exact project/u)
 })

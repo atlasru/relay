@@ -1,0 +1,96 @@
+[
+  {
+    "preflight": {
+      "model": "deepseek-flash",
+      "efforts": [
+        "low",
+        "high",
+        "max"
+      ],
+      "maxOutputTokens": [
+        4096,
+        8192,
+        16384
+      ],
+      "peakCeilingUsd": 0.05,
+      "source": "e16b8343b4766d6d2725f0cd2a6f131d11a8fe00",
+      "noRetry": true
+    }
+  },
+  {
+    "result": {
+      "effort": "low",
+      "state": "complete",
+      "matched": true,
+      "streamMatched": true,
+      "streamChunks": 7,
+      "totalMs": 844,
+      "usage": {
+        "inputTokens": 49,
+        "outputTokens": 25,
+        "reasoningTokens": 17,
+        "cacheReadTokens": 0
+      },
+      "peakEquivalentUsd": 4.47e-05,
+      "http": 200,
+      "errorEvent": false
+    }
+  },
+  {
+    "result": {
+      "effort": "high",
+      "state": "complete",
+      "matched": true,
+      "streamMatched": true,
+      "streamChunks": 7,
+      "totalMs": 560,
+      "usage": {
+        "inputTokens": 75,
+        "outputTokens": 32,
+        "reasoningTokens": 24,
+        "cacheReadTokens": 0
+      },
+      "peakEquivalentUsd": 6.09e-05,
+      "http": 200,
+      "errorEvent": false
+    }
+  },
+  {
+    "result": {
+      "effort": "max",
+      "state": "complete",
+      "matched": true,
+      "streamMatched": true,
+      "streamChunks": 6,
+      "totalMs": 1062,
+      "usage": {
+        "inputTokens": 104,
+        "outputTokens": 60,
+        "reasoningTokens": 53,
+        "cacheReadTokens": 0
+      },
+      "peakEquivalentUsd": 0.0001032,
+      "http": 200,
+      "errorEvent": false
+    }
+  },
+  {
+    "summary": {
+      "requests": 3,
+      "reservedPeakUsd": 0.0352206,
+      "estimatedPeakUsageUsd": 0.0002088,
+      "estimatedOffpeakUsageUsd": 0.0001044,
+      "historyReopen": true,
+      "credentialAbsentFromHistoryAndEvents": true,
+      "sessionUsage": {
+        "source": "dsh",
+        "scope": "session",
+        "state": "reported",
+        "inputTokens": 228,
+        "outputTokens": 117,
+        "reasoningTokens": 94,
+        "cacheReadTokens": 0
+      }
+    }
+  }
+]

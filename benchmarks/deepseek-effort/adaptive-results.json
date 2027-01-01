@@ -1,0 +1,151 @@
+[
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max (verified retry)",
+    "task": "asof-price",
+    "reserve_peak_usd": "0.02960364",
+    "seconds": 6.686,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 1003,
+      "completion": 435,
+      "cache_hit": 256,
+      "reasoning": 243
+    },
+    "estimated_peak_usd": "0.002719904",
+    "estimated_offpeak_usd": "0.001359952",
+    "dev_passed": 3,
+    "passed": 5,
+    "grade": "ok",
+    "selected": "verified_retry",
+    "sql": "WITH order_prices AS (\n  SELECT o.order_id, o.sku, o.ts, o.qty,\n    (SELECT p.price FROM prices p \n     WHERE p.sku = o.sku AND p.ts <= o.ts\n     ORDER BY p.ts DESC, p.rev DESC LIMIT 1) AS price\n  FROM orders o\n)\nSELECT p.id AS sku,\n  COUNT(op.order_id) AS order_count,\n  COALESCE(SUM(CASE WHEN op.order_id IS NOT NULL AND op.price IS NULL THEN 1 ELSE 0 END), 0) AS missing_price_count,\n  COALESCE(SUM(op.qty * COALESCE(op.price, 0)), 0) AS revenue\nFROM people p\nLEFT JOIN order_prices op ON op.sku = p.id\nGROUP BY p.id\nORDER BY p.id;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max (verified retry)",
+    "task": "longest-streak",
+    "reserve_peak_usd": "0.02853708",
+    "seconds": 115.886,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 755,
+      "completion": 6500,
+      "cache_hit": 256,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.026409944",
+    "estimated_offpeak_usd": "0.013204972",
+    "dev_passed": 0,
+    "passed": 0,
+    "grade": "incomplete length",
+    "selected": "unresolved"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max (verified retry)",
+    "task": "conditional-ledger",
+    "reserve_peak_usd": "0.02834964",
+    "seconds": 107.164,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "stop",
+    "usage": {
+      "prompt": 592,
+      "completion": 5914,
+      "cache_hit": 256,
+      "reasoning": 5658
+    },
+    "estimated_peak_usd": "0.023874224",
+    "estimated_offpeak_usd": "0.011937112",
+    "dev_passed": 3,
+    "passed": 5,
+    "grade": "ok",
+    "selected": "verified_retry",
+    "sql": "WITH numbered AS (SELECT l.account, l.seq, l.delta, ROW_NUMBER() OVER (PARTITION BY l.account ORDER BY l.seq, l.rowid) AS rn FROM ledger AS l), sim AS (SELECT a.id AS account, a.initial_balance AS balance, 0 AS accepted_count, 0 AS rejected_count, 0 AS rn FROM accounts AS a UNION ALL SELECT s.account, CASE WHEN s.balance + n.delta >= 0 THEN s.balance + n.delta ELSE s.balance END, CASE WHEN s.balance + n.delta >= 0 THEN s.accepted_count + 1 ELSE s.accepted_count END, CASE WHEN s.balance + n.delta >= 0 THEN s.rejected_count ELSE s.rejected_count + 1 END, n.rn FROM sim AS s JOIN numbered AS n ON n.account = s.account AND n.rn = s.rn + 1) SELECT s.account AS id, s.balance AS ending_balance, s.accepted_count, s.rejected_count FROM sim AS s WHERE s.rn = (SELECT COUNT(*) FROM ledger AS l WHERE l.account = s.account) ORDER BY s.account;"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max (verified retry)",
+    "task": "interval-union",
+    "reserve_peak_usd": "0.02848164",
+    "seconds": 115.969,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 666,
+      "completion": 6500,
+      "cache_hit": 256,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.026292464",
+    "estimated_offpeak_usd": "0.013146232",
+    "dev_passed": 0,
+    "passed": 0,
+    "grade": "incomplete length",
+    "selected": "unresolved"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max (verified retry)",
+    "task": "bounded-routes",
+    "reserve_peak_usd": "0.02815428",
+    "seconds": 124.694,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 515,
+      "completion": 6500,
+      "cache_hit": 256,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.026093144",
+    "estimated_offpeak_usd": "0.013046572",
+    "dev_passed": 0,
+    "passed": 0,
+    "grade": "incomplete length",
+    "selected": "unresolved"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max (verified retry)",
+    "task": "purchase-attribution",
+    "reserve_peak_usd": "0.02999832",
+    "seconds": 86.907,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 1251,
+      "completion": 6500,
+      "cache_hit": 256,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.027064664",
+    "estimated_offpeak_usd": "0.013532332",
+    "dev_passed": 0,
+    "passed": 0,
+    "grade": "incomplete length",
+    "selected": "unresolved"
+  },
+  {
+    "model": "deepseek-v4-pro",
+    "effort": "max (verified retry)",
+    "task": "nearest-owner",
+    "reserve_peak_usd": "0.02786388",
+    "seconds": 136.087,
+    "model_returned": "deepseek-v4-pro",
+    "finish": "length",
+    "usage": {
+      "prompt": 419,
+      "completion": 6500,
+      "cache_hit": 256,
+      "reasoning": 6500
+    },
+    "estimated_peak_usd": "0.025966424",
+    "estimated_offpeak_usd": "0.012983212",
+    "dev_passed": 0,
+    "passed": 0,
+    "grade": "incomplete length",
+    "selected": "unresolved"
+  }
+]

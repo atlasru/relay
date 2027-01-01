@@ -9,6 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { DshProjectTools, inspectProjectWorkspace, isProjectBinding, sameProject } from './dsh-project-files.mjs'
 import { projectToolNames } from './dsh-project-plugin.mjs'
 import { projectInstruction } from './project-instructions.mjs'
+import { dshReasoning, selectDshModel, inferenceProfile } from './inference-profiles.mjs'
 
 export const DSH_AUTH_ORIGIN = 'https://platform.deepseek.com'
 export const DSH_AUTH_PATH = '/dsh/authorize'
@@ -442,7 +443,7 @@ export class DshEngine {
     for (const group of catalog.groups) {
       if (!record(group) || typeof group.id !== 'string' || !Array.isArray(group.models)) continue
       const models = group.models.filter(m => typeof m?.id === 'string' && typeof m?.name === 'string')
-        .map(m => ({ id: m.id, name: m.name }))
+        .map(m => { const reasoning=dshReasoning(m); return { id:m.id, name:m.name, ...(reasoning?{reasoning}:{}) } })
       const connected = group.id === ACCOUNT ? signedIn : group.id === OFFICIAL ? officialKey.configured : models.length > 0
       if (models.length || [ACCOUNT, OFFICIAL].includes(group.id))
         result.push({ id: group.id, name: group.provider?.name ?? group.name ?? group.id, models, connected })
@@ -599,6 +600,8 @@ export class DshEngine {
     return {source:'dsh',scope:'session',state:usage ? (this.#follows.has(id) ? 'partial' : 'reported') : 'unavailable',...usage}
   }
   async #prompt(runtime, params) {
+    inferenceProfile(params.inferenceProfile,'dsh')
+    if (params.model?.variant !== undefined) throw Error('DSH uses reasoningEffort, not an OpenCode variant.')
     const id = sessionId(params.sessionID)
     if (typeof params.text !== 'string' || params.text.trim().length === 0 || params.text.length > 150_000 ||
       params.text.includes('\0')) throw new Error('Enter a non-empty, valid DSH prompt.')
@@ -620,7 +623,7 @@ export class DshEngine {
       if (params.model !== undefined) {
         const provider = requiredString(params.model?.providerID, 'provider ID')
         const model = requiredString(params.model?.modelID, 'model ID')
-        await this.#rpc(runtime, 'session/selectModel', { request: { sessionId: id, provider, model } })
+        await selectDshModel((method,args)=>this.#rpc(runtime,method,args),id,provider,model,params.model?.reasoningEffort)
       }
       if (system !== undefined) await applyProjectInstructions(runtime.child,id,system)
       else clearProjectInstructions(runtime.child,id)

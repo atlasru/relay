@@ -39,8 +39,29 @@ FONT_SHA256 = {
     "ui-r12/fonts/InterVariable-Italic.woff2": "e564f652916db6c139570fefb9524a77c4d48f30c92928de9db19b6b5c7a262a",
     "ui-r13/fonts/InterVariable-Italic.woff2": "e564f652916db6c139570fefb9524a77c4d48f30c92928de9db19b6b5c7a262a",
 }
-FONT_LICENSES = {"ui-r11/fonts/Inter-LICENSE.txt", "ui-r12/fonts/Inter-LICENSE.txt", "ui-r13/fonts/Inter-LICENSE.txt"}
-FONT_LICENSE_SHA256 = "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+FONT_SHA256.update({
+    "ui-r13/fonts/GoogleSans.woff2": "c16442410e76972a65c2e0b783bd9c87a78b3ca35e44fff5ea9d3f9d50d03653",
+    "ui-r13/fonts/GoogleSans-Italic.woff2": "c713409ea0e74ee2377761dc4105181d725cc541a7deb07e3442139d1aaa9f87",
+})
+FONT_LICENSES = {
+    **{f"ui-{rev}/fonts/Inter-LICENSE.txt": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a" for rev in ("r11", "r12", "r13")},
+    "ui-r13/fonts/GoogleSans-OFL.txt": "2b75ef20f13d83a7514aee452c4782c20cdc9ff2dee17600f44d37a06d4fb958",
+    "ui-r13/fonts/GoogleSans-TRADEMARKS.md": "215bc8c1ce46d1b81531f33ebb5af201e7a5da76b8f3ae4c705336fd70fc89e1",
+}
+FONT_BUNDLES = [
+    (
+        f"Inter ({rev})",
+        {f"ui-{rev}/fonts/InterVariable.woff2", f"ui-{rev}/fonts/InterVariable-Italic.woff2"},
+        {f"ui-{rev}/fonts/Inter-LICENSE.txt", f"ui-{rev}/fonts/README.md"},
+    )
+    for rev in ("r11", "r12", "r13")
+] + [
+    (
+        "Google Sans (r13)",
+        {"ui-r13/fonts/GoogleSans.woff2", "ui-r13/fonts/GoogleSans-Italic.woff2"},
+        {"ui-r13/fonts/GoogleSans-OFL.txt", "ui-r13/fonts/GoogleSans-TRADEMARKS.md", "ui-r13/fonts/README.md", "THIRD_PARTY.md"},
+    )
+]
 
 MAX_BLOB = 2 * 1024 * 1024
 
@@ -58,10 +79,12 @@ refs = ["index"] if index else git("rev-list","--all").decode().split()
 if not refs:
     raise SystemExit("No reachable commits to inspect.")
 seen_blobs = defaultdict(set)
+visible_google_notices = set()
 problems = set()
 for ref in refs:
     listing = git("ls-files","--stage","-z") if index else git("ls-tree","--full-tree","-r","-z",ref)
     paths = set()
+    third_party_oid = None
     for row in listing.split(b"\0"):
         if not row: continue
         meta, name = row.decode("utf-8").split("\t",1)
@@ -78,11 +101,12 @@ for ref in refs:
             problems.add((name,"private state or build output")); continue
         paths.add(name)
         seen_blobs[oid].add(name)
-    for revision in ("r11", "r12", "r13"):
-        prefix = f"ui-{revision}/fonts/"
-        expected = {name for name in FONT_SHA256 if name.startswith(prefix)}
-        if paths.intersection(expected) and not (expected | {prefix + "Inter-LICENSE.txt", prefix + "README.md"}).issubset(paths):
-            problems.add((ref[:12], f'incomplete licensed font bundle ({revision})'))
+        if name == "THIRD_PARTY.md": third_party_oid = oid
+    for label, fonts, notices in FONT_BUNDLES:
+        if paths.intersection(fonts) and not (fonts | notices).issubset(paths):
+            problems.add((ref[:12], f'incomplete licensed font bundle ({label})'))
+    if third_party_oid and "ui-r13/fonts/GoogleSans.woff2" in paths:
+        visible_google_notices.add(third_party_oid)
     if not REQUIRED.issubset(paths):
         problems.add((ref[:12],"missing history metadata"))
 # Batch read exactly the blobs referenced by the trees; never display a matched value.
@@ -106,12 +130,24 @@ for oid in items:
     pos = end + 1
     for name in seen_blobs[oid]:
         ext = PurePosixPath(name).suffix.lower()
+        if name == "THIRD_PARTY.md" and oid in visible_google_notices:
+            # This file is in the portable and installed payload; the WebView's
+            # embedded font notices alone are not easily visible to the user.
+            normalized = data.replace(b"\r\n", b"\n")
+            for title, canonical_sha in (
+                (b"Google Sans OFL", "eaf5689c0510598df070e37d7a3ce1353f3a0873313e1cf2e01f82f71bdfcf15"),
+                (b"Google Sans trademark notice", "215bc8c1ce46d1b81531f33ebb5af201e7a5da76b8f3ae4c705336fd70fc89e1"),
+            ):
+                marker = b"### " + title + b"\n\n```text\n"
+                parts = normalized.split(marker)
+                if len(parts) != 2 or b"\n```" not in parts[1] or hashlib.sha256(parts[1].split(b"\n```", 1)[0].rstrip(b"\n")).hexdigest() != canonical_sha:
+                    problems.add((name, "missing or modified bundled Google Sans notice"))
         if ext == ".woff2":
             if name not in FONT_SHA256 or hashlib.sha256(data).hexdigest() != FONT_SHA256[name] or not data.startswith(b"wOF2"):
                 problems.add((name, "unapproved or modified WOFF2 font"))
         elif name in FONT_LICENSES:
-            if hashlib.sha256(data).hexdigest() != FONT_LICENSE_SHA256:
-                problems.add((name, "modified font license"))
+            if hashlib.sha256(data).hexdigest() != FONT_LICENSES[name]:
+                problems.add((name, "modified font license or trademark notice"))
         elif ext == ".png":
             if not data.startswith(b"\x89PNG\r\n\x1a\n"):
                 problems.add((name,"invalid image"))

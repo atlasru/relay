@@ -22,7 +22,7 @@ console.log('loopback renderer server listening');
 const base='http://127.0.0.1:'+server.address().port;
 const pw=await import(pathToFileURL(process.argv[2]).href);
 const release=process.argv[3];
-const screenshotDir=join(root,'tests-r13','ui-capture');
+const screenshotDir=process.argv[4]?resolve(process.argv[4]):join(root,'tests-r13','ui-capture');
 await mkdir(screenshotDir,{recursive:true});
 try{os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}
 console.log('launching Chromium');
@@ -52,19 +52,76 @@ async function open(c,expected=null){
   console.log('renderer page loaded');
   if(expected)await page.getByText(expected,{exact:true}).waitFor();
   else {await page.waitForFunction(()=>window.__fixture.state.dsh.ready===true);await page.locator('#engine-status').waitFor({state:'hidden'});}
+  if(await page.locator('#wb-panel-chat').isVisible())await page.locator('#wb-panel-chat').click();
   await page.locator('#welcome-title').waitFor();
   return page;
 }
 const shot=(p,name,motion='disabled')=>p.screenshot({path:join(screenshotDir,'relay-r13-'+name+'.png'),animations:motion});
-const click=(p,id)=>p.locator('#'+id).click();
+const click=async(p,id)=>{
+  if(id==='settings'&&await p.locator('#wb-activity-settings').isVisible())return p.locator('#wb-activity-settings').click();
+  if(id==='new-session'&&await p.locator('#wb-chat-new').isVisible())return p.locator('#wb-chat-new').click();
+  if(id==='rail-toggle'&&!await p.locator('#rail-toggle').isVisible()){
+    const kind=await p.locator('#shell').getAttribute('data-workspace-rail');
+    return p.locator(kind==='agents'?'#wb-activity-conversations':'#wb-activity-files').click();
+  }
+  if(['workspace','open-deskmate','open-history','new-session'].includes(id)&&!await p.locator('#'+id).isVisible()){
+    if(await p.locator('#wb-activity-conversations').isVisible())await p.locator('#wb-activity-conversations').click();
+    else {if(!await p.locator('#rail').isVisible())await p.locator('#rail-toggle').click();await p.locator('#wb-rail-agents').click();}
+  }
+  return p.locator('#'+id).click();
+};
 const fill=(p,id,t)=>p.locator('#'+id).fill(t);
 const role=(p,n)=>p.getByRole('button',{name:n,exact:true});
 const run=async(p,t)=>{await fill(p,'prompt',t);await p.locator('#prompt').press('Enter');};
 const last=(p,method)=>p.evaluate(m=>window.__fixture.calls.filter(([,a])=>a?.method===m).at(-1)?.[1],method);
 const check=(n)=>{checks.push(n);console.log('PASS '+n);};
+// Product-level theme contract: legible, centered, inverse-neutral action in either mode.
+async function assertDesktopTheme(page, theme) {
+  const visual = await page.evaluate(() => {
+    const css = (selector) => getComputedStyle(document.querySelector(selector));
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const compose=box('#composer'), lane=box('.welcome');
+    return {body:css('#wb-editor').backgroundColor,text:css('#wb-editor').color,
+      rail:css('.rail').backgroundColor,composer:css('#composer').backgroundColor,
+      radius:css('#composer').borderTopLeftRadius,sendRadius:css('#send').borderTopLeftRadius,
+      title:css('.welcome').textAlign,delta:Math.abs(compose.x+compose.width/2-lane.x-lane.width/2),
+      width:compose.width,height:compose.height,shadow:css('#composer').boxShadow,
+      topBorder:css('.topbar').borderBottomWidth};
+  });
+  assert.equal(visual.body, theme==='dark'?'rgb(5, 7, 10)':'rgb(255, 255, 255)');
+  assert.equal(visual.rail, theme==='dark'?'rgb(7, 10, 15)':'rgb(246, 246, 246)');
+  assert.equal(visual.composer, theme==='dark'?'rgb(17, 21, 27)':'rgb(243, 243, 243)');
+  assert.equal(visual.title,'center');
+  assert.equal(visual.radius,'10px');
+  assert.equal(visual.sendRadius,'50%');
+  assert.equal(visual.topBorder,'1px');
+  assert(visual.delta<2 && visual.width<=600.5 && visual.height>=56 && visual.height<=100, JSON.stringify(visual));
+  assert.equal(visual.shadow,'none');
+  const linear = rgb => rgb.match(/\d+/g).slice(0,3).map(v=>Number(v)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  const luminance = rgb => linear(rgb).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const contrast = (a,b) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+  assert(contrast(visual.body,visual.text)>=7);
+  await page.locator('#prompt').focus();
+  await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
+  const focus = await page.locator('#composer').evaluate(el=>{
+    const css=getComputedStyle(el);return {style:css.outlineStyle,width:css.outlineWidth,ring:css.outlineColor,focused:document.activeElement?.id};
+  });
+  assert.equal(focus.focused,'prompt');
+  assert.equal(focus.style,'solid');
+  assert.equal(focus.width,'2px');
+  assert(contrast(focus.ring,visual.composer)>=3,JSON.stringify(focus));
+  await page.locator('#prompt').fill('theme check');
+  await page.waitForFunction(()=>!document.querySelector('#send').disabled);
+  await page.waitForFunction(()=>document.querySelector('#send').getAnimations().every(a=>a.playState!=='running'));
+  const send = await page.locator('#send').evaluate(el=>({bg:getComputedStyle(el).backgroundColor,fg:getComputedStyle(el).color}));
+  assert(contrast(send.bg,send.fg)>=7, JSON.stringify(send));
+  assert.equal(send.bg,theme==='dark'?'rgb(23, 38, 58)':'rgb(223, 223, 223)');
+  await page.locator('#prompt').fill('');
+}
+
 const reply=async p=>{await p.getByText('черновик заметки',{exact:true}).waitFor();await p.locator('#abort').waitFor({state:'hidden'});};
 try{
-  const c=await makeContext(),p=await open(c);
+  const c=await makeContext({colorScheme:'dark'}),p=await open(c);
   await p.getByText('DeepSeek V4.1 Flash',{exact:true}).waitFor();
   assert.equal(await p.locator('#engine-label').getAttribute('title'),'DeepSeek');
   assert.equal(await p.locator('#welcome-title').textContent(),'Чем займёмся?');
@@ -91,8 +148,9 @@ try{
     noHorizontalOverflow:document.documentElement.scrollWidth===window.innerWidth,
     uiFont:getComputedStyle(document.getElementById('prompt')).fontFamily
   }));
-  assert(geom.rail>=244&&geom.rail<=310&&geom.composer>=630&&geom.noHorizontalOverflow);
+  assert(geom.rail===192&&geom.composer>=250&&geom.composer<=370&&geom.noHorizontalOverflow);
   assert.match(geom.uiFont,/^"?Relay Sans"?,/);
+  await assertDesktopTheme(p,'dark');
   await shot(p,'home-1280');
   check('Home: Relay identity, prewarm request after readiness, model catalog, 165ms composer growth, no auth/prompt');
 
@@ -118,7 +176,7 @@ try{
   assert.equal(await p.locator('.history-row').count(),1);
   await p.locator('#history-search').press('Enter');
   assert(await p.locator('#history-box').isHidden());
-  await p.keyboard.press('Control+p');
+  await p.keyboard.press('Control+Shift+p');
   await fill(p,'palette-search','Режим DeepSeek');
   assert.equal(await p.locator('.palette-row').count(),1);
   await p.keyboard.press('Escape');
@@ -201,6 +259,30 @@ try{
   assert.equal((await last(p,'setPermissionMode')).engine,'opencode');
   assert.equal(await p.locator('#permission-mode-text').textContent(),'Запись в папке');
   assert((await p.locator('#usage-line').textContent()).includes('$0.0041'));
+  // Project controls must share the composer without overlapping, even at the
+  // lower desktop breakpoint with both mode and permission visible.
+  for(const viewportWidth of [551,640]){
+    await p.setViewportSize({width:viewportWidth,height:580});
+    if(await p.locator('#main').evaluate(el=>el.inert))await p.keyboard.press('Escape');
+    await p.locator('#wb-panel-chat').click();
+    const flow=await p.evaluate(()=>{
+      const box=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width}};
+      const els=['#compose-more','#mode-select','#permission-mode','#model','#send','#abort'].map(s=>document.querySelector(s)).filter(el=>el&&!el.hidden&&el.getBoundingClientRect().width>0);
+      const b=box(document.querySelector('#composer'));
+      const r=els.map(el=>({id:el.id,...box(el)})).sort((a,b)=>a.left-b.left);
+      return {b,r,scrollWidth:document.documentElement.scrollWidth};
+    });
+    assert.equal(flow.scrollWidth,viewportWidth);
+    assert(flow.r.some(x=>x.id==='permission-mode'));
+    assert(flow.r.every((x,i)=>x.left>=flow.b.left-.5&&x.right<=flow.b.right+.5&&x.top>=flow.b.top-.5&&x.bottom<=flow.b.bottom+.5&&flow.r.slice(0,i).every(y=>x.top>=y.bottom-.5||y.top>=x.bottom-.5||x.left>=y.right-.5)),JSON.stringify(flow));
+    await shot(p,`project-${viewportWidth}`);
+  }
+  await p.setViewportSize({width:1280,height:800});
+  await p.waitForFunction(()=>window.innerWidth===1280&&(
+    document.querySelector('#rail').getBoundingClientRect().width>0||
+    document.querySelector('#wb-activity-files').getBoundingClientRect().width>0));
+  if(!await p.locator('#shell').evaluate(el=>el.classList.contains('rail-open')))await click(p,'rail-toggle');
+  await p.locator('#rail').waitFor({state:'visible'});
   check('OpenCode project: workspace grant, permission routing, reported usage');
 
   await click(p,'settings');
@@ -209,7 +291,8 @@ try{
   assert.equal(await p.locator('html').getAttribute('data-theme'),'light');
   await shot(p,'settings-light-1280');
   await p.keyboard.press('Escape');
-  await click(p,'new-session');await shot(p,'home-light-1280');
+  await click(p,'new-session');await assertDesktopTheme(p,'light');await shot(p,'home-light-1280');
+  check('IDE pitch-black/light workbench, compact composer and send contrast >= 7:1');
   await p.locator('[data-route=local]').click();
   await p.getByText('Локальный чат',{exact:true}).waitFor();
   await click(p,'local-setup');await click(p,'local-exe');await click(p,'local-gguf');
@@ -243,7 +326,10 @@ try{
   await np.keyboard.press('Escape');assert(await np.locator('#rail').isHidden());
   await click(np,'open-palette');
   assert.equal(await np.evaluate(()=>document.getAnimations().length),0);
-  await np.keyboard.press('Escape');await shot(np,'home-narrow');
+  await np.keyboard.press('Escape');
+  await np.getByText('DeepSeek V4.1 Flash',{exact:true}).waitFor();
+  assert(await np.locator('#model-text').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Default model name should fit at 640px');
+  await shot(np,'home-narrow');
   const noHeightAnimation=await np.locator('#prompt').evaluate(el=>{
     el.value='Первая строка\nВторая строка\nТретья строка';
     el.dispatchEvent(new Event('input',{bubbles:true}));
@@ -278,7 +364,7 @@ try{
   check('Stop clears motion; no auto-restart after manual stop; saved startup toggle on reload');
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
   check('No app egress, JavaScript errors or CSP violations');
-  await writeFile(join(root,'tests-r13','ui-result.json'),JSON.stringify({pass:checks.length,checks,fixture:'Chromium renderer with mock IPC; no accounts or paid actions',hostFilterRequests:hostFilter.length},null,2));
+  await writeFile(process.argv[4]?join(screenshotDir,'ui-result.json'):join(root,'tests-r13','ui-result.json'),JSON.stringify({pass:checks.length,checks,fixture:'Chromium renderer with mock IPC; no accounts or paid actions',hostFilterRequests:hostFilter.length},null,2));
 } catch(e) {
   console.error(JSON.stringify({checks,errors,outside,problem:String(e),stack:e.stack},null,2));
   process.exitCode=1;

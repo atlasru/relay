@@ -2,10 +2,14 @@ import { mkdir, lstat, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createInterface } from 'node:readline'
+import { timingSafeEqual } from 'node:crypto'
 import { Projects, projectCall } from './modules-r13/projects.mjs'
+import { WorkspaceBrowser } from './modules-r13/workspace-browser.mjs'
 const sendRaw = process.stdout.write.bind(process.stdout)
 process.stdout.write = (...args) => process.stderr.write(...args)
-const [baseArg, dataArg] = process.argv.slice(2)
+const [baseArg, dataArg, runtimeArg] = process.argv.slice(2)
+// The legacy adapter remains opt-in for developers with an exact pinned Host.
+const legacyDsh=runtimeArg==='--legacy-dsh'
 if (!baseArg || !dataArg || !path.isAbsolute(baseArg) || !path.isAbsolute(dataArg)) process.exit(1)
 const baseDir = await realpath(baseArg)
 const sourceDir = path.dirname(new URL(import.meta.url).pathname)
@@ -14,6 +18,16 @@ await mkdir(stateRoot, {recursive:true, mode:0o700})
 const actualRoot = await realpath(stateRoot)
 if ((await lstat(stateRoot)).isSymbolicLink() || actualRoot.toLowerCase() !== stateRoot.toLowerCase()) process.exit(2)
 const projects = new Projects(actualRoot)
+const workspace = new WorkspaceBrowser({baseDir,stateDir:actualRoot})
+const nativeWorkspaceGrant=process.env.RELAY_WORKSPACE_NATIVE_GRANT??''
+delete process.env.RELAY_WORKSPACE_NATIVE_GRANT
+async function workspaceRequest(method,params){
+  const {nativeGrant,...request}=params
+  if(!/^[a-f0-9]{64}$/.test(nativeWorkspaceGrant)||typeof nativeGrant!=='string'||!/^[a-f0-9]{64}$/.test(nativeGrant)||
+     !timingSafeEqual(Buffer.from(nativeGrant,'hex'),Buffer.from(nativeWorkspaceGrant,'hex')))
+    throw Error('Workspace file access requires the native picker.')
+  return workspace.call(method,request)
+}
 const engines = new Map()
 const active = new Set()
 const controls = new Set()
@@ -41,11 +55,12 @@ async function engine(name){
   if (!Object.hasOwn(engineNames,name)) throw Error('Unsupported engine.')
   if(!engines.has(name)){
     const loading=(async()=>{
-      const stateDir=path.join(actualRoot,name)
+      const direct=name==='dsh'&&!legacyDsh
+      const stateDir=path.join(actualRoot,direct?'deepseek-direct':name)
       await mkdir(stateDir,{recursive:true,mode:0o700})
       if((await lstat(stateDir)).isSymbolicLink()||(await realpath(stateDir)).toLowerCase()!==stateDir.toLowerCase()) throw Error('Invalid engine state directory.')
-      const module=await import(new URL('./modules-r13/'+name+'.mjs',import.meta.url))
-      const ctor=module[engineNames[name]]
+      const module=await import(new URL('./modules-r13/'+(direct?'deepseek-direct':name)+'.mjs',import.meta.url))
+      const ctor=module[direct?'DeepSeekDirectEngine':engineNames[name]]
       if(typeof ctor!=='function') throw Error('Engine module unavailable.')
       return new ctor({stateDir,baseDir,
         // Do not start a new model or runtime when opening DeskMate's vision list.
@@ -64,13 +79,14 @@ rl.on('line',line=>{
   if(closing || Buffer.byteLength(line)>MAX_LINE)return
   let req
   try{req=JSON.parse(line)}catch{return}
-  if(!Number.isSafeInteger(req?.id)||req.id<1||(!Object.hasOwn(engineNames,req.engine)&&req.engine!=='projects')||typeof req.method!=='string'||!req.params||typeof req.params!=='object'||Array.isArray(req.params)||active.has(req.id))return
+  if(!Number.isSafeInteger(req?.id)||req.id<1||(!Object.hasOwn(engineNames,req.engine)&&req.engine!=='projects'&&req.engine!=='workspace')||typeof req.method!=='string'||!req.params||typeof req.params!=='object'||Array.isArray(req.params)||active.has(req.id))return
   const control = /^(?:abort|stop|replyPermission|permission|replyQuestion|cancelAuth|cancelPrepare)$/.test(req.method) ? req.engine+':'+req.method : null
   if(control ? controls.has(control)||controls.size>=16 : active.size-controls.size>=16){write({id:req.id,ok:false,error:'Too many active engine calls.'});return}
   active.add(req.id)
   if(control) controls.add(control)
   Promise.resolve().then(async()=>{
-    const result=await projectCall(projects,req.engine,req.method,req.params,async params=>{
+    if(req.engine==='dsh'&&!legacyDsh&&req.params.projectId!==undefined)throw Error('DeepSeek API is chat-only. Use an OpenCode project chat for project context and files.')
+    const result=req.engine==='workspace'?await workspaceRequest(req.method,req.params):await projectCall(projects,req.engine,req.method,req.params,async params=>{
       const e=await engine(req.engine)
       return e.call(req.method,params)
     })

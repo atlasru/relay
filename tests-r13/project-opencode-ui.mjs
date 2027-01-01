@@ -6,7 +6,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {installFixture} from './ui-fixture.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const files=new Set(['index.html','i18n.mjs','settings.mjs','settings.css','styles.css','project.css','projects.mjs','app.js','dom.mjs','live.mjs','catalog.mjs','desk-workflow.mjs','freefall.mjs','model.mjs','icons.mjs','orca-shape.mjs','orca-intro.mjs','orca-art.mjs','markdown.mjs','markdown-marked.vendor.mjs','markdown-entities.vendor.mjs','deskmate-freefall.css','fonts.css','fonts/InterVariable.woff2','fonts/InterVariable-Italic.woff2']);
+const files=new Set(['index.html','i18n.mjs','settings.mjs','settings.css','desktop-theme.css','workspace.css','workspace-explorer.css','workspace-chrome.css','workspace-explorer.mjs','workspace.mjs','workspace-core.mjs','workspace-editor.mjs','workspace-editor.css','workspace-codemirror.vendor.mjs','workspace-panes.mjs','effort.css','effort.mjs','styles.css','project.css','projects.mjs','app.js','dom.mjs','live.mjs','catalog.mjs','desk-workflow.mjs','freefall.mjs','model.mjs','icons.mjs','orca-shape.mjs','orca-intro.mjs','orca-art.mjs','markdown.mjs','markdown-marked.vendor.mjs','markdown-entities.vendor.mjs','deskmate-freefall.css','fonts.css','fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2']);
 const types={'.woff2':'font/woff2','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8'};
 const server=createServer(async(req,res)=>{
   const p=req.url==='/'?'index.html':req.url.slice(1);
@@ -76,7 +76,7 @@ try{
   const unknown=page.locator('#project-load-status'), row=id=>page.locator('[data-project-id="'+id+'"]');
   const A='workspace-project-a', B='workspace-project-b', actions=()=>page.evaluate(()=>window.__ocProjectFixture.scopedCalls);
   const model=page.locator('#model');
-  await page.goto(base);await row(A).waitFor();await row(A).click();
+  await page.goto(base);await page.locator('#wb-activity-conversations').click();await row(A).waitFor();await row(A).click();
   assert.equal(await row(A).getAttribute('aria-current'),'page');
   assert.equal(await page.locator('#project-label').innerText(),'Альфа');
   await model.click();await page.getByText('GPT · тестовая модель',{exact:true}).click();

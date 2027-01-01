@@ -1,0 +1,51 @@
+/* This sheet is loaded only inside the editor's open shadow root. */
+:host{display:block;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;color:var(--text);background:var(--code-bg);font:12.5px/19px var(--mono,monospace);--hl-comment:#8999a9;--hl-keyword:#c39bfa;--hl-string:#a4d5a2;--hl-number:#e6bc86;--hl-type:#78c7d7;--hl-function:#98bdf1;--hl-property:#a9c7e9;--hl-heading:#74b8f5;--hl-meta:#c5a5db;--hl-punctuation:#bbc7d7;--hl-invalid:#ff9898;--hl-search:#69572866;--hl-search-current:#b18c364d;--hl-selection:#274366;--hl-line:#ffffff06}
+:host-context(html[data-theme=light]){--hl-comment:#52616d;--hl-keyword:#7141a0;--hl-string:#237239;--hl-number:#92510a;--hl-type:#08717e;--hl-function:#205ba4;--hl-property:#2c5384;--hl-heading:#065dab;--hl-meta:#754a92;--hl-punctuation:#495767;--hl-invalid:#b62432;--hl-search:#f0d47a80;--hl-search-current:#e3b94077;--hl-selection:#cbdff5;--hl-line:#00000006}
+:host-context(html[data-code-text-size=small]){font-size:12px;line-height:19px}
+:host-context(html[data-code-text-size=large]){font-size:16px;line-height:23px}
+.relay-editor-mount,.relay-editor-mount>.cm-editor{font:inherit;line-height:inherit;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
+.relay-editor-mount .cm-editor.cm-focused{outline:none!important}
+.relay-editor-mount .cm-editor .cm-scroller{font:inherit;line-height:inherit;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;align-items:flex-start}
+.relay-editor-mount .cm-editor .cm-content{font:inherit;line-height:inherit;color:var(--text);caret-color:var(--text);padding:7px 0 30px;min-height:100%;font-variant-ligatures:none}
+.relay-editor-mount .cm-editor .cm-line{padding:0 12px 0 6px;min-height:1em}
+.relay-editor-mount .cm-editor .cm-gutters{font:inherit;line-height:inherit;background:var(--code-bg);color:var(--dim);border:0;min-width:42px;padding-inline:0 1px}
+.relay-editor-mount .cm-editor .cm-lineNumbers .cm-gutterElement{min-width:30px;padding:0 6px;text-align:right}
+.relay-editor-mount .cm-editor .cm-foldGutter .cm-gutterElement{width:10px;padding:0;text-align:center;color:var(--dim)}
+.relay-editor-mount .cm-editor .cm-activeLine,.relay-editor-mount .cm-editor .cm-activeLineGutter{background:var(--hl-line)}
+.relay-editor-mount .cm-editor .cm-cursor{border-left-color:var(--text)}
+.relay-editor-mount .cm-editor .cm-selectionBackground,.relay-editor-mount .cm-editor.cm-focused>.cm-scroller>.cm-selectionLayer .cm-selectionBackground{background:var(--hl-selection)!important}
+.relay-editor-mount .cm-editor .cm-matchingBracket{background:var(--select);outline:1px solid var(--subtle)}
+.relay-editor-mount .cm-editor .cm-searchMatch{background:var(--hl-search);color:inherit}
+.relay-editor-mount .cm-editor .cm-searchMatch.cm-searchMatch-selected{background:var(--hl-search-current);outline:1px solid var(--wb-accent,var(--accent))}
+.relay-editor-mount .cm-editor .cm-panels{background:var(--rail);color:var(--text);border-color:var(--edge);font:12px/1.35 "Relay Sans",sans-serif;min-width:0}
+.relay-editor-mount .cm-editor .cm-panel.cm-search{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px;max-width:100%;box-sizing:border-box}
+.relay-editor-mount .cm-editor .cm-panel.cm-search br{display:none}
+.relay-editor-mount .cm-editor .cm-search input.cm-textfield{min-width:70px;max-width:100%;flex:1;background:var(--field);color:var(--text);border:1px solid var(--edge);border-radius:4px;font:inherit;padding:5px 7px;box-sizing:border-box}
+.relay-editor-mount .cm-editor .cm-button{border:1px solid var(--edge);border-radius:4px;background:var(--field);color:var(--text);font:inherit;white-space:nowrap;cursor:pointer;padding:5px 7px}
+.relay-editor-mount .cm-editor .cm-button:hover{background:var(--hover)}
+.relay-editor-mount .cm-editor .cm-panel.cm-search label{color:var(--muted);white-space:nowrap;font-size:11px}
+.relay-editor-mount .cm-editor .cm-panel.cm-search button[name=close]{position:static;color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:4px 8px;cursor:pointer}
+.relay-editor-mount .cm-editor button:focus-visible,.relay-editor-mount .cm-editor input:focus-visible{outline:2px solid var(--wb-accent,var(--accent));outline-offset:1px}
+.relay-hl-comment{color:var(--hl-comment);font-style:italic}.relay-hl-keyword{color:var(--hl-keyword)}.relay-hl-string{color:var(--hl-string)}.relay-hl-number{color:var(--hl-number)}.relay-hl-type{color:var(--hl-type)}.relay-hl-function{color:var(--hl-function)}.relay-hl-property{color:var(--hl-property)}.relay-hl-heading{color:var(--hl-heading);font-weight:600}.relay-hl-meta{color:var(--hl-meta)}.relay-hl-punctuation{color:var(--hl-punctuation)}.relay-hl-emphasis{font-style:italic}.relay-hl-invalid{color:var(--hl-invalid);text-decoration:underline dotted}
+.relay-editor-fallback{box-sizing:border-box;width:100%;height:100%;resize:none;overflow:auto;background:var(--code-bg);color:var(--text);border:0;padding:7px 12px;outline:none;font:inherit;white-space:pre;tab-size:2}
+@media(forced-colors:active){.relay-editor-mount .cm-editor .cm-selectionBackground{background:Highlight!important}.relay-editor-mount .cm-editor .cm-cursor{border-left-color:CanvasText}.relay-editor-mount .cm-editor .cm-searchMatch{outline:1px solid CanvasText}}
+
+/* The editor uses a shadow root, so document-level scrollbar rules do not reach
+   its native scroller. Keep a slim pointer rail and an unambiguous active gutter. */
+.relay-editor-mount .cm-editor .cm-gutters{color:color-mix(in srgb,var(--dim) 81%,var(--code-bg))}
+:host-context(html[data-theme=light]) .relay-editor-mount .cm-editor .cm-gutters{color:var(--dim)}
+.relay-editor-mount .cm-editor .cm-activeLineGutter{color:var(--muted)}
+@media not (forced-colors:active){
+  .relay-editor-mount .cm-editor .cm-scroller,.relay-editor-fallback{scrollbar-width:auto;scrollbar-color:auto}
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar,.relay-editor-fallback::-webkit-scrollbar{width:7px;height:7px;background:transparent}
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-track,.relay-editor-fallback::-webkit-scrollbar-track,
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-corner,.relay-editor-fallback::-webkit-scrollbar-corner{background:transparent}
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-button,.relay-editor-fallback::-webkit-scrollbar-button{display:none;width:0;height:0}
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-thumb,.relay-editor-fallback::-webkit-scrollbar-thumb{
+    background-color:var(--wb-scroll-thumb,var(--subtle));border:1px solid transparent;background-clip:padding-box;border-radius:4px;
+  }
+  .relay-editor-mount .cm-editor .cm-scroller::-webkit-scrollbar-thumb:hover,.relay-editor-fallback::-webkit-scrollbar-thumb:hover{background-color:var(--muted)}
+}
+@media (forced-colors:active){
+  .relay-editor-mount .cm-editor .cm-gutters,.relay-editor-mount .cm-editor .cm-activeLineGutter{color:CanvasText}
+}

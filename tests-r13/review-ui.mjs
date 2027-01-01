@@ -11,7 +11,7 @@ const ui=fileURLToPath(new URL('../ui-r13/',import.meta.url))
 const captures=join(import.meta.dirname,'review-captures')
 await mkdir(captures,{recursive:true})
 const staticFiles=new Set((await readdir(ui)).filter(name=>/^[a-z0-9._-]+\.(mjs|js|html|css|svg|png)$/iu.test(name)))
-for (const font of ['fonts/InterVariable.woff2','fonts/InterVariable-Italic.woff2']) staticFiles.add(font)
+for (const font of ['fonts/GoogleSans.woff2','fonts/GoogleSans-Italic.woff2']) staticFiles.add(font)
 const types={woff2:'font/woff2',html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',mjs:'application/javascript; charset=utf-8',js:'application/javascript; charset=utf-8',svg:'image/svg+xml',png:'image/png'}
 const website=createServer(async(req,res)=>{
   const raw=req.url==='/'?'index.html':req.url?.slice(1)

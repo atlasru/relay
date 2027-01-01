@@ -397,3 +397,28 @@ export class DshProjectTools {
   }
 }
 
+
+// User-driven, picker-scoped explorer operations. Not exposed as model tools.
+// Recheck the root identity and run the same handle-relative guard on every call.
+function workspaceRequest(binding,path,allowRoot=false,signal) {
+  if(!isProjectBinding(binding))throw Error('Workspace access is no longer granted.')
+  const name=pathFor(path,allowRoot)
+  return (op,extra={},commit=false)=>invoke({op,root:binding.workspace,rootId:binding.rootId,path:name,...extra},signal,commit)
+}
+export async function listWorkspaceDirectory(binding,path,signal) {
+  return workspaceRequest(binding,path,true,signal)('list')
+}
+export async function readWorkspaceFile(binding,path,signal) {
+  return workspaceRequest(binding,path,false,signal)('read')
+}
+export async function createWorkspaceFile(binding,path,text,signal) {
+  const data=checkedText(text,'New file')
+  const guard=workspaceRequest(binding,path,false,signal)
+  const {parentId}=await guard('available')
+  return guard('create',{text:data,parentId},true)
+}
+export async function verifyWorkspaceRoot(binding,signal) {
+  if(!isProjectBinding(binding))throw Error('Workspace access is no longer granted.')
+  const actual=await invoke({op:'root',root:binding.workspace},signal)
+  if(actual?.rootId!==binding.rootId)throw Error('The selected project directory changed. Select it again.')
+}
